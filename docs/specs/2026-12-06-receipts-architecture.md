@@ -97,10 +97,11 @@ the domain plans with, and the `Hit` that `evidence` finds and `store` keeps.
 `tests/test_architecture.py` reads every module under `src/receipts/` with `ast` and reports every
 break of this table at once. Every import counts: relative imports are resolved, and imports inside
 functions or `if TYPE_CHECKING:` blocks count too. The test also fails when a package under
-`src/receipts/` has no row. `tests/test_architecture_rules.py` and `test_architecture_allowed.py`
-prove the checker (`tests/layering.py`) on small hand-written packages: some break each rule, and
-some make every import the table allows. The domain (gap, path, progress) is what a reviewer reads
-first. Keeping it pure makes its tests run in microseconds and keeps IO at the edges.
+`src/receipts/` has no row. `tests/test_architecture_rules.py` and
+`tests/test_architecture_allowed.py` prove the checker (`tests/layering.py`) on small hand-written
+packages: some break each rule, and some make every import the table allows. The domain (gap,
+path, progress) is what a reviewer reads first. Keeping it pure makes its tests run in
+microseconds and keeps IO at the edges.
 
 ## 3. Python idioms we hold to
 
