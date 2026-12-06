@@ -55,7 +55,7 @@ def clean(raw: str) -> str:
     return "\n".join(kept).strip()
 
 
-def _subject_problems(subject: str) -> list[str]:
+def _check_subject(subject: str) -> list[str]:
     if (parsed := _SUBJECT.fullmatch(subject)) is None:
         return ["the first line must look like type(scope): description"]
     problems: list[str] = []
@@ -83,7 +83,7 @@ def _read_decisions(message: str) -> list[str]:
 def check_message(message: str, worklog: str) -> list[str]:
     """Return the problems with a cleaned commit message; empty when it is fine."""
     lines = message.splitlines() or [""]
-    problems = _subject_problems(lines[0])
+    problems = _check_subject(lines[0])
     if len(lines[0]) > MAX_SUBJECT_LENGTH:
         problems.append(
             f"the first line has {len(lines[0])} characters; the limit is {MAX_SUBJECT_LENGTH}"

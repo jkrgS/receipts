@@ -15,7 +15,7 @@ def repo(git_repo: TempRepo, monkeypatch: pytest.MonkeyPatch) -> TempRepo:
     return git_repo
 
 
-def _line(local_sha: str, remote_sha: str, remote_ref: str = REF) -> str:
+def _make_line(local_sha: str, remote_sha: str, remote_ref: str = REF) -> str:
     return f"{REF} {local_sha} {remote_ref} {remote_sha}\n"
 
 
@@ -23,20 +23,20 @@ def test_a_fast_forward_passes(repo: TempRepo) -> None:
     first = repo.commit({"a.txt": "a"}, "feat: first")
     second = repo.commit({"b.txt": "b"}, "feat: second")
 
-    assert check_push([_line(second, first)]) == []
+    assert check_push([_make_line(second, first)]) == []
 
 
 def test_pushing_what_the_remote_already_has_passes(repo: TempRepo) -> None:
     sha = repo.commit({"a.txt": "a"}, "feat: first")
 
-    assert check_push([_line(sha, sha)]) == []
+    assert check_push([_make_line(sha, sha)]) == []
 
 
 @pytest.mark.parametrize("zeros", ["0" * 40, "0" * 64])
 def test_a_new_remote_ref_passes(repo: TempRepo, zeros: str) -> None:
     sha = repo.commit({"a.txt": "a"}, "feat: first")
 
-    assert check_push([_line(sha, zeros, "refs/heads/new")]) == []
+    assert check_push([_make_line(sha, zeros, "refs/heads/new")]) == []
 
 
 @pytest.mark.parametrize("zeros", ["0" * 40, "0" * 64])
@@ -54,7 +54,7 @@ def test_rewritten_history_is_refused(repo: TempRepo) -> None:
     repo.git("checkout", "--quiet", "-b", "rewritten", first)
     rewritten = repo.commit({"c.txt": "c"}, "feat: rewritten")
 
-    assert check_push([_line(rewritten, published)]) == [
+    assert check_push([_make_line(rewritten, published)]) == [
         "refusing a non-fast-forward push to refs/heads/main: published history is never rewritten"
     ]
 
@@ -62,7 +62,7 @@ def test_rewritten_history_is_refused(repo: TempRepo) -> None:
 def test_an_unknown_remote_sha_asks_for_a_fetch(repo: TempRepo) -> None:
     sha = repo.commit({"a.txt": "a"}, "feat: first")
 
-    assert check_push([_line(sha, "1" * 40)]) == [
+    assert check_push([_make_line(sha, "1" * 40)]) == [
         "cannot check the push to refs/heads/main; run git fetch first"
     ]
 
@@ -71,10 +71,10 @@ def test_every_ref_is_checked_and_blank_lines_are_skipped(repo: TempRepo) -> Non
     sha = repo.commit({"a.txt": "a"}, "feat: first")
 
     lines = [
-        _line(ZERO, sha, "refs/heads/a"),
+        _make_line(ZERO, sha, "refs/heads/a"),
         "\n",
-        _line(sha, "1" * 40, "refs/heads/b"),
-        _line(sha, ZERO, "refs/heads/c"),
+        _make_line(sha, "1" * 40, "refs/heads/b"),
+        _make_line(sha, ZERO, "refs/heads/c"),
     ]
 
     assert check_push(lines) == [
@@ -104,7 +104,7 @@ def test_main_is_silent_when_the_push_is_fine(
     repo: TempRepo, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     sha = repo.commit({"a.txt": "a"}, "feat: first")
-    monkeypatch.setattr("sys.stdin", io.StringIO(_line(sha, ZERO)))
+    monkeypatch.setattr("sys.stdin", io.StringIO(_make_line(sha, ZERO)))
 
     assert main() == 0
 

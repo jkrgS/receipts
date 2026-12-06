@@ -12,7 +12,7 @@ WORKLOG = "# Log\n\n### D1. First\n\n### D4. Fourth\n\n### D10. Tenth\n"
 LONG = "feat: " + "x" * 66
 
 
-def _listed(label: str) -> frozenset[str]:
+def _read_listed(label: str) -> frozenset[str]:
     """The backticked words of one bullet of docs/conventions.md."""
     bullet = re.search(rf"^\s*- {label}:(.*?)(?=^\s*- |\Z)", CONVENTIONS.read_text(), re.M | re.S)
     assert bullet
@@ -20,8 +20,8 @@ def _listed(label: str) -> frozenset[str]:
 
 
 def test_types_and_scopes_match_the_conventions() -> None:
-    assert _listed("Types") == TYPES
-    assert _listed("Scopes") == SCOPES
+    assert _read_listed("Types") == TYPES
+    assert _read_listed("Scopes") == SCOPES
     assert {"feat", "fix"} <= TYPES
     assert {"cli", "githooks"} <= SCOPES
 
