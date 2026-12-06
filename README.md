@@ -15,8 +15,25 @@ Built for the Proxify hackathon "Go beyond your stack" ([the brief](docs/challen
 
 ## Run it locally
 
-Setup instructions arrive with the first code (slice S1). You will need Python 3.13 and
-[uv](https://docs.astral.sh/uv/). An LLM key is optional: every command works without one.
+You will need Python 3.13 and [uv](https://docs.astral.sh/uv/). An LLM key is optional: every
+command works without one.
+
+```bash
+git clone https://github.com/jkrgS/receipts.git
+cd receipts
+git config core.hooksPath .githooks   # once per clone: checks every commit message and push
+uv sync
+uv run receipts --version
+```
+
+The four checks that CI runs:
+
+```bash
+uv run ruff format --check .
+uv run ruff check .
+uv run mypy
+uv run pytest
+```
 
 ## How it works
 

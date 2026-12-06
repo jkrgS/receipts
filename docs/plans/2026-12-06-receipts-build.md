@@ -56,22 +56,22 @@ examiner with visible failure handling, and as many extensions as fit. **Today i
 
 Specs: architecture §1–4, §7, §8 and §9.
 
-- [ ] Project files, made and configured as in §8: `pyproject.toml`, `.python-version`, `uv.lock`
-- [ ] `src/receipts/`: `__init__.py`, `__main__.py`, `errors.py`, `settings.py`; an empty package
+- [x] Project files, made and configured as in §8: `pyproject.toml`, `.python-version`, `uv.lock`
+- [x] `src/receipts/`: `__init__.py`, `__main__.py`, `errors.py`, `settings.py`; an empty package
   per layer (`domain`, `catalog`, `evidence`, `examiner`, `store`, `service`) whose docstring
   states the layer's rule; `cli/__init__.py` with `app` and `--version`; `cli/render.py`
-- [ ] Tests (packages, §7): `tests/conftest.py` with `git_repo` and the `ALLOW_MODEL_REQUESTS`
+- [x] Tests (packages, §7): `tests/conftest.py` with `git_repo` and the `ALLOW_MODEL_REQUESTS`
   line;
   `tests/test_cli.py` (`receipts --version`, and `python -m receipts --version` in a subprocess);
   `tests/test_settings.py` (defaults, every variable, blank values, each invalid value naming its
   variable, the `llm_available` cases)
-- [ ] `tests/test_architecture.py` (§2): green on the empty layers, red on hand-written modules
+- [x] `tests/test_architecture.py` (§2): green on the empty layers, red on hand-written modules
   that break each rule
-- [ ] Git hooks (§9): the two shims, `scripts/__init__.py`,
+- [x] Git hooks (§9): the two shims, `scripts/__init__.py`,
   `scripts/githooks/{__init__,commit_msg,pre_push}.py`, and `tests/githooks/` with the end-to-end
   tests
-- [ ] `.github/workflows/ci.yml` (§9)
-- [ ] README "Run it locally" made real: clone, `git config core.hooksPath .githooks`, `uv sync`,
+- [x] `.github/workflows/ci.yml` (§9)
+- [x] README "Run it locally" made real: clone, `git config core.hooksPath .githooks`, `uv sync`,
   `uv run receipts --version`, and the four checks
 - [ ] Done when:
   - `uv run receipts --version` and the four gates pass locally;
@@ -197,3 +197,8 @@ Choices made while building, one line each. Real decisions also go in the work l
 4. **S1, day 3:** before S1, the specs settled the import table, settings, tooling, git hooks and CI
    (architecture §2, §4, §7–9). At the owner's go, S1 runs as a Sonnet 5.5 subagent with fresh
    context, launched from the planning session, instead of a new `/slice` session.
+5. **S1, day 3:** `git_repo` puts the repository in `tmp_path/"repo"`, not in `tmp_path` itself, so the
+   empty `GIT_CONFIG_GLOBAL` file that the fixture creates stays out of the commits the tests make.
+6. **S1, day 3:** `llm_available` counts a key that is only whitespace as unset, and `commit_msg.py`
+   takes `D` followed by a number from 1 up as a decision ID. It exits 2, not 1, when it is called
+   with the wrong arguments, because that is a usage error and not a problem with a message.
