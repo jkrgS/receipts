@@ -3,7 +3,7 @@ import subprocess
 import pytest
 
 from scripts.githooks.commit_msg import run_git
-from tests.conftest import TempRepo
+from tests.repos import TempRepo
 
 
 def test_run_git_returns_the_output_of_a_command_that_succeeds(git_repo_in_cwd: TempRepo) -> None:

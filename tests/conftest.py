@@ -1,9 +1,6 @@
 """Shared fixtures: an isolated git repository, the packaged data, and an LLM without network."""
 
 import os
-import subprocess
-from collections.abc import Mapping
-from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
@@ -13,31 +10,9 @@ from receipts.catalog.loader import load_catalog, load_graph
 from receipts.domain.catalog import Catalog
 from receipts.domain.profile import Profile, SkillLevel
 from receipts.domain.skills import SkillGraph
+from tests.repos import TempRepo
 
 models.ALLOW_MODEL_REQUESTS = False
-
-
-@dataclass(frozen=True, slots=True)
-class TempRepo:
-    """A temporary git repository."""
-
-    root: Path
-
-    def git(self, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
-        """Run git in the repository and capture its output."""
-        return subprocess.run(
-            ["git", *args], cwd=self.root, check=check, capture_output=True, encoding="utf-8"
-        )
-
-    def commit(self, files: Mapping[str, str], message: str) -> str:
-        """Write the files, commit everything, and return the new commit's full sha."""
-        for name, content in files.items():
-            target = self.root / name
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(content, encoding="utf-8")
-        self.git("add", "--all")
-        self.git("commit", "--message", message)
-        return self.git("rev-parse", "HEAD").stdout.strip()
 
 
 @pytest.fixture

@@ -3,7 +3,7 @@
 import pytest
 
 from scripts.githooks.commit_msg import main
-from tests.conftest import TempRepo
+from tests.repos import TempRepo
 
 WORKLOG_TEXT = "# Log\n\n### D1. First\n\n### D4. Fourth\n"
 

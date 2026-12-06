@@ -4,7 +4,7 @@ import re
 import pytest
 from pydantic_ai import models
 
-from tests.conftest import TempRepo
+from tests.repos import TempRepo
 
 
 def test_git_repo_starts_empty_on_main(git_repo: TempRepo) -> None:

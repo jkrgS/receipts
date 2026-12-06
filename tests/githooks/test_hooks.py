@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.conftest import TempRepo
+from tests.repos import TempRepo
 
 ROOT = Path(__file__).parents[2]
 WORKLOG_FILES = {".worklog/README.md": "### D1. First decision\n"}

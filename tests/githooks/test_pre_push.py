@@ -3,7 +3,7 @@ import io
 import pytest
 
 from scripts.githooks.pre_push import check_push, main
-from tests.conftest import TempRepo
+from tests.repos import TempRepo
 
 ZERO = "0" * 40
 REF = "refs/heads/main"
