@@ -44,7 +44,6 @@ def test_the_hook_reads_the_staged_worklog(
 def test_the_hook_without_a_worklog_rejects_decisions(
     git_repo_in_cwd: TempRepo, capsys: pytest.CaptureFixture[str]
 ) -> None:
-
     assert main([_write_message_file(git_repo_in_cwd, "feat: x\n\nDecision: D1\n")]) == 1
     assert "D1 is not logged" in capsys.readouterr().err
 
@@ -52,7 +51,6 @@ def test_the_hook_without_a_worklog_rejects_decisions(
 def test_the_hook_prints_each_problem_and_the_hint(
     git_repo_in_cwd: TempRepo, capsys: pytest.CaptureFixture[str]
 ) -> None:
-
     assert main([_write_message_file(git_repo_in_cwd, "wip: x\n# comment\n")]) == 1
 
     assert capsys.readouterr().err.splitlines() == [
@@ -66,7 +64,6 @@ def test_the_hook_prints_each_problem_and_the_hint(
 def test_the_hook_passes_a_message_that_is_empty_after_cleaning(
     git_repo_in_cwd: TempRepo, capsys: pytest.CaptureFixture[str]
 ) -> None:
-
     assert main([_write_message_file(git_repo_in_cwd, "# Please enter a message\n")]) == 0
     assert capsys.readouterr().err == ""
 
