@@ -1,3 +1,4 @@
+from collections.abc import Iterator, Mapping
 from pathlib import Path
 
 import platformdirs
@@ -139,6 +140,33 @@ def test_from_env_does_no_io(tmp_path: Path) -> None:
     Settings.from_env({"RECEIPTS_HOME": str(home)})
 
     assert not home.exists()
+
+
+class RecordingEnv(Mapping[str, str]):
+    """An environment that remembers which variables were looked up."""
+
+    def __init__(self, values: Mapping[str, str]) -> None:
+        self._values = values
+        self.reads: set[str] = set()
+
+    def __getitem__(self, key: str) -> str:
+        self.reads.add(key)
+        return self._values[key]
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self._values)
+
+    def __len__(self) -> int:
+        return len(self._values)
+
+
+def test_from_env_reads_only_receipts_variables() -> None:
+    env = RecordingEnv({"ANTHROPIC_API_KEY": "key", "HOME": "/home/maya", "PATH": "/bin"})
+
+    Settings.from_env(env)
+
+    assert env.reads
+    assert all(name.startswith("RECEIPTS_") for name in env.reads)
 
 
 def test_paths_live_under_home(tmp_path: Path) -> None:
