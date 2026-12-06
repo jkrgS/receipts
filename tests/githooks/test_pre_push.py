@@ -9,27 +9,20 @@ ZERO = "0" * 40
 REF = "refs/heads/main"
 
 
-@pytest.fixture
-def repo(git_repo: TempRepo, monkeypatch: pytest.MonkeyPatch) -> TempRepo:
-    """A temporary repository that is also the working directory."""
-    monkeypatch.chdir(git_repo.root)
-    return git_repo
-
-
 def _make_line(local_sha: str, remote_sha: str, remote_ref: str = REF) -> str:
     """Build one line of the stdin that git hands to a pre-push hook."""
     return f"{REF} {local_sha} {remote_ref} {remote_sha}\n"
 
 
-def test_a_fast_forward_passes(repo: TempRepo) -> None:
-    first = repo.commit({"a.txt": "a"}, "feat: first")
-    second = repo.commit({"b.txt": "b"}, "feat: second")
+def test_a_fast_forward_passes(git_repo_in_cwd: TempRepo) -> None:
+    first = git_repo_in_cwd.commit({"a.txt": "a"}, "feat: first")
+    second = git_repo_in_cwd.commit({"b.txt": "b"}, "feat: second")
 
     assert check_push([_make_line(second, first)]) == []
 
 
-def test_pushing_what_the_remote_already_has_passes(repo: TempRepo) -> None:
-    sha = repo.commit({"a.txt": "a"}, "feat: first")
+def test_pushing_what_the_remote_already_has_passes(git_repo_in_cwd: TempRepo) -> None:
+    sha = git_repo_in_cwd.commit({"a.txt": "a"}, "feat: first")
 
     assert check_push([_make_line(sha, sha)]) == []
 
@@ -37,8 +30,8 @@ def test_pushing_what_the_remote_already_has_passes(repo: TempRepo) -> None:
 @pytest.mark.parametrize(
     "zeros", [pytest.param("0" * 40, id="sha1"), pytest.param("0" * 64, id="sha256")]
 )
-def test_a_new_remote_ref_passes(repo: TempRepo, zeros: str) -> None:
-    sha = repo.commit({"a.txt": "a"}, "feat: first")
+def test_a_new_remote_ref_passes(git_repo_in_cwd: TempRepo, zeros: str) -> None:
+    sha = git_repo_in_cwd.commit({"a.txt": "a"}, "feat: first")
 
     assert check_push([_make_line(sha, zeros, "refs/heads/new")]) == []
 
@@ -46,35 +39,35 @@ def test_a_new_remote_ref_passes(repo: TempRepo, zeros: str) -> None:
 @pytest.mark.parametrize(
     "zeros", [pytest.param("0" * 40, id="sha1"), pytest.param("0" * 64, id="sha256")]
 )
-def test_a_deletion_is_refused(repo: TempRepo, zeros: str) -> None:
-    sha = repo.commit({"a.txt": "a"}, "feat: first")
+def test_a_deletion_is_refused(git_repo_in_cwd: TempRepo, zeros: str) -> None:
+    sha = git_repo_in_cwd.commit({"a.txt": "a"}, "feat: first")
 
     assert check_push([f"(delete) {zeros} refs/heads/old {sha}\n"]) == [
         "refusing to delete refs/heads/old"
     ]
 
 
-def test_rewritten_history_is_refused(repo: TempRepo) -> None:
-    first = repo.commit({"a.txt": "a"}, "feat: first")
-    published = repo.commit({"b.txt": "b"}, "feat: published")
-    repo.git("checkout", "--quiet", "-b", "rewritten", first)
-    rewritten = repo.commit({"c.txt": "c"}, "feat: rewritten")
+def test_rewritten_history_is_refused(git_repo_in_cwd: TempRepo) -> None:
+    first = git_repo_in_cwd.commit({"a.txt": "a"}, "feat: first")
+    published = git_repo_in_cwd.commit({"b.txt": "b"}, "feat: published")
+    git_repo_in_cwd.git("checkout", "--quiet", "-b", "rewritten", first)
+    rewritten = git_repo_in_cwd.commit({"c.txt": "c"}, "feat: rewritten")
 
     assert check_push([_make_line(rewritten, published)]) == [
         "refusing a non-fast-forward push to refs/heads/main: published history is never rewritten"
     ]
 
 
-def test_an_unknown_remote_sha_asks_for_a_fetch(repo: TempRepo) -> None:
-    sha = repo.commit({"a.txt": "a"}, "feat: first")
+def test_an_unknown_remote_sha_asks_for_a_fetch(git_repo_in_cwd: TempRepo) -> None:
+    sha = git_repo_in_cwd.commit({"a.txt": "a"}, "feat: first")
 
     assert check_push([_make_line(sha, "1" * 40)]) == [
         "cannot check the push to refs/heads/main; run git fetch first"
     ]
 
 
-def test_every_ref_is_checked_and_blank_lines_are_skipped(repo: TempRepo) -> None:
-    sha = repo.commit({"a.txt": "a"}, "feat: first")
+def test_every_ref_is_checked_and_blank_lines_are_skipped(git_repo_in_cwd: TempRepo) -> None:
+    sha = git_repo_in_cwd.commit({"a.txt": "a"}, "feat: first")
 
     lines = [
         _make_line(ZERO, sha, "refs/heads/a"),
@@ -96,9 +89,9 @@ def test_an_unreadable_line_is_reported() -> None:
 
 
 def test_main_prints_problems_to_stderr_and_exits_1(
-    repo: TempRepo, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    git_repo_in_cwd: TempRepo, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    sha = repo.commit({"a.txt": "a"}, "feat: first")
+    sha = git_repo_in_cwd.commit({"a.txt": "a"}, "feat: first")
     monkeypatch.setattr("sys.stdin", io.StringIO(f"(delete) {ZERO} refs/heads/old {sha}\n"))
 
     assert main() == 1
@@ -107,9 +100,9 @@ def test_main_prints_problems_to_stderr_and_exits_1(
 
 
 def test_main_is_silent_when_the_push_is_fine(
-    repo: TempRepo, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    git_repo_in_cwd: TempRepo, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    sha = repo.commit({"a.txt": "a"}, "feat: first")
+    sha = git_repo_in_cwd.commit({"a.txt": "a"}, "feat: first")
     monkeypatch.setattr("sys.stdin", io.StringIO(_make_line(sha, ZERO)))
 
     assert main() == 0

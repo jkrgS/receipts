@@ -61,6 +61,13 @@ def git_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TempRepo:
 
 
 @pytest.fixture
+def git_repo_in_cwd(git_repo: TempRepo, monkeypatch: pytest.MonkeyPatch) -> TempRepo:
+    """`git_repo`, with the working directory moved to its root."""
+    monkeypatch.chdir(git_repo.root)
+    return git_repo
+
+
+@pytest.fixture
 def graph() -> SkillGraph:
     """The packaged skill graph."""
     return load_graph()
