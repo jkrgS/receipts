@@ -120,6 +120,11 @@ def test_empty_edges_file_adds_no_edges() -> None:
         ),
         (
             SKILLS,
+            '[aliases]\n"rest-api" = "Python"',
+            "edges.toml: alias 'rest-api' is already a skill's slug or name",
+        ),
+        (
+            SKILLS,
             '[aliases]\n"rest api" = "Python"',
             "edges.toml: alias 'rest api' is already a skill's slug or name",
         ),
@@ -150,3 +155,26 @@ def test_a_cycle_error_lists_the_skill_names_in_order() -> None:
         "edges.toml: prerequisites form a cycle: Python -> FastAPI -> Python",
         "edges.toml: prerequisites form a cycle: FastAPI -> Python -> FastAPI",
     }
+
+
+def test_a_validation_error_names_every_field_at_fault() -> None:
+    skills = json.dumps(
+        [
+            {"id": "x", "name": "Python", "parent_id": None},
+            {"id": 2, "name": "", "parent_id": None, "color": "blue"},
+        ]
+    )
+
+    with pytest.raises(CatalogError) as caught:
+        build_graph(skills, EDGES)
+
+    message = caught.value.message
+    assert message.startswith("skills.json: ")
+    assert all(path in message for path in ("0.id:", "1.name:", "1.color:"))
+
+
+def test_a_validation_error_without_a_field_path_still_gives_its_reason() -> None:
+    with pytest.raises(CatalogError) as caught:
+        build_graph("{}", EDGES)
+
+    assert caught.value.message.startswith("skills.json: Input should be")
