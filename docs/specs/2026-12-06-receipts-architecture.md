@@ -61,6 +61,7 @@ src/receipts/
     demo/                  Maya's scripted commits (E3)
 tests/                     mirrors src/receipts/; conftest.py holds the shared fixtures
 evals/                     examiner eval cases (E4), opt-in
+scripts/githooks/          commit_msg.py, pre_push.py: the logic behind .githooks/ (standard library only)
 ```
 
 ## 2. Layering
@@ -153,6 +154,7 @@ CREATE TABLE hits (
   id INTEGER PRIMARY KEY, repo_id INTEGER NOT NULL REFERENCES repos(id) ON DELETE CASCADE,
   detector TEXT NOT NULL, commit_sha TEXT NOT NULL, committed_at TEXT NOT NULL, path TEXT NOT NULL,
   line_start INTEGER NOT NULL, line_end INTEGER NOT NULL, symbol TEXT NOT NULL, excerpt TEXT NOT NULL,
+  added_lines TEXT NOT NULL DEFAULT '[]',                -- JSON list of the excerpt lines the commit added
   UNIQUE (repo_id, detector, commit_sha, path, line_start));
 CREATE TABLE paths (
   id INTEGER PRIMARY KEY, profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
@@ -238,7 +240,7 @@ Global options: `--profile/-p HANDLE` (default: the active profile), `--home PAT
 | `receipts status` | Progress by proof level, proven level per skill, ETA, and pending exams. |
 | `receipts receipt STEP` | One receipt: hits with excerpts, verdict, defence, and a permalink if the remote is GitHub. |
 | `receipts claim STEP` / `skip STEP --reason TEXT` | Mark a step done without evidence. |
-| `receipts exam [STEP] [--pending]` | Examine one receipt, or all pending ones. |
+| `receipts exam [STEP] [--pending] [--quiet]` | Examine one receipt, or all pending ones. `--quiet` prints nothing (the hook's background run). |
 | `receipts defend STEP` | Explain-back (E2). |
 | `receipts hook install \| uninstall` | Post-commit hook (E1). |
 | `receipts demo [--dir D] [--pause] [--no-llm]` | Sandbox demo (E3). |
@@ -273,9 +275,11 @@ it never blocks a commit.
 - Runtime dependencies: `typer`, `pydantic`, `pydantic-ai-slim[anthropic]`, `platformdirs`.
 - Dev group: `pytest`, `pytest-cov`, `mypy`, `ruff`.
 - Ruff: line length 100, target `py313`. Rules:
-  `E W F I UP B SIM C4 RUF PT PTH RET ARG N PL S BLE TC`. `S603`/`S607` are allowed in
-  `evidence/git.py` and `service/hooks.py` only, with the reason in a comment.
-- mypy: `strict = true`, with the pydantic plugin.
+  `E W F I UP B SIM C4 RUF PT PTH RET ARG N PL S BLE TC`, with `[tool.ruff.lint.pylint]
+  max-args = 8`. `S603`/`S607` (subprocess) are allowed in `evidence/git.py`, `service/hooks.py`
+  and `scripts/githooks/` only, with the reason in a comment. Tests also allow `S101` (assert) and
+  `PLR2004` (magic values).
+- mypy: `strict = true`, with the pydantic plugin. It checks `src`, `tests` and `scripts`.
 - pytest: `testpaths = ["tests"]`, `addopts = "-q --strict-markers"`, and an `eval` marker that is
   deselected by default.
 - CI (`.github/workflows/ci.yml`), on push and pull request: `astral-sh/setup-uv`,

@@ -358,28 +358,31 @@ that skill and level (curated, in file order), or the generic one. The minutes a
 **Maya's golden path** (goal `python-backend`; profile TypeScript 4, JavaScript 4, Node.js 4,
 Express.js 4, Jest 3, React.js 3, MySQL 3, SQL 2, Git 3, Docker 1):
 
-| # | Step | Transfer |
-|---|---|---|
-| 1 | Python 1 | TypeScript L4: −29% |
-| 2 | FastAPI 1 | Express.js L4: −40% |
-| 3 | REST API 1 | |
-| 4 | Automation Testing 1 | Jest L3: −40% |
-| 5 | PostgreSQL 1 | MySQL L3: −50% |
-| 6 | Python 2 | TypeScript: −29% |
-| 7 | FastAPI 2 | Express.js: −40% |
-| 8 | REST API 2 | |
-| 9 | GitHub Actions 1 | |
-| 10 | JWT 1 | |
-| 11 | Redis 1 | |
-| 12 | Automation Testing 2 | Jest: −40% |
-| 13 | Docker 2 | |
-| 14 | PostgreSQL 2 | MySQL: −50% |
-| 15 | Python 3 | |
-| 16 | FastAPI 3 | |
-| 17 | REST API 3 | |
+| # | Step | Minutes | Transfer |
+|---|---|---|---|
+| 1 | Python 1 | 32 | TypeScript L4: −29% |
+| 2 | FastAPI 1 | 27 | Express.js L4: −40% |
+| 3 | REST API 1 | 40 | |
+| 4 | Automation Testing 1 | 24 | Jest L3: −40% |
+| 5 | PostgreSQL 1 | 22 | MySQL L3: −50% |
+| 6 | Python 2 | 43 | TypeScript L4: −29% |
+| 7 | FastAPI 2 | 36 | Express.js L4: −40% |
+| 8 | REST API 2 | 45 | |
+| 9 | GitHub Actions 1 | 40 | |
+| 10 | JWT 1 | 45 | |
+| 11 | Redis 1 | 40 | |
+| 12 | Automation Testing 2 | 30 | Jest L3: −40% |
+| 13 | Docker 2 | 60 | |
+| 14 | PostgreSQL 2 | 30 | MySQL L3: −50% |
+| 15 | Python 3 | 75 | |
+| 16 | FastAPI 3 | 75 | |
+| 17 | REST API 3 | 60 | |
 
-SQL and Git are covered. If the implementation disagrees with this order, the implementer stops and
-flags it; the rule doesn't bend to fit the code.
+The total is 724 minutes, so at 20 minutes a day the ETA is 37 days out. SQL and Git are covered.
+Minutes use Python's `round`, which sends halves to the even number (45 × 0.5 = 22.5 → 22). The
+percentages are the effective discounts, rounded for display (0.25 × 1.15 = 0.2875 → 29%). If the
+implementation disagrees with this table, the implementer stops and flags it; the rule doesn't bend
+to fit the code.
 
 ## 6. Progress and change (`domain/progress.py`)
 

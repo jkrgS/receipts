@@ -38,7 +38,7 @@ class BlobReader:
 `changes(since)` runs a single process, oldest commit first:
 
 ```
-git -c core.quotepath=off log --reverse --no-merges --no-renames --diff-filter=AM --unified=0
+git -c core.quotepath=off log --reverse --no-merges --find-renames --diff-filter=AMR --unified=0
     --no-color --no-ext-diff --format=%x1e%H%x1f%cI%x1f%s -p <since>..HEAD   (or HEAD when since is None)
 ```
 
@@ -51,6 +51,8 @@ Parsing:
   nothing).
 - `Binary files … differ` skips the file. A commit with no file changes still yields
   `(commit, [])`, because commit detectors need it.
+- Renames are detected, so moving a file adds no lines: a pure rename has no `+++` line, and a
+  renamed and edited file adds only its edited lines. Moving old code must not count as writing it.
 
 `BlobReader` keeps one `git cat-file --batch` process open:
 
@@ -87,6 +89,7 @@ class CommitDetector:
 class Hit:
     detector: str; commit: str; committed_at: datetime; path: str
     line_start: int; line_end: int; symbol: str; excerpt: str   # excerpt is redacted
+    added: tuple[int, ...]                                      # excerpt lines this commit added
 
 REGISTRY: dict[str, Detector]
 COMMIT_REGISTRY: dict[str, CommitDetector]
@@ -100,9 +103,13 @@ def run_commit(commit: Commit) -> Iterator[Hit]               # path "", lines 0
 - `paths` uses `fnmatch` globs against the path and against its basename. Registering the same id
   twice raises.
 - `run_file` builds the `FileContext` once and parses `.py` files once. It then yields a `Hit` for
-  every match of every applicable detector that **overlaps `change.added`**.
+  every match of every applicable detector that overlaps the change's **substantive added lines**:
+  added lines that are neither blank nor a comment (`#` in `.py`, `.toml`, `.yml`, `.yaml`, `.sh`,
+  `.gitignore` and Dockerfiles; `--` in `.sql`; in Markdown every non-blank line counts). A blank
+  line or a comment added inside old code earns nothing.
 - A hit's excerpt is the matched lines, capped at 60 (pattern matches get ±3 lines of context),
-  passed through `redact()`.
+  passed through `redact()`. Its `added` field lists the excerpt lines the commit added, blank and
+  comment lines included, so the examiner can tell new code from context. Commit hits have none.
 
 ## 3. Detectors, v1
 
