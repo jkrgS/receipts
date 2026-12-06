@@ -109,14 +109,14 @@ def check_message(message: str, worklog: str) -> list[str]:
     return problems
 
 
-def _run_git(*args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
+def run_git(*args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
     """Run git and capture its output; raise when it fails, unless the caller reads the code."""
     return subprocess.run(["git", *args], capture_output=True, encoding="utf-8", check=check)
 
 
 def _show(spec: str) -> str:
     """Return a file's text from git, or an empty string when it doesn't exist."""
-    shown = _run_git("show", spec, check=False)
+    shown = run_git("show", spec, check=False)
     return shown.stdout if shown.returncode == 0 else ""
 
 
@@ -136,7 +136,7 @@ def _check_hook(message_file: Path) -> int:
 
 
 def _check_range(revs: str) -> int:
-    listed = _run_git("rev-list", "--no-merges", "--reverse", revs, check=False)
+    listed = run_git("rev-list", "--no-merges", "--reverse", revs, check=False)
     if listed.returncode != 0:
         _report([f"git rev-list failed: {listed.stderr.strip()}"])
         return 1
@@ -145,7 +145,7 @@ def _check_range(revs: str) -> int:
         f"{sha[:7]}: {problem}"
         for sha in shas
         for problem in check_message(
-            _run_git("log", "-1", "--format=%B", sha).stdout.strip(), _show(f"{sha}:{WORKLOG}")
+            run_git("log", "-1", "--format=%B", sha).stdout.strip(), _show(f"{sha}:{WORKLOG}")
         )
     ]
     if problems:
