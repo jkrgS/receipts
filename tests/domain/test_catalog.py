@@ -8,11 +8,12 @@ from receipts.errors import ReceiptsError
 
 @pytest.fixture
 def small_catalog(graph: SkillGraph) -> Catalog:
-    def ids(*names: str) -> dict[str, int]:
+    def resolve_ids(*names: str) -> dict[str, int]:
+        """Map each skill name to its id in the packaged graph."""
         return {name: graph.resolve(name).id for name in names}
 
-    backend = ids("Python", "FastAPI", "Docker")
-    chatbot = ids("Python", "RAG")
+    backend = resolve_ids("Python", "FastAPI", "Docker")
+    chatbot = resolve_ids("Python", "RAG")
     return Catalog(
         version="test",
         goals=(

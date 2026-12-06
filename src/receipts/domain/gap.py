@@ -4,6 +4,7 @@ from collections import deque
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from enum import StrEnum, auto
+from functools import partial
 
 from receipts.domain.catalog import Catalog
 from receipts.domain.profile import Goal, Profile
@@ -66,14 +67,17 @@ class Gap:
     warnings: tuple[str, ...]
 
 
+def _casefold_name(graph: SkillGraph, skill_id: int) -> str:
+    """Return the casefolded name that the gap sorts skills by."""
+    return graph[skill_id].name.casefold()
+
+
 def compute_gap(
     profile: Profile, goal: Goal, graph: SkillGraph, catalog: Catalog, overrides: GapOverrides
 ) -> Gap:
     """Return the skills to learn for a goal, with prerequisites, overrides and transfers."""
 
-    def sort_name(skill_id: int) -> str:
-        return graph[skill_id].name.casefold()
-
+    name_key = partial(_casefold_name, graph)
     targets = dict(goal.targets)
     reasons = dict.fromkeys(targets, Reason.GOAL)
     for skill_id, level in overrides.added.items():
@@ -102,18 +106,18 @@ def compute_gap(
                 current,
                 target,
                 reason,
-                tuple(sorted(dependents, key=sort_name)),
+                tuple(sorted(dependents, key=name_key)),
                 _best_transfer(profile, skill_id, graph, catalog),
             )
         )
     items.sort(
-        key=lambda item: (_REASON_ORDER.index(item.reason), -item.target, sort_name(item.skill_id))
+        key=lambda item: (_REASON_ORDER.index(item.reason), -item.target, name_key(item.skill_id))
     )
     return Gap(
         goal,
         tuple(items),
-        tuple(sorted(covered, key=sort_name)),
-        tuple(sorted(removed | removed_prerequisites, key=sort_name)),
+        tuple(sorted(covered, key=name_key)),
+        tuple(sorted(removed | removed_prerequisites, key=name_key)),
         tuple(warnings),
     )
 
@@ -132,21 +136,22 @@ def _add_prerequisites(
     while queue:
         skill_id = queue.popleft()
         for prerequisite in graph.prerequisites(skill_id):
-            needed = prerequisite.skill_id
-            if needed in removed:
-                removed_prerequisites.add(needed)
+            prerequisite_id = prerequisite.skill_id
+            if prerequisite_id in removed:
+                removed_prerequisites.add(prerequisite_id)
                 warning = (
-                    f"You removed {graph[needed].name}, which {graph[skill_id].name} builds on."
+                    f"You removed {graph[prerequisite_id].name}, "
+                    f"which {graph[skill_id].name} builds on."
                 )
                 if warning not in warnings:
                     warnings.append(warning)
                 continue
-            required_by.setdefault(needed, set()).add(skill_id)
-            level = min(_PREREQUISITE_LEVEL, targets[skill_id])
-            if level > targets.get(needed, 0):
-                targets[needed] = level
-                reasons.setdefault(needed, Reason.PREREQUISITE)
-                queue.append(needed)
+            required_by.setdefault(prerequisite_id, set()).add(skill_id)
+            need = min(_PREREQUISITE_LEVEL, targets[skill_id])
+            if need > targets.get(prerequisite_id, 0):
+                targets[prerequisite_id] = need
+                reasons.setdefault(prerequisite_id, Reason.PREREQUISITE)
+                queue.append(prerequisite_id)
     return required_by, warnings, removed_prerequisites
 
 
@@ -167,6 +172,6 @@ def _best_transfer(
     ]
     return min(
         options,
-        key=lambda option: (-option.discount, graph[option.from_skill].name.casefold()),
+        key=lambda option: (-option.discount, _casefold_name(graph, option.from_skill)),
         default=None,
     )

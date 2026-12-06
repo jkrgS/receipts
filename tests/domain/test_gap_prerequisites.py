@@ -1,7 +1,7 @@
 from receipts.domain.catalog import Catalog
 from receipts.domain.gap import compute_gap
 from receipts.domain.skills import SkillGraph
-from tests.domain.gaps import NO_OVERRIDES, make_goal, make_profile, names, rows
+from tests.domain.gaps import NO_OVERRIDES, list_names, list_rows, make_goal, make_profile
 
 
 def test_a_prerequisite_raises_the_target_to_working_level(
@@ -11,8 +11,8 @@ def test_a_prerequisite_raises_the_target_to_working_level(
 
     gap = compute_gap(make_profile(graph), goal, graph, catalog, NO_OVERRIDES)
 
-    assert rows(gap, graph) == [("FastAPI", 0, 3, "goal"), ("Python", 0, 2, "prerequisite")]
-    assert names(graph, gap.items[1].required_by) == ["FastAPI"]
+    assert list_rows(gap, graph) == [("FastAPI", 0, 3, "goal"), ("Python", 0, 2, "prerequisite")]
+    assert list_names(graph, gap.items[1].required_by) == ["FastAPI"]
 
 
 def test_a_prerequisite_needs_only_the_level_of_a_light_dependent(
@@ -22,7 +22,10 @@ def test_a_prerequisite_needs_only_the_level_of_a_light_dependent(
 
     gap = compute_gap(make_profile(graph), goal, graph, catalog, NO_OVERRIDES)
 
-    assert rows(gap, graph) == [("GitHub Actions", 0, 1, "goal"), ("Git", 0, 1, "prerequisite")]
+    assert list_rows(gap, graph) == [
+        ("GitHub Actions", 0, 1, "goal"),
+        ("Git", 0, 1, "prerequisite"),
+    ]
 
 
 def test_a_prerequisite_that_is_a_goal_target_keeps_its_reason_and_gets_raised(
@@ -32,7 +35,7 @@ def test_a_prerequisite_that_is_a_goal_target_keeps_its_reason_and_gets_raised(
 
     gap = compute_gap(make_profile(graph), goal, graph, catalog, NO_OVERRIDES)
 
-    assert rows(gap, graph) == [("FastAPI", 0, 3, "goal"), ("Python", 0, 2, "goal")]
+    assert list_rows(gap, graph) == [("FastAPI", 0, 3, "goal"), ("Python", 0, 2, "goal")]
     assert gap.items[1].required_by == ()
 
 
@@ -43,8 +46,8 @@ def test_a_covered_prerequisite_stays_a_target_and_is_listed_as_covered(
 
     gap = compute_gap(make_profile(graph, {"Python": 2}), goal, graph, catalog, NO_OVERRIDES)
 
-    assert rows(gap, graph) == [("FastAPI", 0, 3, "goal")]
-    assert names(graph, gap.covered) == ["Python"]
+    assert list_rows(gap, graph) == [("FastAPI", 0, 3, "goal")]
+    assert list_names(graph, gap.covered) == ["Python"]
 
 
 def test_required_by_lists_every_dependent_by_name(graph: SkillGraph, catalog: Catalog) -> None:
@@ -53,7 +56,7 @@ def test_required_by_lists_every_dependent_by_name(graph: SkillGraph, catalog: C
     gap = compute_gap(make_profile(graph), goal, graph, catalog, NO_OVERRIDES)
 
     python = next(item for item in gap.items if graph[item.skill_id].name == "Python")
-    assert names(graph, python.required_by) == ["Django", "FastAPI", "Pandas"]
+    assert list_names(graph, python.required_by) == ["Django", "FastAPI", "Pandas"]
 
 
 def test_prerequisites_are_followed_transitively(graph: SkillGraph, catalog: Catalog) -> None:
@@ -62,15 +65,15 @@ def test_prerequisites_are_followed_transitively(graph: SkillGraph, catalog: Cat
 
     gap = compute_gap(make_profile(graph), goal, graph, catalog, NO_OVERRIDES)
 
-    assert rows(gap, graph) == [
+    assert list_rows(gap, graph) == [
         ("Next.js", 0, 3, "goal"),
         ("JavaScript", 0, 2, "prerequisite"),
         ("Node.js", 0, 2, "prerequisite"),
         ("React.js", 0, 2, "prerequisite"),
     ]
     by_skill = {graph[item.skill_id].name: item for item in gap.items}
-    assert names(graph, by_skill["JavaScript"].required_by) == ["Node.js", "React.js"]
-    assert names(graph, by_skill["Node.js"].required_by) == ["Next.js"]
+    assert list_names(graph, by_skill["JavaScript"].required_by) == ["Node.js", "React.js"]
+    assert list_names(graph, by_skill["Node.js"].required_by) == ["Next.js"]
 
 
 def test_a_raised_target_is_queued_again_so_its_prerequisites_see_it(
@@ -81,7 +84,7 @@ def test_a_raised_target_is_queued_again_so_its_prerequisites_see_it(
 
     gap = compute_gap(make_profile(graph), goal, graph, catalog, NO_OVERRIDES)
 
-    assert rows(gap, graph) == [
+    assert list_rows(gap, graph) == [
         ("Express.js", 0, 3, "goal"),
         ("Node.js", 0, 2, "goal"),
         ("JavaScript", 0, 2, "prerequisite"),
