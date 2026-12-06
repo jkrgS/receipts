@@ -174,20 +174,17 @@ def test_a_removed_prerequisite_that_the_goal_does_not_name_is_still_removed(
     assert gap.warnings == ("You removed Python, which FastAPI builds on.",)
 
 
-def test_a_warning_is_not_repeated_when_a_skill_is_visited_again(
+def test_a_warning_is_not_repeated_when_a_skill_is_processed_twice(
     graph: SkillGraph, catalog: Catalog
 ) -> None:
-    # Next.js raises React.js to 2, so React.js is queued a second time.
-    goal = make_goal(graph, {"React.js": 1, "Next.js": 3})
+    # Express.js raises Node.js to 2, so Node.js is queued again and meets JavaScript twice.
+    goal = make_goal(graph, {"Node.js": 1, "Express.js": 3})
 
     gap = compute_gap(
         make_profile(graph), goal, graph, catalog, overrides(graph, {}, ("JavaScript",))
     )
 
-    assert gap.warnings == (
-        "You removed JavaScript, which React.js builds on.",
-        "You removed JavaScript, which Node.js builds on.",
-    )
+    assert gap.warnings == ("You removed JavaScript, which Node.js builds on.",)
     assert names(graph, gap.removed) == ["JavaScript"]
 
 
@@ -243,23 +240,36 @@ def test_required_by_lists_every_dependent_by_name(graph: SkillGraph, catalog: C
     assert names(graph, python.required_by) == ["Django", "FastAPI", "Pandas"]
 
 
-def test_prerequisites_are_followed_transitively_and_see_raised_targets(
-    graph: SkillGraph, catalog: Catalog
-) -> None:
+def test_prerequisites_are_followed_transitively(graph: SkillGraph, catalog: Catalog) -> None:
     # Next.js needs Node.js and React.js, which both need JavaScript.
-    goal = make_goal(graph, {"React.js": 1, "Next.js": 3})
+    goal = make_goal(graph, {"Next.js": 3})
 
     gap = compute_gap(make_profile(graph), goal, graph, catalog, NO_OVERRIDES)
 
     assert rows(gap, graph) == [
         ("Next.js", 0, 3, "goal"),
-        ("React.js", 0, 2, "goal"),
         ("JavaScript", 0, 2, "prerequisite"),
         ("Node.js", 0, 2, "prerequisite"),
+        ("React.js", 0, 2, "prerequisite"),
     ]
     by_skill = {graph[item.skill_id].name: item for item in gap.items}
     assert names(graph, by_skill["JavaScript"].required_by) == ["Node.js", "React.js"]
     assert names(graph, by_skill["Node.js"].required_by) == ["Next.js"]
+
+
+def test_a_raised_target_is_queued_again_so_its_prerequisites_see_it(
+    graph: SkillGraph, catalog: Catalog
+) -> None:
+    # Node.js starts at 1 and gives JavaScript 1; Express.js then raises Node.js to 2.
+    goal = make_goal(graph, {"Node.js": 1, "Express.js": 3})
+
+    gap = compute_gap(make_profile(graph), goal, graph, catalog, NO_OVERRIDES)
+
+    assert rows(gap, graph) == [
+        ("Express.js", 0, 3, "goal"),
+        ("Node.js", 0, 2, "goal"),
+        ("JavaScript", 0, 2, "prerequisite"),
+    ]
 
 
 def test_items_sort_by_reason_before_target(graph: SkillGraph, catalog: Catalog) -> None:
