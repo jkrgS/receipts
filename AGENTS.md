@@ -58,9 +58,11 @@ in `docs/`.
 - **Model split.** The PRD, specs, plan and reviews come from the strongest model. Each slice of the
   build plan is implemented by Sonnet in a fresh session (`/slice`). If the spec is ambiguous or
   wrong, stop and flag it; do not guess, and do not change the spec silently.
-- **Layering.** `cli → service → {domain, catalog, evidence, examiner, store}`.
-  - `domain` is pure: standard library only, no IO, no clock (pass `today`).
-  - Only `service` combines layers, and only `cli` imports Typer or Rich.
+- **Layering.** `cli → service → {domain, catalog, evidence, examiner, store}`; the full import
+  table is architecture spec §2.
+  - `domain` is pure: no third-party imports, no IO, no clock (pass `today`).
+  - Types that two layers share live in `domain`. Only `service` combines layers, and only `cli`
+    imports Typer or Rich.
   - `tests/test_architecture.py` enforces this.
 - **Python idioms** (architecture spec §3):
   - 3.13 features: `type` aliases, PEP 695 generics, `match`, `StrEnum`, frozen slotted

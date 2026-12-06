@@ -7,15 +7,15 @@
   or `filter-repo`. This is a hackathon rule: judges trace decisions through the history.
   `.githooks/pre-push` (from S1) rejects non-fast-forward pushes, and the agent permissions
   (`opencode.jsonc`, `.claude/settings.json`) deny the commands themselves.
-- **Conventional commits:** `type(scope): subject`. The subject is imperative and at most 72
-  characters.
+- **Conventional commits:** `type(scope): description`, imperative, with the scope optional. The
+  whole first line is at most 72 characters, and a body follows a blank line.
   - Types: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `ci`, `build`, `perf`.
   - Scopes: `cli`, `service`, `domain`, `catalog`, `evidence`, `examiner`, `store`, `data`, `agent`,
-    `ci`, `deps`, `docs`, `specs`, `plan`, `worklog`.
+    `ci`, `deps`, `docs`, `specs`, `plan`, `worklog`, `settings`, `githooks`.
 - **Decision trailers.** A commit that carries out a decision ends with one `Decision: Dn` line per
   decision. `Dn` must already exist in `.worklog/README.md` in that same commit: log it first or
   together, never after. `.githooks/commit-msg` checks this.
-- **No AI attribution and no `Co-Authored-By` trailers.** How agents were used is recorded in the
+- **No AI attribution (no "Generated with …" line) and no `Co-authored-by` trailers.** How agents were used is recorded in the
   work log's "Agent's role" field.
 - **Identity.** This repo commits with the GitHub noreply address, set in the local git config.
 - **Hooks.** After cloning, run `git config core.hooksPath .githooks` once (the hooks arrive in S1).

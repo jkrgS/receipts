@@ -17,22 +17,23 @@ receipts is one Python package, installed as a CLI. It runs locally:
 
 ```
 src/receipts/
-  __init__.py              __version__
+  __init__.py              __version__, read from the installed package's metadata
   __main__.py              python -m receipts
   settings.py              Settings.from_env()
-  errors.py                ReceiptsError(message, hint) and subclasses
+  errors.py                ReceiptsError(message, hint); each layer subclasses it where it raises
   domain/                  pure: types and rules, no IO, no clock (callers pass `today`)
-    skills.py              Skill, SkillGraph, slug(), Prerequisite
+    skills.py              Skill, SkillGraph, slug(), Prerequisite, UnknownSkill
     profile.py             Profile, SkillLevel, Goal, GoalKind, LEVEL_NAMES
+    catalog.py             Catalog, GoalTemplate, Analogue, StepTemplate, Requirement, generic_step(), UnknownGoal
     gap.py                 GapOverrides, Transfer, GapItem, Gap, compute_gap()
-    path.py                Requirement, StepTemplate, Step, LearningPath, plan_path()
+    path.py                Step, LearningPath, plan_path()
     progress.py            Proof, StepState, StepProgress, Progress, progress(), path_diff(), eta()
-  catalog/                 packaged data to domain types, cached with functools.cache
-    loader.py              load_graph(), load_catalog() -> Catalog
-    generic.py             generic_steps(skill, level) for skills without curated steps
-  evidence/                git to hits to receipts
-    git.py                 GitRepo, Commit, FileChange, BlobReader
-    detectors/__init__.py  Detector, Match, Hit, REGISTRY, COMMIT_REGISTRY, run_file(), run_commit()
+    hits.py                Hit, StoredHit: what detectors find and what the store keeps
+  catalog/                 packaged data to domain types, validated with Pydantic, cached with functools.cache
+    loader.py              load_graph() -> SkillGraph, load_catalog() -> Catalog, CatalogError
+  evidence/                git to hits
+    git.py                 GitRepo, Commit, FileChange, BlobReader, NotAGitRepo
+    detectors/__init__.py  Detector, Match, REGISTRY, COMMIT_REGISTRY, run_file(), run_commit()
     detectors/python.py    AST predicates
     detectors/patterns.py  path and regex predicates (Dockerfile, CI, SQL files)
     detectors/commits.py   commit-message predicates (the Git skill)
@@ -54,7 +55,7 @@ src/receipts/
   cli/
     __init__.py            app = typer.Typer(...), global options, sub-apps
     profile.py  gap.py  path.py  progress.py  exam.py  hook.py  demo.py
-    render.py              Rich tables and panels; no decisions
+    render.py              the Rich consoles, tables and panels: all output, no decisions
   data/
     skills.json            byte-identical to /skills.json (a test enforces it)
     catalog/edges.toml  roles.toml  transfer.toml  steps/<skill-slug>.toml
@@ -62,20 +63,42 @@ src/receipts/
 tests/                     mirrors src/receipts/; conftest.py holds the shared fixtures
 evals/                     examiner eval cases (E4), opt-in
 scripts/githooks/          commit_msg.py, pre_push.py: the logic behind .githooks/ (standard library only)
+.githooks/                 commit-msg, pre-push: two-line shims that run scripts/githooks (§9)
+.github/workflows/ci.yml   the gates and the commit rules on every push and pull request (§9)
 ```
 
 ## 2. Layering
 
 `cli → service → {domain, catalog, evidence, examiner, store}`
 
-- `domain` imports only the standard library.
-- `catalog`, `evidence`, `examiner` and `store` import `domain` and never each other.
-- Only `service` combines them.
-- Only `cli` imports Typer or Rich.
+A module's layer is the first name after `receipts`: `receipts.domain.gap` is in `domain`, and the
+root modules `receipts.errors` and `receipts.settings` are layers of their own. Every layer may
+import its own modules and the standard library (`sys.stdlib_module_names`), plus:
 
-`tests/test_architecture.py` parses every module under `src/receipts/` with `ast` and fails on a
-forbidden import. The domain (gap, path, progress) is what a reviewer reads first. Keeping it pure
-makes its tests run in microseconds and keeps IO at the edges.
+| Layer | First-party layers it may import | Third-party packages |
+|---|---|---|
+| `errors` | none | none |
+| `settings` | `errors` | any but Typer, Rich and Click |
+| `domain` | `errors` | none |
+| `catalog`, `evidence`, `store` | `domain`, `errors` | any but Typer, Rich and Click |
+| `examiner` | `domain`, `errors`, `settings` | any but Typer, Rich and Click |
+| `service` | all but `cli` | any but Typer, Rich and Click |
+| `cli` | `service`, `domain`, `errors`, `settings` | any |
+| `receipts` (the root `__init__.py`) | none | none |
+| `receipts.__main__` | `cli` | none |
+
+Any module may also import the root package `receipts`, which holds only `__version__`. So
+`catalog`, `evidence`, `examiner` and `store` never import each other, and only `service` combines
+them. A value type that two layers share lives in
+`domain`: the `Catalog` that `catalog` loads and the domain plans with, and the `Hit` that
+`evidence` finds and `store` keeps.
+
+`tests/test_architecture.py` reads every module under `src/receipts/` with `ast` and reports every
+break of this table at once. Every import counts: relative imports are resolved, and imports inside
+functions or `if TYPE_CHECKING:` blocks count too. The test also fails when a package under
+`src/receipts/` has no row, and it proves itself on small hand-written modules that break each
+rule. The domain (gap, path, progress) is what a reviewer reads first. Keeping it pure makes its
+tests run in microseconds and keeps IO at the edges.
 
 ## 3. Python idioms we hold to
 
@@ -91,6 +114,7 @@ makes its tests run in microseconds and keeps IO at the edges.
 - Errors use `ReceiptsError(message: str, hint: str | None = None)`. The CLI prints the message and
   the hint and exits 1. Tracebacks are shown only with `--debug`.
 - No `print` outside `cli/render.py`. Library code returns data.
+- Typer options and arguments are declared with `Annotated[...]`, never as call defaults.
 
 ## 4. Settings (`settings.py`)
 
@@ -116,11 +140,28 @@ class Settings:
     def llm_available(self, env: Mapping[str, str] = os.environ) -> bool: ...
 ```
 
+`Fault` and `ExamMode` are `StrEnum`s with `auto()`, so their values are the lowercase member
+names: `timeout`, `api_error`, `primary_down`, `ungrounded`, `invalid`, `refusal`; `inline`,
+`background`, `off`.
+
+| Variable | Default | Valid value | Error when invalid |
+|---|---|---|---|
+| `RECEIPTS_HOME` | the platformdirs path | any path; `~` is expanded, then `Path.resolve()` | none |
+| `RECEIPTS_MODEL` | `anthropic:claude-sonnet-5-5` | `provider:model`, matching `[a-z][a-z0-9-]*:\S+` | "RECEIPTS_MODEL must look like provider:model, such as anthropic:claude-sonnet-5-5" |
+| `RECEIPTS_FALLBACK_MODEL` | `anthropic:claude-haiku-5-5` | the same form; set but blank gives `None` (no fallback) | the same sentence, naming this variable |
+| `RECEIPTS_LLM_TIMEOUT` | `45.0` | a finite number of seconds above 0 | "RECEIPTS_LLM_TIMEOUT must be a number of seconds above 0, not '<value>'" |
+| `RECEIPTS_LLM_FAULT` | `None` | a `Fault` value, in any case | "RECEIPTS_LLM_FAULT must be one of timeout, api_error, …, not '<value>'" |
+| `RECEIPTS_EXAM_MODE` | `inline` | an `ExamMode` value, in any case | "RECEIPTS_EXAM_MODE must be one of inline, background, off, not '<value>'" |
+
+- Values are stripped. A blank value counts as unset, except for `RECEIPTS_FALLBACK_MODEL`.
+- Each error is a `ReceiptsError` with the hint "Unset it to use the default." The model errors
+  don't echo the value, in case a key was pasted into the wrong variable.
+- `from_env` does no IO: it creates no directory and reads no other variable.
+
 `llm_available()` is true when a fault is set. Otherwise it checks that the provider's key variable
-is non-empty: `{"anthropic": "ANTHROPIC_API_KEY", "openai": "OPENAI_API_KEY"}`, keyed by the model
-prefix. An unknown prefix counts as available, and pydantic-ai reports the problem. receipts never
-reads a key's value, never stores it, and never logs it. An invalid value in any variable raises
-`ReceiptsError` naming the variable.
+is non-empty: `{"anthropic": "ANTHROPIC_API_KEY", "openai": "OPENAI_API_KEY"}`, keyed by the prefix
+of `model`. An unknown prefix counts as available, and pydantic-ai reports the problem. receipts
+never reads a key's value beyond that check, never stores it, and never logs it.
 
 ## 5. Storage (`store/`)
 
@@ -215,9 +256,9 @@ class Store:
     def pending_exams(self, profile_id: int) -> list[Receipt]
 ```
 
-`RepoLink`, `StoredHit` (a `Hit` plus `id` and `repo_id`), `StoredPath` (revision, fingerprint,
-reason, steps) and `Receipt` are frozen dataclasses in `store/store.py`. `Receipt` uses the domain
-`Proof` enum.
+`RepoLink`, `StoredPath` (revision, fingerprint, reason, steps) and `Receipt` are frozen
+dataclasses in `store/store.py`. `Receipt` uses the domain `Proof` enum. `StoredHit` (a `Hit` plus
+`id` and `repo_id`) lives in `domain/hits.py`, because `evidence/match.py` reads it too (§2).
 
 ## 6. CLI surface (`cli/`)
 
@@ -255,12 +296,20 @@ it never blocks a commit.
 
 - They mirror the package layout, use plain `assert`, and put case tables in
   `pytest.mark.parametrize`.
+- `tests/` and every folder in it are packages (`__init__.py`), so test modules keep unique names
+  for pytest and mypy.
 - `conftest.py` provides:
-  - `git_repo(tmp_path)`: a repo with a commit helper,
-    `commit(files: dict[str, str], message: str) -> str`.
-  - `store(tmp_path)`: a migrated `Store`.
-  - `graph` and `catalog`: the packaged data.
-  - `maya`: the persona's `Profile`.
+  - `git_repo`: an empty repository on branch `main` in `tmp_path`, as a `TempRepo` with
+    `root: Path`, `git(*args: str, check: bool = True) -> subprocess.CompletedProcess[str]` (runs
+    in `root`, text mode, output captured) and
+    `commit(files: Mapping[str, str], message: str) -> str` (writes the files, stages everything,
+    commits, and returns the full sha). Through `monkeypatch`, it first removes every `GIT_*`
+    variable from the environment, then sets `GIT_CONFIG_GLOBAL` to an empty file in `tmp_path`,
+    `GIT_CONFIG_NOSYSTEM=1`, and the author and committer to `Test <test@example.com>`. No user
+    config, no hook environment and no real identity reaches a test repo, and code under test that
+    runs git inherits the same isolation.
+  - From S2: `graph` and `catalog`, the packaged data. From S4: `store`, a migrated `Store` in
+    `tmp_path`, and `maya`, the persona's `Profile`.
 - No network: `pydantic_ai.models.ALLOW_MODEL_REQUESTS = False` is set in `conftest.py`. LLM
   behaviour is tested with `FunctionModel`.
 - CLI flows run through `typer.testing.CliRunner`, with `RECEIPTS_HOME` set to `tmp_path`.
@@ -270,17 +319,161 @@ it never blocks a commit.
 
 ## 8. Tooling
 
-- `pyproject.toml`: `requires-python = ">=3.13"`; build backend `uv_build`;
-  `[project.scripts] receipts = "receipts.cli:app"`.
-- Runtime dependencies: `typer`, `pydantic`, `pydantic-ai-slim[anthropic]`, `platformdirs`.
-- Dev group: `pytest`, `pytest-cov`, `mypy`, `ruff`.
-- Ruff: line length 100, target `py313`. Rules:
-  `E W F I UP B SIM C4 RUF PT PTH RET ARG N PL S BLE TC`, with `[tool.ruff.lint.pylint]
-  max-args = 8`. `S603`/`S607` (subprocess) are allowed in `evidence/git.py`, `service/hooks.py`
-  and `scripts/githooks/` only, with the reason in a comment. Tests also allow `S101` (assert) and
-  `PLR2004` (magic values).
-- mypy: `strict = true`, with the pydantic plugin. It checks `src`, `tests` and `scripts`.
-- pytest: `testpaths = ["tests"]`, `addopts = "-q --strict-markers"`, and an `eval` marker that is
-  deselected by default.
-- CI (`.github/workflows/ci.yml`), on push and pull request: `astral-sh/setup-uv`,
-  `uv sync --locked`, then `ruff format --check`, `ruff check`, `mypy`, `pytest`.
+Don't run `uv init`: the repository already has its README and git. Write `pyproject.toml` as below,
+then run `uv add typer rich pydantic "pydantic-ai-slim[anthropic]" platformdirs` and
+`uv add --dev pytest pytest-cov mypy ruff`. They fill in the two empty lists with lower bounds at
+the newest versions, and create `uv.lock`. `.python-version` holds `3.13`.
+
+```toml
+[project]
+name = "receipts"
+version = "0.1.0"
+description = "A learning path that checks its own homework."
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = []
+
+[project.scripts]
+receipts = "receipts.cli:app"
+
+[dependency-groups]
+dev = []
+
+[build-system]
+requires = ["uv_build>=0.13.13,<0.14"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "UP", "B", "SIM", "C4", "RUF", "PT", "PTH", "RET", "ARG", "N", "PL", "S", "BLE", "TC"]
+
+[tool.ruff.lint.pylint]
+max-args = 8
+
+[tool.ruff.lint.per-file-ignores]
+# These run git with argument lists and a fixed executable name, so S603 and S607 don't apply.
+"src/receipts/evidence/git.py" = ["S603", "S607"]
+"src/receipts/service/hooks.py" = ["S603", "S607"]
+"scripts/githooks/*.py" = ["S603", "S607"]
+# Tests assert, compare with literal values, and drive git and the CLI in subprocesses.
+"tests/**/*.py" = ["S101", "PLR2004", "S603", "S607"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests", "scripts"]
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q --strict-markers -m 'not eval'"
+markers = ["eval: examiner evals against the real model; opt in with -m eval"]
+```
+
+- No `authors` field: the `check` skill flags email addresses.
+- `rich` is listed although Typer brings it, because `cli/render.py` imports it.
+- `scripts/` and `scripts/githooks/` are packages too, so mypy and the tests see
+  `scripts.githooks.commit_msg` under one name; `pythonpath = ["."]` lets the tests import it.
+- `eval` tests run only with `-m eval`, which overrides the `-m` in `addopts`.
+
+## 9. Git hooks and CI
+
+Judges read the work log against the git history, and history is never rewritten, so a malformed
+commit can't be fixed later. Two hooks check each commit and push locally, and CI checks the same
+rules on every push.
+
+**Shims.** `.githooks/commit-msg` and `.githooks/pre-push` are committed executable (mode
+`100755`) and hold two lines each, for example:
+
+```sh
+#!/bin/sh
+exec uv run --quiet --script scripts/githooks/commit_msg.py "$@"
+```
+
+Git runs hooks from the root of the working tree, so the relative path holds. Each script in
+`scripts/githooks/` starts with PEP 723 metadata (`requires-python = ">=3.13"`,
+`dependencies = []`), uses only the standard library, is typed and linted like `src/`, and ends with
+`if __name__ == "__main__": raise SystemExit(main())`. It prints its problems to stderr, one per
+line, prefixed with the hook's name (`commit-msg:`, `pre-push:`), and exits 1 when there is any.
+
+**`scripts/githooks/commit_msg.py`**
+
+```python
+TYPES: frozenset[str]      # the backticked words of the Types item in docs/conventions.md
+SCOPES: frozenset[str]     # the backticked words of the Scopes item
+def clean(raw: str) -> str                                  # drops `#` lines and everything from git's scissors line
+def check_message(message: str, worklog: str) -> list[str]  # the problems; empty when the message is fine
+def main(argv: Sequence[str] | None = None) -> int
+```
+
+`check_message` reports, in this order:
+
+1. A first line that isn't `type(scope)!: description`, where the scope and `!` are optional. A
+   type outside `TYPES` or a scope outside `SCOPES` is named, with the allowed values.
+2. A first line longer than 72 characters.
+3. A body that doesn't follow a blank line.
+4. A `Decision` trailer whose value isn't exactly one ID: `D` and a number without leading zeros.
+   Trailers are read with `git interpret-trailers --parse`, the parser behind
+   `git log %(trailers)`; keys compare case-insensitively.
+5. A decision with no `### Dn. ` heading in `worklog`: "D99 is not logged in .worklog/README.md".
+6. A `Co-authored-by:` line anywhere, in any case.
+7. An AI attribution line: one that starts with "Generated with" or "Generated by", after any
+   characters that aren't letters.
+
+`main` has two modes:
+
+- `commit_msg.py MSG_FILE`, the hook: cleans the file and passes when nothing is left, since git
+  then aborts the empty commit itself. The work log is the staged copy
+  (`git show :.worklog/README.md`), or empty when there is none. A failure ends with the hint
+  "Your message is in .git/COMMIT_EDITMSG: fix it and run git commit -e -F .git/COMMIT_EDITMSG".
+- `commit_msg.py --range REVS`, for CI: checks each commit of
+  `git rev-list --no-merges --reverse REVS` against the work log in that commit's own tree
+  (`git show <sha>:.worklog/README.md`). That is the rule itself: a decision is logged in the
+  commit that first names it, or earlier. Problems start with the short sha, and success prints how
+  many commits were checked.
+
+**`scripts/githooks/pre_push.py`** reads git's stdin lines,
+`<local ref> <local sha> <remote ref> <remote sha>`; its two arguments, the remote's name and URL,
+are unused. It reports:
+
+- a deletion (local sha all zeros): "refusing to delete <remote ref>";
+- an update whose remote sha isn't an ancestor of the local sha (`git merge-base --is-ancestor`
+  exits 1): "refusing a non-fast-forward push to <remote ref>: published history is never
+  rewritten";
+- any other exit of that command, such as for an unknown remote sha: "cannot check the push to
+  <remote ref>; run git fetch first".
+
+A new remote ref (remote sha all zeros) passes. "All zeros" covers SHA-1 and SHA-256 lengths.
+
+**Tests (`tests/githooks/`)**
+
+- Parametrized tables for `check_message` (each rule, passing and failing) and `clean` (comments,
+  scissors).
+- `TYPES` and `SCOPES` equal the backticked words of the Types and Scopes items in
+  `docs/conventions.md`, so the hook and the docs can't drift.
+- Both shims are executable.
+- End to end, in `git_repo` with `.githooks/` and `scripts/githooks/` copied in and
+  `core.hooksPath` set to `.githooks` in that repo only:
+  - a well-formed commit with a logged `Decision: D1` succeeds;
+  - `Decision: D99`, a malformed subject and a `Co-authored-by` trailer are each rejected;
+  - against a bare remote in `tmp_path`, a push and a new branch pass, while a force-push of
+    rewritten history and a branch deletion are rejected.
+- The end-to-end tests need `uv` on `PATH`, and skip with that reason when it is missing.
+
+**CI (`.github/workflows/ci.yml`)**, on push to `main` and on pull requests, with
+`permissions: contents: read`, one job on `ubuntu-latest`:
+
+1. `actions/checkout@v7` with `fetch-depth: 0`, since the commit check reads history; then
+   `astral-sh/setup-uv@v10` with `enable-cache: true`.
+2. `uv sync --locked`, then one step each for `uv run --locked ruff format --check .`,
+   `uv run --locked ruff check .`, `uv run --locked mypy` and `uv run --locked pytest`.
+3. Commit rules: `uv run --quiet --script scripts/githooks/commit_msg.py --range "$RANGE"`. `RANGE`
+   is `<base>..<head>` for a pull request, `<before>..<sha>` for a push, and `<sha>` alone when
+   `before` is all zeros (a new branch). Pass the SHAs from the event through `env:` and build
+   `RANGE` in the step's shell, never with `${{ }}` inside the script. After a force-push, `before`
+   is missing from the clone, so `git rev-list` fails, and so does the step.
+
+The hook tests set their own git identity, so CI needs none.

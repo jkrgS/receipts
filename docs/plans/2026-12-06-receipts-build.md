@@ -54,29 +54,34 @@ examiner with visible failure handling, and as many extensions as fit. **Today i
 
 ### S1 Scaffold and git hooks (day 3 evening, about 2 h). `Decision: D4`, `Decision: D8`
 
-Specs: architecture §1, §3, §4, §7 and §8.
+Specs: architecture §1–4, §7, §8 and §9.
 
-- [ ] `uv init --package` layout: `pyproject.toml` (dependencies, ruff, mypy, pytest config as in
-  §8); `.python-version` set to `3.13`; `uv.lock`
-- [ ] `src/receipts/{__init__,__main__,settings,errors}.py`; `cli/__init__.py` with `app` and
-  `--version`; `tests/test_cli.py` (version) and `tests/test_settings.py`
-- [ ] `tests/test_architecture.py` (layering, §2), passing with the empty packages
-- [ ] Git hooks. `.githooks/commit-msg` and `.githooks/pre-push` are two-line `sh` shims that run
-  `exec uv run --script scripts/githooks/<name>.py "$@"`. The scripts are PEP 723 scripts (Python
-  3.13, standard library only), typed and tested like the rest:
-  - `commit_msg.py`: the subject is a conventional commit with a type and scope from
-    `docs/conventions.md`; every `Decision: Dn` trailer has a `### Dn.` heading in the staged
-    `.worklog/README.md` (`git show :.worklog/README.md`); no `Co-authored-by` trailer. With
-    `--range A..B` it checks commits that are already made, for CI.
-  - `pre_push.py`: rejects a push that isn't a fast-forward of the remote ref
-    (`git merge-base --is-ancestor`), and any deletion of a remote ref.
-- [ ] `.github/workflows/ci.yml`: `uv sync --locked`, `ruff format --check`, `ruff check`, `mypy`,
-  `pytest`, and `commit_msg.py --range` over the pushed commits
-- [ ] README "Run it locally" made real; `git config core.hooksPath .githooks` documented
+- [ ] Project files, made and configured as in §8: `pyproject.toml`, `.python-version`, `uv.lock`
+- [ ] `src/receipts/`: `__init__.py`, `__main__.py`, `errors.py`, `settings.py`; an empty package
+  per layer (`domain`, `catalog`, `evidence`, `examiner`, `store`, `service`) whose docstring
+  states the layer's rule; `cli/__init__.py` with `app` and `--version`; `cli/render.py`
+- [ ] Tests (packages, §7): `tests/conftest.py` with `git_repo` and the `ALLOW_MODEL_REQUESTS`
+  line;
+  `tests/test_cli.py` (`receipts --version`, and `python -m receipts --version` in a subprocess);
+  `tests/test_settings.py` (defaults, every variable, blank values, each invalid value naming its
+  variable, the `llm_available` cases)
+- [ ] `tests/test_architecture.py` (§2): green on the empty layers, red on hand-written modules
+  that break each rule
+- [ ] Git hooks (§9): the two shims, `scripts/__init__.py`,
+  `scripts/githooks/{__init__,commit_msg,pre_push}.py`, and `tests/githooks/` with the end-to-end
+  tests
+- [ ] `.github/workflows/ci.yml` (§9)
+- [ ] README "Run it locally" made real: clone, `git config core.hooksPath .githooks`, `uv sync`,
+  `uv run receipts --version`, and the four checks
 - [ ] Done when:
-  - `uv run receipts --version`, `ruff format --check`, `ruff check`, `mypy` and `pytest` pass;
-  - CI is green on GitHub;
-  - a test commit with `Decision: D99` is rejected locally.
+  - `uv run receipts --version` and the four gates pass locally;
+  - the end-to-end test rejects a commit with `Decision: D99`;
+  - CI is green on GitHub after the owner pushes.
+
+Trailers: commits for the scaffold, settings, CLI, architecture test and README carry
+`Decision: D4`; the git hooks carry `Decision: D8`; CI carries both. Hooks are tried only in
+temporary repos. Never make a throwaway commit in this repository or change its git config: its
+history is permanent. The owner turns the hooks on after review.
 
 ### S2 Graph, catalog, gap (day 4 morning, about 2.5 h). `Decision: D5`
 
@@ -95,7 +100,8 @@ Specs: planning §1–4.
 Specs: planning §5–6.
 
 - [ ] `data/catalog/steps/*.toml`: all 31 curated steps with real objective, task and rubric
-- [ ] `catalog/generic.py`; `domain/path.py` with `plan_path` (waves, `TopologicalSorter`, heap)
+- [ ] `generic_step()` in `domain/catalog.py`; `domain/path.py` with `plan_path` (waves,
+  `TopologicalSorter`, heap)
 - [ ] **Golden test**: Maya's 17-step order and minutes exactly as in planning §5
 - [ ] `domain/progress.py` (`progress`, `path_diff`, `eta`, `sessions`) with tests: rejected
   reopens a step, skipped counts as done, carried steps
@@ -188,3 +194,6 @@ Choices made while building, one line each. Real decisions also go in the work l
    gets the permissions and the skills.
 3. **S0, day 3:** `gap --add` without a level targets one level above the profile's, at most 5
    (architecture spec §6). The demo adds Kubernetes, because Redis is already in the goal.
+4. **S1, day 3:** before S1, the specs settled the import table, settings, tooling, git hooks and CI
+   (architecture §2, §4, §7–9). At the owner's go, S1 runs as a Sonnet 5.5 subagent with fresh
+   context, launched from the planning session, instead of a new `/slice` session.

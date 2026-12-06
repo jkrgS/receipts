@@ -51,6 +51,29 @@ class SkillGraph:
 
 ## 2. Catalog overlay (`data/catalog/*.toml`, validated with Pydantic in `catalog/loader.py`)
 
+The loader turns `skills.json` and `edges.toml` into the `SkillGraph`, and the other files into one
+`Catalog`. Both are domain types, and the Pydantic models that validate the TOML stay inside
+`catalog/loader.py`, so `domain` never imports the `catalog` package (architecture §2).
+
+```python
+@dataclass(frozen=True, slots=True)
+class GoalTemplate:                      # domain/catalog.py, from roles.toml
+    key: str; kind: GoalKind; title: str; aliases: tuple[str, ...]; targets: Mapping[int, int]
+
+@dataclass(frozen=True, slots=True)
+class Analogue:                          # from transfer.toml
+    from_skill: int; to_skill: int; discount: float; note: str
+
+@dataclass(frozen=True, slots=True)
+class Catalog:
+    version: str                         # sha256 over every data/catalog/**/*.toml, in sorted path order (§6)
+    goals: tuple[GoalTemplate, ...]
+    analogues: tuple[Analogue, ...]
+    steps: Mapping[tuple[int, int], tuple[StepTemplate, ...]]   # (skill_id, level) → curated, in file order
+    def goal(self, text: str, graph: SkillGraph) -> Goal                       # §3
+    def templates(self, skill: Skill, level: int) -> tuple[StepTemplate, ...]   # curated, else (generic_step(skill, level),)
+```
+
 **`edges.toml`.** A parent in `skills.json` is either a foundation you learn first or just a filing
 category. Only the skills listed in `builds_on` treat their parent as a prerequisite:
 
@@ -177,7 +200,7 @@ proof = [
 ```
 
 The curated v1 set is in the table below. Every other (skill, level) pair falls back to
-`generic_steps` (§5). `proof` uses detector ids from the evidence spec §3. `min_hits` defaults to 1.
+`generic_step()` (§5). `proof` uses detector ids from the evidence spec §3. `min_hits` defaults to 1.
 
 | Skill | L | Key | Title | Proof | Min |
 |---|---|---|---|---|---|
@@ -292,15 +315,15 @@ def compute_gap(profile: Profile, goal: Goal, graph: SkillGraph, catalog: Catalo
 5. **Order of items.** GOAL first, then ADDED, then PREREQUISITE. Within each, target level
    descending, then name.
 
-## 5. Path (`domain/path.py`, `catalog/generic.py`)
+## 5. Path (`domain/path.py`; templates and `generic_step()` in `domain/catalog.py`)
 
 ```python
 @dataclass(frozen=True, slots=True)
-class Requirement:
+class Requirement:                       # domain/catalog.py
     detector: str; min_hits: int = 1; symbol: str | None = None   # symbol filters hits (notes)
 
 @dataclass(frozen=True, slots=True)
-class StepTemplate:
+class StepTemplate:                      # domain/catalog.py
     skill_id: int; level: int; key: str; title: str; objective: str; task: str
     minutes: int; rubric: tuple[str, ...]; proof: tuple[Requirement, ...]; curated: bool
 
@@ -321,7 +344,8 @@ class LearningPath:
 def plan_path(gap: Gap, graph: SkillGraph, catalog: Catalog) -> LearningPath
 ```
 
-**Generic steps.** These cover any (skill, level) without a curated template:
+**Generic steps.** `generic_step(skill, level)` covers any (skill, level) without a curated
+template:
 
 - `key = f"practice-l{level}"`
 - `title = f"{name}: {LEVEL_NAMES[level]} practice"`

@@ -86,10 +86,14 @@ class CommitDetector:
     id: str; description: str; find: Callable[[Commit], bool]
 
 @dataclass(frozen=True, slots=True)
-class Hit:
+class Hit:                                                      # in domain/hits.py (architecture §2)
     detector: str; commit: str; committed_at: datetime; path: str
     line_start: int; line_end: int; symbol: str; excerpt: str   # excerpt is redacted
     added: tuple[int, ...]                                      # excerpt lines this commit added
+
+@dataclass(frozen=True, slots=True)
+class StoredHit(Hit):                                           # in domain/hits.py: a Hit the store saved
+    id: int; repo_id: int
 
 REGISTRY: dict[str, Detector]
 COMMIT_REGISTRY: dict[str, CommitDetector]
