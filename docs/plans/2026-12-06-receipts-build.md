@@ -104,7 +104,7 @@ Specs: planning §1–4; architecture §1–3 and §7.
   and transfer selection (levels 3 to 5, the 0.6 cap, ties, levels below 3)
 - [x] `tests/test_conventions.py` (architecture §7, D9): Markdown prose at 100 characters or fewer,
   and every Python file at 200 lines or fewer
-- [ ] Done when the four gates pass, also under `GITHUB_ACTIONS=true`, the review approves, and CI
+- [x] Done when the four gates pass, also under `GITHUB_ACTIONS=true`, the review approves, and CI
   is green after the owner pushes
 
 ### S3 Path and progress (day 4 morning, about 3 h). `Decision: D2`, `Decision: D5`, `Decision: D10`

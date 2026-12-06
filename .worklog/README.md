@@ -44,7 +44,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
   LLM). A score would hide the reason. The LLM can raise a receipt or void it but never create one,
   so the core stays deterministic and works offline.
 - **Agent's role:** proposed by the agent while writing the PRD, which I asked to be detailed.
-- **Commits:** `caa5264`, `795b321`
+- **Commits:** `caa5264`, `795b321`, `921ba44`
 - **Looking back:**
 
 ### D3. A CLI that runs in the learner's repo, plus a post-commit hook
@@ -71,7 +71,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
 - **Why:** current Python defaults in one fast toolchain. Strict typing catches agent mistakes
   early, the way `tsc` does for me. Fewer dependencies, less to justify.
 - **Agent's role:** proposed by the agent; I accepted it as part of the spec.
-- **Commits:** `795b321`, `259c7ee`, `01e5275`, `02a0a3d`, `e2addc5`, `e2a8568`, `42af864`, `69cb515`, `e7d73f7`, `aed1595`, `6946210`, `2a09461`, `c78a2df`, `046d668`, `24a37c6`, `994a40f`, `b3da3dd`, `614812a`, `4b023cc`, `a949289`, `f1a1066`, `b287545`
+- **Commits:** `795b321`, `259c7ee`, `01e5275`, `02a0a3d`, `e2addc5`, `e2a8568`, `42af864`, `69cb515`, `e7d73f7`, `aed1595`, `6946210`, `2a09461`, `c78a2df`, `046d668`, `24a37c6`, `994a40f`, `b3da3dd`, `614812a`, `4b023cc`, `a949289`, `f1a1066`, `b287545`, `299dd56`, `232c05d`, `4abc78a`, `fe86ee2`, `0696670`, `43ed205`, `52b44ea`, `e319fff`, `643d901`, `6329632`, `5724b77`
 - **Looking back:**
 
 ### D5. Keep skills.json unchanged and curate an overlay
@@ -89,7 +89,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
   the rest get generic steps.
 - **Agent's role:** the agent found the two meanings of the parent links while reading the graph
   and proposed the overlay.
-- **Commits:** `795b321`
+- **Commits:** `795b321`, `1678d65`, `253a1db`, `9464190`, `9f50b51`, `7cf7bbb`, `3d59b78`, `09988d7`, `cb7cbfc`, `6daeda4`, `14f2560`, `a22a0bc`, `75f77d9`, `75c3b03`, `7209292`, `d6994da`, `efb2b13`, `cb9e366`, `9882877`, `dea9097`, `739aab0`, `46fbfdb`, `cb796cf`, `08a38cb`, `dbb39e4`, `9aa3282`, `0d9cf9e`, `faded47`, `8f54bd6`, `c4c445a`, `759cbe7`, `52f0174`, `b7f3fcb`, `921ba44`, `93fe0cf`
 - **Looking back:**
 
 ### D6. SQLite through the standard library
@@ -135,7 +135,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
   Rules that tools enforce don't depend on memory. Trade-off: specs must be exact; day 3 went there.
 - **Agent's role:** the model split is my standing rule. The agent designed the slices, commands and
   guardrails after checking the opencode docs, and caught five spec gaps before handing over.
-- **Commits:** `a243fd2`, `b700ec1`, `259c7ee`, `9c7dad0`, `61f546c`, `321ad89`, `e7d73f7`, `4b023cc`, `eb269c0`, `4c932d1`, `d25f641`, `5831382`, `2470d85`, `5c991a0`, `7f4623f`, `e577443`, `19bbb6f`, `a90dbac`, `f69966d`, `b287545`
+- **Commits:** `a243fd2`, `b700ec1`, `259c7ee`, `9c7dad0`, `61f546c`, `321ad89`, `e7d73f7`, `4b023cc`, `eb269c0`, `4c932d1`, `d25f641`, `5831382`, `2470d85`, `5c991a0`, `7f4623f`, `e577443`, `19bbb6f`, `a90dbac`, `f69966d`, `b287545`, `7b4dd24`, `33be6ad`, `d210169`, `d087783`, `1b3fe36`, `f26461c`, `1413504`, `56a929e`, `8be50c4`
 - **Looking back:**
 
 ### D9. Fix every finding before a slice closes, and let tools enforce it
@@ -150,7 +150,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
   review rounds per slice.
 - **Agent's role:** the agent had let some minors through; I overruled it ("fix everything,
   always"). It wrote the rule into `AGENTS.md`, the reviewer, `/check` and a test.
-- **Commits:**
+- **Commits:** `7b4dd24`, `faded47`, `b2e4c7b`, `8f54bd6`, `6ca4e21`, `092a777`, `5d607bf`
 - **Looking back:**
 
 ### D10. Order the path core first, in waves, and replan by fingerprint
@@ -165,7 +165,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
   order reproducible, so golden paths pin it. Trade-off: a fixed heuristic, no learner choice.
 - **Agent's role:** proposed by the agent in the planning spec; I accepted it. Before S3 it checked
   every golden number with a simulation of the written rules.
-- **Commits:**
+- **Commits:** `921ba44`
 - **Looking back:**
 
 ## Anything else
