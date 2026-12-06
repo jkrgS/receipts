@@ -1,0 +1,31 @@
+builds_on = ["PostgreSQL", "MySQL", "SQLite", "Oracle", "MSSQL", "TypeScript", "Node.js", "React.js",
+  "Vue.js", "React Native", "jQuery", "Jest", "Cypress", "Angular", "Next.js", "Express.js", "Nest.js",
+  "FastAPI", "Django", "Pandas", "NumPy", "Flask", "LangChain", "AWS S3", "AWS Lambda", "Azure DevOps",
+  "Spring Boot", "Laravel", "WordPress", "Bootstrap", "Tailwind", "Flutter"]
+
+extra = [                      # prerequisites the graph does not encode
+  { skill = "Next.js", requires = "React.js", why = "Next.js is a React framework." },
+  { skill = "React Native", requires = "React.js", why = "React Native builds apps from React components and hooks." },
+  { skill = "Nest.js", requires = "TypeScript", why = "Nest.js is written in and for TypeScript." },
+  { skill = "Kubernetes", requires = "Docker", why = "Kubernetes runs and schedules containers." },
+  { skill = "GitHub Actions", requires = "Git", why = "GitHub Actions workflows run on git pushes and pull requests." },
+  { skill = "GitLab", requires = "Git", why = "GitLab hosts git repositories and runs CI on them." },
+  { skill = "Azure DevOps", requires = "Git", why = "Azure DevOps keeps its repos and pipelines in git." },
+  { skill = "RAG", requires = "AI Engineering", why = "RAG feeds retrieved context into LLM calls." },
+]
+
+[aliases]                      # lowercase key → skill name
+pytest = "Automation Testing"
+postgres = "PostgreSQL"
+js = "JavaScript"
+ts = "TypeScript"
+node = "Node.js"
+react = "React.js"
+vue = "Vue.js"
+next = "Next.js"
+express = "Express.js"
+nest = "Nest.js"
+go = "Golang"
+k8s = "Kubernetes"
+gha = "GitHub Actions"
+llm = "AI Engineering"

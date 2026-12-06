@@ -1,4 +1,4 @@
-"""Shared fixtures: an isolated git repository, and an LLM that cannot reach the network."""
+"""Shared fixtures: an isolated git repository, the packaged data, and an LLM without network."""
 
 import os
 import subprocess
@@ -8,6 +8,9 @@ from pathlib import Path
 
 import pytest
 from pydantic_ai import models
+
+from receipts.catalog.loader import load_graph
+from receipts.domain.skills import SkillGraph
 
 models.ALLOW_MODEL_REQUESTS = False
 
@@ -53,3 +56,9 @@ def git_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TempRepo:
     repo = TempRepo(root)
     repo.git("init", "--initial-branch", "main")
     return repo
+
+
+@pytest.fixture
+def graph() -> SkillGraph:
+    """The packaged skill graph."""
+    return load_graph()
