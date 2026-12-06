@@ -50,19 +50,19 @@ note = "SQL, indexes and transactions carry over; MySQL adds its storage engines
 from = "SQLite"
 to = "PostgreSQL"
 discount = 0.30
-note = "SQL basics and schema design carry over; Postgres adds a server, roles, richer types and concurrent connections."
+note = "SQL basics and schema design carry over; Postgres adds a server, roles, richer types and many concurrent writers."
 
 [[analogue]]
 from = "Flask"
 to = "FastAPI"
 discount = 0.45
-note = "Routes, request handling and the Python web stack carry over; FastAPI adds type-driven validation and async handlers."
+note = "Routes, request handling and Python web habits carry over; FastAPI adds type-driven validation, ASGI and automatic OpenAPI docs."
 
 [[analogue]]
 from = "Django"
 to = "FastAPI"
 discount = 0.30
-note = "Python web concepts, ORM thinking and testing carry over; FastAPI is lighter and adds type-driven validation."
+note = "Python web habits, ORM thinking and testing carry over; FastAPI adds type-driven validation, dependency injection and OpenAPI docs."
 
 [[analogue]]
 from = "Laravel"
@@ -80,13 +80,13 @@ note = "Components, props and state-driven rendering carry over; Vue adds templa
 from = "Vue.js"
 to = "React.js"
 discount = 0.35
-note = "Components, props and reactive state carry over; React adds JSX, hooks and one-way data flow by convention."
+note = "Components, props and reactive state carry over; React adds JSX, hooks and immutable state updates."
 
 [[analogue]]
 from = "Angular"
 to = "React.js"
 discount = 0.25
-note = "Components, templates and TypeScript habits carry over; React is a library of hooks and JSX with no built-in router."
+note = "Components, inputs as props and TypeScript habits carry over; React adds JSX, hooks and your own choice of router and state tools."
 
 [[analogue]]
 from = "Java"
@@ -110,7 +110,7 @@ note = "Classes, generics and garbage collection carry over; C# adds properties,
 from = "Jenkins"
 to = "GitHub Actions"
 discount = 0.35
-note = "Pipelines as code, stages and triggers carry over; GitHub Actions adds YAML workflows, marketplace actions and hosted runners."
+note = "Pipelines as code, jobs and triggers carry over; GitHub Actions adds YAML workflows, marketplace actions and hosted runners."
 
 [[analogue]]
 from = "GitLab"
@@ -134,7 +134,7 @@ note = "Cloud basics such as compute, storage, IAM and networking carry over; Go
 from = "Cypress"
 to = "Playwright"
 discount = 0.50
-note = "Selectors, assertions and end-to-end test structure carry over; Playwright adds many browsers and parallel runs."
+note = "Selectors, assertions and end-to-end test structure carry over; Playwright adds WebKit, multi-tab tests and free parallel runs."
 
 [[analogue]]
 from = "Selenium"
