@@ -245,3 +245,7 @@ Choices made while building, one line each. Real decisions also go in the work l
     S5's will be `NotAGitRepoError`, so no `noqa` is needed. The Pydantic models live in the private
     module `catalog/_schema.py`. The text after `stack:` is stripped before `graph.resolve`, so the
     error doesn't quote stray spaces.
+16. **S2 review, day 3:** every S2 module and test file stays at 200 lines or fewer, split by
+    responsibility: the version hash is the private `catalog/_version.py`, and the gap tests share
+    `tests/domain/gaps.py`. `resolve` strips the text it quotes, so `Catalog.goal` passes the text
+    after `stack:` through without a second `strip()`.
