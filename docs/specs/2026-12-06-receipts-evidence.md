@@ -24,7 +24,7 @@ class FileChange:
 class GitRepo:
     root: Path
     @classmethod
-    def discover(cls, start: Path) -> Self                  # `git rev-parse --show-toplevel`; NotAGitRepo
+    def discover(cls, start: Path) -> Self                  # `git rev-parse --show-toplevel`; NotAGitRepoError
     def head(self) -> str | None                            # None when the repo has no commits
     def is_ancestor(self, older: str, newer: str) -> bool   # `git merge-base --is-ancestor`
     def remote_url(self) -> str | None                      # `git remote get-url origin`, None on error

@@ -89,14 +89,14 @@ Specs: planning §1–4; architecture §1–3 and §7.
 
 - [x] `src/receipts/data/skills.json`, copied with `cp` from `/skills.json` and never retyped, and
   the test that keeps the two byte-identical
-- [x] `domain/skills.py` (`slug`, `Skill`, `Prerequisite`, `SkillGraph`, `UnknownSkill`) with
+- [x] `domain/skills.py` (`slug`, `Skill`, `Prerequisite`, `SkillGraph`, `UnknownSkillError`) with
   tests: the slug examples, 100 unique slugs, forward references, prerequisites and their `why`,
   every `resolve` path, suggestions, and the error's message and hint
 - [x] `data/catalog/edges.toml`, `roles.toml` and `transfer.toml` as in §2; `catalog/loader.py`
   with the two builders, the two cached loaders, the version hash, and one test per `CatalogError`
   rule
 - [x] `domain/profile.py`; `domain/catalog.py` with `GoalTemplate`, `Analogue`, `Catalog` (no
-  steps yet) and `UnknownGoal`; `domain/gap.py`; the `graph`, `catalog` and `maya` fixtures
+  steps yet) and `UnknownGoalError`; `domain/gap.py`; the `graph`, `catalog` and `maya` fixtures
 - [x] Tests for `Catalog.goal` (stack prefix, skill name, key, title, alias, unknown goal, unknown
   stack skill) and the gap: Maya's golden gap, the Kubernetes and GitHub Actions overrides, the
   removed-prerequisite warning, a prerequisite raising a goal's target, transitive prerequisites,
@@ -240,3 +240,8 @@ Choices made while building, one line each. Real decisions also go in the work l
 14. **S2, day 3:** `GoalTemplate.names()` (key, casefolded title, aliases) serves `Catalog.goal` and
     the loader's duplicate check. `Catalog.goal` hands `graph.resolve` the text after `stack:`
     unstripped, so `UnknownSkill` echoes what was typed.
+15. **S2 review, day 3:** the planner took the reviewer's naming and privacy points, replacing parts
+    of rulings 11, 12 and 14. The exceptions are `UnknownSkillError` and `UnknownGoalError`, and
+    S5's will be `NotAGitRepoError`, so no `noqa` is needed. The Pydantic models live in the private
+    module `catalog/_schema.py`. The text after `stack:` is stripped before `graph.resolve`, so the
+    error doesn't quote stray spaces.

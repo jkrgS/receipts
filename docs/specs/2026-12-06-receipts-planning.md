@@ -30,7 +30,7 @@ class SkillGraph:
     def __getitem__(self, skill_id: int) -> Skill
     def __iter__(self) -> Iterator[Skill]
     def prerequisites(self, skill_id: int) -> tuple[Prerequisite, ...]  # parent if in builds_on, then extras
-    def resolve(self, text: str) -> Skill                               # raises UnknownSkill
+    def resolve(self, text: str) -> Skill                               # raises UnknownSkillError
 ```
 
 - `slug(name)`: special cases first: `{"C#": "csharp", "C++": "cpp", ".NET": "dotnet",
@@ -44,10 +44,11 @@ class SkillGraph:
   order, with their own `why`.
 - Names compare with `str.casefold()`, in `resolve` and wherever this spec orders by name.
 - `resolve(text)` strips `text` and casefolds it into `key`. It returns, in order: the skill whose id
-  is `key`, when `key` is all digits; the skill whose slug is `key`; the skill whose casefolded name
-  is `key`; the skill that the alias `key` names. Anything else raises `UnknownSkill`.
-- `UnknownSkill(text: str, suggestions: Sequence[str])` subclasses `ReceiptsError` and keeps both
-  as attributes, `suggestions` as a tuple. `resolve` computes the suggestions as
+  is `key`, when `key.isdecimal()`; the skill whose slug is `key`; the skill whose casefolded name
+  is `key`; the skill that the alias `key` names. Anything else raises `UnknownSkillError` with the
+  stripped text.
+- `UnknownSkillError(text: str, suggestions: Sequence[str])` subclasses `ReceiptsError` and keeps
+  both as attributes, `suggestions` as a tuple. `resolve` computes the suggestions as
   `difflib.get_close_matches(key, candidates, n=3, cutoff=0.6)` over every skill's casefolded name
   and slug, mapped back to skill names, without duplicates. The message is
   `f"No skill matches '{text}'."`, and the hint `f"Did you mean {', '.join(suggestions)}?"`, or
@@ -62,8 +63,8 @@ class SkillGraph:
 ## 2. Catalog overlay (`data/catalog/*.toml`, validated with Pydantic in `catalog/loader.py`)
 
 The loader turns `skills.json` and `edges.toml` into the `SkillGraph`, and the other files into one
-`Catalog`. Both are domain types, and the Pydantic models that validate the TOML stay inside
-`catalog/loader.py`, so `domain` never imports the `catalog` package (architecture §2).
+`Catalog`. Both are domain types. The Pydantic models that validate the TOML stay private to the
+`catalog` package, so `domain` never imports them (architecture §2).
 
 ```python
 @dataclass(frozen=True, slots=True)
@@ -99,8 +100,9 @@ def load_catalog() -> Catalog            # uses load_graph()
 ```
 
 Tests reach every `CatalogError` through the builders, with small inputs. The TOML is parsed with
-`tomllib` and validated by Pydantic models with `ConfigDict(extra="forbid", frozen=True)`, private
-to the loader. A `ValidationError` becomes a `CatalogError` that names the file and each field path
+`tomllib` and validated by Pydantic models with `ConfigDict(extra="forbid", frozen=True)`, kept in
+the private module `catalog/_schema.py`. A `ValidationError` becomes a `CatalogError` that names
+the file and each field path
 at fault. `CatalogError` subclasses `ReceiptsError` and has no hint: packaged data isn't the user's
 to fix.
 
@@ -332,11 +334,12 @@ class Profile:
 
 `Catalog.goal(text, graph) -> Goal` strips `text`, then resolves it in this order:
 
-1. With a `stack:` prefix, in any case, the rest goes to `graph.resolve`, and an `UnknownSkill`
-   propagates. Without one, text that `graph.resolve` accepts also gives a stack goal (§2).
+1. With a `stack:` prefix, in any case, the rest goes to `graph.resolve`, stripped, and an
+   `UnknownSkillError` propagates. Without one, text that `graph.resolve` accepts also gives a
+   stack goal (§2).
 2. A goal template whose key, casefolded title or alias equals the casefolded text.
-3. Otherwise `UnknownGoal(text: str, suggestions: Sequence[str])`, a `ReceiptsError` that keeps
-   both as attributes, `suggestions` as a tuple. The suggestions are
+3. Otherwise `UnknownGoalError(text: str, suggestions: Sequence[str])`, a `ReceiptsError` that
+   keeps both as attributes, `suggestions` as a tuple. The suggestions are
    `difflib.get_close_matches(key, candidates, n=3, cutoff=0.6)`, where `key` is the casefolded
    text and the candidates are the goals' keys, casefolded titles and aliases, mapped back to goal
    keys, without duplicates. The message is `f"No goal matches '{text}'."`, and the hint

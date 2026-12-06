@@ -22,17 +22,18 @@ src/receipts/
   settings.py              Settings.from_env()
   errors.py                ReceiptsError(message, hint); each layer subclasses it where it raises
   domain/                  pure: types and rules, no IO, no clock (callers pass `today`)
-    skills.py              Skill, SkillGraph, slug(), Prerequisite, UnknownSkill
+    skills.py              Skill, SkillGraph, slug(), Prerequisite, UnknownSkillError
     profile.py             Profile, SkillLevel, Goal, GoalKind, LEVEL_NAMES
-    catalog.py             Catalog, GoalTemplate, Analogue, StepTemplate, Requirement, generic_step(), UnknownGoal
+    catalog.py             Catalog, GoalTemplate, Analogue, StepTemplate, Requirement, generic_step(), UnknownGoalError
     gap.py                 GapOverrides, Transfer, GapItem, Gap, compute_gap()
     path.py                Step, LearningPath, plan_path()
     progress.py            Proof, StepState, StepProgress, Progress, progress(), path_diff(), eta()
     hits.py                Hit, StoredHit: what detectors find and what the store keeps
   catalog/                 packaged data to domain types, validated with Pydantic, cached with functools.cache
     loader.py              build_graph(), build_catalog(); cached load_graph(), load_catalog(); CatalogError
+    _schema.py             the Pydantic models of the TOML files, private to the package
   evidence/                git to hits
-    git.py                 GitRepo, Commit, FileChange, BlobReader, NotAGitRepo
+    git.py                 GitRepo, Commit, FileChange, BlobReader, NotAGitRepoError
     detectors/__init__.py  Detector, Match, REGISTRY, COMMIT_REGISTRY, run_file(), run_commit()
     detectors/python.py    AST predicates
     detectors/patterns.py  path and regex predicates (Dockerfile, CI, SQL files)
