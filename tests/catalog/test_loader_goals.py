@@ -4,10 +4,12 @@ from receipts.catalog.loader import CatalogError, build_catalog
 from receipts.domain.skills import SkillGraph
 
 
-def make_roles_toml(*lines: str, key: str = "demo", kind: str | None = "role") -> str:
+def make_roles_toml(
+    *lines: str, key: str = "demo", kind: str | None = "role", title: str = "Demo goal"
+) -> str:
     """Build a roles.toml with one goal; no kind line when `kind` is None."""
     kind_line = f'kind = "{kind}"\n' if kind is not None else ""
-    head = f'[[goal]]\nkey = "{key}"\n{kind_line}title = "Demo goal"\n'
+    head = f'[[goal]]\nkey = "{key}"\n{kind_line}title = "{title}"\n'
     return head + "\n".join(lines) + "\n"
 
 
@@ -109,9 +111,7 @@ TARGETS = '[goal.targets]\n"Python" = 3\n'
         ),
         pytest.param(
             make_roles_toml('aliases = ["shared"]', TARGETS)
-            + make_roles_toml('aliases = ["shared"]', TARGETS, key="other").replace(
-                "Demo goal", "Other goal"
-            ),
+            + make_roles_toml('aliases = ["shared"]', TARGETS, key="other", title="Other goal"),
             "roles.toml: goal 'other': 'shared' repeats a goal key, title or alias",
             id="alias-repeated-across-goals",
         ),
@@ -121,7 +121,7 @@ TARGETS = '[goal.targets]\n"Python" = 3\n'
             id="alias-names-a-skill",
         ),
         pytest.param(
-            make_roles_toml(TARGETS).replace("Demo goal", "Docker"),
+            make_roles_toml(TARGETS, title="Docker"),
             "roles.toml: goal 'demo': 'docker' also names a skill",
             id="title-names-a-skill",
         ),
