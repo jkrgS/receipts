@@ -8,7 +8,8 @@
   `.githooks/pre-push` rejects non-fast-forward pushes, and the agent permissions
   (`opencode.jsonc`, `.claude/settings.json`) deny the commands themselves.
 - **Conventional commits:** `type(scope): description`, imperative, with the scope optional. The
-  whole first line is at most 72 characters, and a body follows a blank line.
+  whole first line is at most 72 characters, and a body follows a blank line, wrapped at 72
+  characters too.
   - Types: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `ci`, `build`, `perf`.
   - Scopes: `cli`, `service`, `domain`, `catalog`, `evidence`, `examiner`, `store`, `data`, `agent`,
     `ci`, `deps`, `docs`, `specs`, `plan`, `worklog`, `settings`, `githooks`.
