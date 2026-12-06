@@ -1,8 +1,9 @@
 """Reads the packaged data, validates it, and builds the domain's graph and catalog."""
 
 import functools
+import json
 import tomllib
-from collections.abc import Hashable, Iterable, Mapping
+from collections.abc import Callable, Hashable, Iterable, Mapping
 from graphlib import CycleError, TopologicalSorter
 from importlib.resources import files
 
@@ -20,13 +21,11 @@ class CatalogError(ReceiptsError):
     """Packaged data that breaks a rule; there is no hint, because the user can't edit it."""
 
 
-def _read[T](file: str, adapter: TypeAdapter[T], text: str) -> T:
-    """Parse JSON or TOML, by the file's suffix, and validate it; failures name the file."""
+def _read[T](file: str, adapter: TypeAdapter[T], parse: Callable[[str], object], text: str) -> T:
+    """Parse the text and validate it; failures name the file."""
     try:
-        if file.endswith(".json"):
-            return adapter.validate_json(text)
-        return adapter.validate_python(tomllib.loads(text))
-    except tomllib.TOMLDecodeError as error:
+        return adapter.validate_python(parse(text))
+    except (json.JSONDecodeError, tomllib.TOMLDecodeError) as error:
         raise CatalogError(f"{file}: {error}") from error
     except ValidationError as error:
         problems = [
@@ -55,7 +54,7 @@ def _find(file: str, where: str, by_name: Mapping[str, Skill], name: str) -> Ski
 def _read_skills(skills_json: str) -> tuple[Skill, ...]:
     skills = tuple(
         Skill(row.id, row.name, slug(row.name), row.parent_id)
-        for row in _read("skills.json", SKILL_ROWS, skills_json)
+        for row in _read("skills.json", SKILL_ROWS, json.loads, skills_json)
     )
     _require_unique("skills.json", "id", ((skill.id, skill.name) for skill in skills))
     _require_unique(
@@ -74,7 +73,7 @@ def _read_skills(skills_json: str) -> tuple[Skill, ...]:
 def build_graph(skills_json: str, edges_toml: str) -> SkillGraph:
     """Validate skills.json and edges.toml, and build the prerequisite graph."""
     skills = _read_skills(skills_json)
-    edges = _read("edges.toml", EDGES, edges_toml)
+    edges = _read("edges.toml", EDGES, tomllib.loads, edges_toml)
     by_name = {skill.name: skill for skill in skills}
 
     builds_on = [_find("edges.toml", "builds_on", by_name, name) for name in edges.builds_on]
@@ -121,7 +120,7 @@ def _build_goals(
 ) -> tuple[GoalTemplate, ...]:
     templates: list[GoalTemplate] = []
     seen = set[str]()
-    for entry in _read("roles.toml", ROLES, roles_toml).goal:
+    for entry in _read("roles.toml", ROLES, tomllib.loads, roles_toml).goal:
         where = f"goal '{entry.key}'"
         for alias in entry.aliases:
             if alias != alias.strip().casefold():
@@ -149,7 +148,7 @@ def _build_goals(
 
 def _build_analogues(by_name: Mapping[str, Skill], transfer_toml: str) -> tuple[Analogue, ...]:
     analogues: list[Analogue] = []
-    for entry in _read("transfer.toml", TRANSFER, transfer_toml).analogue:
+    for entry in _read("transfer.toml", TRANSFER, tomllib.loads, transfer_toml).analogue:
         where = f"analogue {entry.from_} -> {entry.to}"
         source = _find("transfer.toml", where, by_name, entry.from_)
         target = _find("transfer.toml", where, by_name, entry.to)
