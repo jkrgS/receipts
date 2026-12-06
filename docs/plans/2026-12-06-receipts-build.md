@@ -202,3 +202,6 @@ Choices made while building, one line each. Real decisions also go in the work l
 6. **S1, day 3:** `llm_available` counts a key that is only whitespace as unset, and `commit_msg.py`
    takes `D` followed by a number from 1 up as a decision ID. It exits 2, not 1, when it is called
    with the wrong arguments, because that is a usage error and not a problem with a message.
+7. **S1, day 3:** CI pins both actions to a release's full commit SHA (architecture §9). The spec
+   had `astral-sh/setup-uv@v10`, but setup-uv publishes no floating major tag; the planner caught
+   it before the first push by resolving each ref through GitHub.

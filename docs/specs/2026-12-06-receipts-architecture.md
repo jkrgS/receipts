@@ -468,8 +468,12 @@ A new remote ref (remote sha all zeros) passes. "All zeros" covers SHA-1 and SHA
 **CI (`.github/workflows/ci.yml`)**, on push to `main` and on pull requests, with
 `permissions: contents: read`, one job on `ubuntu-latest`:
 
-1. `actions/checkout@v7` with `fetch-depth: 0`, since the commit check reads history; then
-   `astral-sh/setup-uv@v10` with `enable-cache: true`.
+1. `actions/checkout` with `fetch-depth: 0`, since the commit check reads history; then
+   `astral-sh/setup-uv` with `enable-cache: true`. Each is pinned to the full commit SHA of a
+   release, with the release in a comment, as setup-uv's own README does:
+   `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1` and
+   `astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2`. setup-uv publishes no
+   floating major tag, so `@v10` doesn't resolve, and a SHA, unlike a tag, can't be moved.
 2. `uv sync --locked`, then one step each for `uv run --locked ruff format --check .`,
    `uv run --locked ruff check .`, `uv run --locked mypy` and `uv run --locked pytest`.
 3. Commit rules: `uv run --quiet --script scripts/githooks/commit_msg.py --range "$RANGE"`. `RANGE`
