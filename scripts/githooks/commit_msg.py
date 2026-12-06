@@ -40,7 +40,7 @@ HINT = "Your message is in .git/COMMIT_EDITMSG: fix it and run git commit -e -F 
 _SUBJECT = re.compile(r"(?P<type>[^\s(!:]+)(?:\((?P<scope>[^()]*)\))?!?: \S.*")
 _DECISION_ID = re.compile(r"D[1-9][0-9]*")
 _CO_AUTHOR = re.compile(r"^\s*co-authored-by\s*:", re.IGNORECASE | re.MULTILINE)
-_ATTRIBUTION = re.compile(r"^[^A-Za-z\n]*Generated (?:with|by)\b", re.IGNORECASE | re.MULTILINE)
+_ATTRIBUTION = re.compile(r"^[^A-Za-z\n]*Generated (?:with|by)\b", re.MULTILINE)
 _SCISSORS = re.compile(r"# -+ >8 -+\s*")
 
 
