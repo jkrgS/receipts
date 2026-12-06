@@ -148,14 +148,16 @@ def _build_goals(
 
 def _build_analogues(by_name: Mapping[str, Skill], transfer_toml: str) -> tuple[Analogue, ...]:
     analogues: list[Analogue] = []
+    pairs = set[tuple[int, int]]()
     for entry in _read("transfer.toml", TRANSFER, tomllib.loads, transfer_toml).analogue:
         where = f"analogue {entry.from_} -> {entry.to}"
         source = _find("transfer.toml", where, by_name, entry.from_)
         target = _find("transfer.toml", where, by_name, entry.to)
         if source == target:
             raise CatalogError(f"transfer.toml: {where}: both ends are the same skill")
-        if any((a.from_skill, a.to_skill) == (source.id, target.id) for a in analogues):
+        if (source.id, target.id) in pairs:
             raise CatalogError(f"transfer.toml: {where}: the pair is listed twice")
+        pairs.add((source.id, target.id))
         analogues.append(Analogue(source.id, target.id, entry.discount, entry.note))
     return tuple(analogues)
 
