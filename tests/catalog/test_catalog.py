@@ -198,11 +198,15 @@ def test_load_catalog_builds_once() -> None:
     assert load_catalog() is load_catalog()
 
 
-def test_the_version_recurses_into_folders_and_skips_other_files(tmp_path: Path) -> None:
+def test_the_version_sorts_full_posix_paths_not_each_folder(tmp_path: Path) -> None:
     (tmp_path / "steps").mkdir()
     (tmp_path / "roles.toml").write_bytes(b"a = 1\n")
+    (tmp_path / "steps-old.toml").write_bytes(b"c = 3\n")
     (tmp_path / "steps" / "python.toml").write_bytes(b"b = 2\n")
     (tmp_path / "steps" / "notes.txt").write_bytes(b"ignored")
-    expected = hashlib.sha256(b"roles.toml\0a = 1\n\0steps/python.toml\0b = 2\n\0").hexdigest()
+    # "-" sorts before "/", so steps-old.toml comes before the steps folder's files.
+    expected = hashlib.sha256(
+        b"roles.toml\0a = 1\n\0steps-old.toml\0c = 3\n\0steps/python.toml\0b = 2\n\0"
+    ).hexdigest()
 
     assert hash_toml_files(tmp_path) == expected
