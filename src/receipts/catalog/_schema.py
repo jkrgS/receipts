@@ -1,4 +1,4 @@
-"""The Pydantic models that validate the packaged files; private to `loader`."""
+"""The Pydantic models that validate the packaged files; private to the `catalog` package."""
 
 from typing import Annotated, Literal
 

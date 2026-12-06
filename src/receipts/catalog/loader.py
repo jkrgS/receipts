@@ -10,7 +10,7 @@ from importlib.resources.abc import Traversable
 
 from pydantic import TypeAdapter, ValidationError
 
-from receipts.catalog.schema import EDGES, ROLES, SKILL_ROWS, TRANSFER
+from receipts.catalog._schema import EDGES, ROLES, SKILL_ROWS, TRANSFER
 from receipts.domain.catalog import Analogue, Catalog, GoalTemplate
 from receipts.domain.profile import GoalKind
 from receipts.domain.skills import Prerequisite, Skill, SkillGraph, UnknownSkillError, slug
