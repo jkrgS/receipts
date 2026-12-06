@@ -9,14 +9,16 @@ WORKLOG_TEXT = "# Log\n\n### D1. First\n\n### D4. Fourth\n"
 
 
 def _stage_worklog(repo: TempRepo, text: str = WORKLOG_TEXT) -> None:
+    """Write the work log into the repository and stage it."""
     (repo.root / ".worklog").mkdir()
-    (repo.root / ".worklog" / "README.md").write_text(text)
+    (repo.root / ".worklog" / "README.md").write_text(text, encoding="utf-8")
     repo.git("add", ".worklog/README.md")
 
 
-def _message_file(repo: TempRepo, text: str) -> str:
+def _write_message_file(repo: TempRepo, text: str) -> str:
+    """Write a commit message file and return its path."""
     path = repo.root / "COMMIT_EDITMSG"
-    path.write_text(text)
+    path.write_text(text, encoding="utf-8")
     return str(path)
 
 
@@ -26,7 +28,7 @@ def test_the_hook_accepts_a_good_message(
     monkeypatch.chdir(git_repo.root)
     _stage_worklog(git_repo)
 
-    assert main([_message_file(git_repo, "feat: x\n\nDecision: D1\n")]) == 0
+    assert main([_write_message_file(git_repo, "feat: x\n\nDecision: D1\n")]) == 0
     assert capsys.readouterr().err == ""
 
 
@@ -35,9 +37,9 @@ def test_the_hook_reads_the_staged_worklog(
 ) -> None:
     monkeypatch.chdir(git_repo.root)
     (git_repo.root / ".worklog").mkdir()
-    (git_repo.root / ".worklog" / "README.md").write_text(WORKLOG_TEXT)
+    (git_repo.root / ".worklog" / "README.md").write_text(WORKLOG_TEXT, encoding="utf-8")
 
-    assert main([_message_file(git_repo, "feat: x\n\nDecision: D1\n")]) == 1
+    assert main([_write_message_file(git_repo, "feat: x\n\nDecision: D1\n")]) == 1
     assert "commit-msg: D1 is not logged in .worklog/README.md" in capsys.readouterr().err
 
 
@@ -46,7 +48,7 @@ def test_the_hook_without_a_worklog_rejects_decisions(
 ) -> None:
     monkeypatch.chdir(git_repo.root)
 
-    assert main([_message_file(git_repo, "feat: x\n\nDecision: D1\n")]) == 1
+    assert main([_write_message_file(git_repo, "feat: x\n\nDecision: D1\n")]) == 1
     assert "D1 is not logged" in capsys.readouterr().err
 
 
@@ -55,7 +57,7 @@ def test_the_hook_prints_each_problem_and_the_hint(
 ) -> None:
     monkeypatch.chdir(git_repo.root)
 
-    assert main([_message_file(git_repo, "wip: x\n# comment\n")]) == 1
+    assert main([_write_message_file(git_repo, "wip: x\n# comment\n")]) == 1
 
     assert capsys.readouterr().err.splitlines() == [
         "commit-msg: type 'wip' is not allowed; use one of "
@@ -70,7 +72,7 @@ def test_the_hook_passes_a_message_that_is_empty_after_cleaning(
 ) -> None:
     monkeypatch.chdir(git_repo.root)
 
-    assert main([_message_file(git_repo, "# Please enter a message\n")]) == 0
+    assert main([_write_message_file(git_repo, "# Please enter a message\n")]) == 0
     assert capsys.readouterr().err == ""
 
 
@@ -116,7 +118,14 @@ def test_range_mode_fails_when_git_cannot_list_the_range(
 
 
 @pytest.mark.parametrize(
-    "argv", [[], ["--range"], ["--bogus"], ["a", "b"], ["--range", "HEAD", "extra"]]
+    "argv",
+    [
+        pytest.param([], id="no-arguments"),
+        pytest.param(["--range"], id="range-without-revs"),
+        pytest.param(["--bogus"], id="unknown-option"),
+        pytest.param(["a", "b"], id="two-positionals"),
+        pytest.param(["--range", "HEAD", "extra"], id="range-with-extra"),
+    ],
 )
 def test_wrong_arguments_print_the_usage(
     argv: list[str], capsys: pytest.CaptureFixture[str]

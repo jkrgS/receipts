@@ -11,11 +11,13 @@ REF = "refs/heads/main"
 
 @pytest.fixture
 def repo(git_repo: TempRepo, monkeypatch: pytest.MonkeyPatch) -> TempRepo:
+    """A temporary repository that is also the working directory."""
     monkeypatch.chdir(git_repo.root)
     return git_repo
 
 
 def _make_line(local_sha: str, remote_sha: str, remote_ref: str = REF) -> str:
+    """Build one line of the stdin that git hands to a pre-push hook."""
     return f"{REF} {local_sha} {remote_ref} {remote_sha}\n"
 
 
@@ -32,14 +34,18 @@ def test_pushing_what_the_remote_already_has_passes(repo: TempRepo) -> None:
     assert check_push([_make_line(sha, sha)]) == []
 
 
-@pytest.mark.parametrize("zeros", ["0" * 40, "0" * 64])
+@pytest.mark.parametrize(
+    "zeros", [pytest.param("0" * 40, id="sha1"), pytest.param("0" * 64, id="sha256")]
+)
 def test_a_new_remote_ref_passes(repo: TempRepo, zeros: str) -> None:
     sha = repo.commit({"a.txt": "a"}, "feat: first")
 
     assert check_push([_make_line(sha, zeros, "refs/heads/new")]) == []
 
 
-@pytest.mark.parametrize("zeros", ["0" * 40, "0" * 64])
+@pytest.mark.parametrize(
+    "zeros", [pytest.param("0" * 40, id="sha1"), pytest.param("0" * 64, id="sha256")]
+)
 def test_a_deletion_is_refused(repo: TempRepo, zeros: str) -> None:
     sha = repo.commit({"a.txt": "a"}, "feat: first")
 

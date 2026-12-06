@@ -18,7 +18,7 @@ WORKLOG_FILES = {".worklog/README.md": "### D1. First decision\n"}
 def test_each_shim_is_a_two_liner_committed_as_executable(hook: str, script: str) -> None:
     shim = ROOT / ".githooks" / hook
 
-    assert shim.read_text() == (
+    assert shim.read_text(encoding="utf-8") == (
         f'#!/bin/sh\nexec uv run --quiet --script scripts/githooks/{script} "$@"\n'
     )
     if not (ROOT / ".git").exists():
@@ -28,7 +28,7 @@ def test_each_shim_is_a_two_liner_committed_as_executable(hook: str, script: str
         cwd=ROOT,
         check=True,
         capture_output=True,
-        text=True,
+        encoding="utf-8",
     )
     assert staged.stdout.startswith("100755 ")
 
@@ -48,11 +48,11 @@ def hooked(git_repo: TempRepo) -> TempRepo:
     return git_repo
 
 
-def _commit_fails(repo: TempRepo, files: dict[str, str], message: str) -> str:
+def _attempt_commit(repo: TempRepo, files: dict[str, str], message: str) -> str:
     """Try a commit that the hook should reject, and return what git printed."""
     for name, content in files.items():
         (repo.root / name).parent.mkdir(parents=True, exist_ok=True)
-        (repo.root / name).write_text(content)
+        (repo.root / name).write_text(content, encoding="utf-8")
     repo.git("add", "--all")
     result = repo.git("commit", "--message", message, check=False)
     assert result.returncode != 0
@@ -67,14 +67,14 @@ def test_a_well_formed_commit_with_a_logged_decision_succeeds(hooked: TempRepo) 
 
 
 def test_a_decision_missing_from_the_work_log_is_rejected(hooked: TempRepo) -> None:
-    stderr = _commit_fails(hooked, WORKLOG_FILES, "feat: use a decision\n\nDecision: D99")
+    stderr = _attempt_commit(hooked, WORKLOG_FILES, "feat: use a decision\n\nDecision: D99")
 
     assert "commit-msg: D99 is not logged in .worklog/README.md" in stderr
     assert "git commit -e -F .git/COMMIT_EDITMSG" in stderr
 
 
 def test_a_malformed_subject_is_rejected(hooked: TempRepo) -> None:
-    stderr = _commit_fails(hooked, {"a.txt": "a"}, "added some things")
+    stderr = _attempt_commit(hooked, {"a.txt": "a"}, "added some things")
 
     assert "commit-msg: the first line must look like type(scope): description" in stderr
 
@@ -82,7 +82,9 @@ def test_a_malformed_subject_is_rejected(hooked: TempRepo) -> None:
 def test_a_co_authored_by_trailer_is_rejected(hooked: TempRepo) -> None:
     message = "feat: add a\n\nCo-authored-by: Someone <someone@example.com>"
 
-    assert "Co-authored-by lines are not allowed" in _commit_fails(hooked, {"a.txt": "a"}, message)
+    assert "Co-authored-by lines are not allowed" in _attempt_commit(
+        hooked, {"a.txt": "a"}, message
+    )
 
 
 @pytest.fixture

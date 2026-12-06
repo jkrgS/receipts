@@ -73,7 +73,7 @@ def _read_decisions(message: str) -> list[str]:
         ["git", "interpret-trailers", "--parse"],
         input=f"{message}\n",
         capture_output=True,
-        text=True,
+        encoding="utf-8",
         check=True,
     )
     pairs = (line.partition(":") for line in parsed.stdout.splitlines())
@@ -109,13 +109,14 @@ def check_message(message: str, worklog: str) -> list[str]:
     return problems
 
 
-def _git(*args: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(["git", *args], capture_output=True, text=True, check=False)
+def _run_git(*args: str) -> subprocess.CompletedProcess[str]:
+    """Run git and capture its output; callers read the return code."""
+    return subprocess.run(["git", *args], capture_output=True, encoding="utf-8", check=False)
 
 
 def _show(spec: str) -> str:
     """Return a file's text from git, or an empty string when it doesn't exist."""
-    shown = _git("show", spec)
+    shown = _run_git("show", spec)
     return shown.stdout if shown.returncode == 0 else ""
 
 
@@ -125,7 +126,7 @@ def _report(problems: Iterable[str]) -> None:
 
 
 def _check_hook(message_file: Path) -> int:
-    message = clean(message_file.read_text())
+    message = clean(message_file.read_text(encoding="utf-8"))
     if not message:
         return 0
     problems = check_message(message, _show(f":{WORKLOG}"))
@@ -135,7 +136,7 @@ def _check_hook(message_file: Path) -> int:
 
 
 def _check_range(revs: str) -> int:
-    listed = _git("rev-list", "--no-merges", "--reverse", revs)
+    listed = _run_git("rev-list", "--no-merges", "--reverse", revs)
     if listed.returncode != 0:
         _report([f"git rev-list failed: {listed.stderr.strip()}"])
         return 1
@@ -144,7 +145,7 @@ def _check_range(revs: str) -> int:
         f"{sha[:7]}: {problem}"
         for sha in shas
         for problem in check_message(
-            _git("log", "-1", "--format=%B", sha).stdout.strip(), _show(f"{sha}:{WORKLOG}")
+            _run_git("log", "-1", "--format=%B", sha).stdout.strip(), _show(f"{sha}:{WORKLOG}")
         )
     ]
     if problems:
