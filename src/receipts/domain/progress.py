@@ -2,7 +2,7 @@
 
 import math
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 from enum import StrEnum, auto
@@ -67,6 +67,16 @@ class Progress:
     proven_levels: Mapping[int, int]
 
 
+@dataclass(frozen=True, slots=True)
+class PathDiff:
+    """How a new path differs from the previous revision's step keys."""
+
+    added: tuple[str, ...]
+    removed: tuple[str, ...]
+    kept: tuple[str, ...]
+    carried: tuple[str, ...]
+
+
 def sessions(minutes: int, daily_minutes: int) -> int:
     """Return how many daily sessions the minutes take; `daily_minutes` is above 0."""
     return math.ceil(minutes / daily_minutes)
@@ -110,6 +120,20 @@ def progress(
         remaining_minutes,
         eta(remaining_minutes, daily_minutes, today),
         _find_proven_levels(path, held),
+    )
+
+
+def path_diff(
+    old_keys: Sequence[str], new: LearningPath, receipts: Mapping[str, ReceiptView]
+) -> PathDiff:
+    """Return which steps a new path adds, removes and keeps, and which of its steps are settled."""
+    new_keys = [step.key for step in new.steps]
+    old, current = set(old_keys), set(new_keys)
+    return PathDiff(
+        added=tuple(key for key in new_keys if key not in old),
+        removed=tuple(key for key in old_keys if key not in current),
+        kept=tuple(key for key in new_keys if key in old),
+        carried=tuple(key for key in new_keys if _find_state(receipts.get(key)) in _SETTLED),
     )
 
 
