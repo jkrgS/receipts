@@ -85,8 +85,8 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
 - **Choice:** the overlay: which parent links are prerequisites, eight extra edges, goal templates,
   transfer pairs and step templates. A test keeps skills.json byte-identical.
 - **Why:** the graph stays the source of truth, as the brief asks. The overlay is reviewable data,
-  deterministic and testable, and planning needs no LLM. Trade-off: curated depth for about 20
-  skills; the rest get generic steps.
+  deterministic and testable, and planning needs no LLM. Trade-off: curated steps for 16 skills;
+  the rest get generic steps.
 - **Agent's role:** the agent found the two meanings of the parent links while reading the graph
   and proposed the overlay.
 - **Commits:** `795b321`
@@ -150,6 +150,21 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
   review rounds per slice.
 - **Agent's role:** the agent had let some minors through; I overruled it ("fix everything,
   always"). It wrote the rule into `AGENTS.md`, the reviewer, `/check` and a test.
+- **Commits:**
+- **Looking back:**
+
+### D10. Order the path core first, in waves, and replan by fingerprint
+
+- **When:** day 3 · **Area:** domain
+- **Context:** the gap says what to learn, not in which order, and receipts must survive a change
+  of goal or skills.
+- **Options considered:** one skill at a time; a plain topological sort; an LLM-ordered path; waves.
+- **Choice:** a topological sort feeding a heap keyed by wave, so core skills start first and
+  supporting skills a wave later. Steps are keyed `slug:level:template`; changed inputs replan.
+- **Why:** early wins across the goal's core instead of one long grind. A tie-free key makes the
+  order reproducible, so golden paths pin it. Trade-off: a fixed heuristic, no learner choice.
+- **Agent's role:** proposed by the agent in the planning spec; I accepted it. Before S3 it checked
+  every golden number with a simulation of the written rules.
 - **Commits:**
 - **Looking back:**
 

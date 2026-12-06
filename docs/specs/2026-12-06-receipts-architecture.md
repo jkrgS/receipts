@@ -27,11 +27,13 @@ src/receipts/
     catalog.py             Catalog, GoalTemplate, Analogue, StepTemplate, Requirement, generic_step(), UnknownGoalError
     gap.py                 GapOverrides, Transfer, GapItem, Gap, compute_gap()
     path.py                Step, LearningPath, plan_path()
-    progress.py            Proof, StepState, StepProgress, Progress, progress(), path_diff(), eta()
+    progress.py            Proof, StepState, ReceiptView, StepProgress, Progress, PathDiff, progress(), path_diff(), eta(), sessions()
     hits.py                Hit, StoredHit: what detectors find and what the store keeps
   catalog/                 packaged data to domain types, validated with Pydantic, cached with functools.cache
-    loader.py              build_graph(), build_catalog(); cached load_graph(), load_catalog(); CatalogError
+    loader.py              build_graph(), build_catalog(); cached load_graph(), load_catalog(); exports CatalogError
+    _read.py               CatalogError, read_file(), find_skill(), require_unique(): the readers' shared helpers, private to the package
     _schema.py             the Pydantic models of the TOML files, private to the package
+    _steps.py              build_steps(): the step files' rules, private to the package
     _version.py            hash_toml_files(): the catalog's version, private to the package
   evidence/                git to hits
     git.py                 GitRepo, Commit, FileChange, BlobReader, NotAGitRepoError
@@ -318,9 +320,9 @@ it never blocks a commit.
 - No network: `pydantic_ai.models.ALLOW_MODEL_REQUESTS = False` is set in `conftest.py`. LLM
   behaviour is tested with `FunctionModel`.
 - CLI flows run through `typer.testing.CliRunner`, with `RECEIPTS_HOME` set to `tmp_path`.
-- `tests/test_architecture.py` enforces §2. `tests/catalog/test_catalog.py` checks that every
-  detector the catalog names exists in the registry, and that `data/skills.json` equals
-  `/skills.json` byte for byte when the repo root is present.
+- `tests/test_architecture.py` enforces §2. `tests/catalog/test_catalog.py` checks that
+  `data/skills.json` equals `/skills.json` byte for byte when the repo root is present, and from
+  S5, that every detector the catalog names is in `REGISTRY` or `COMMIT_REGISTRY`.
 - `tests/test_conventions.py` checks the two rules of `docs/conventions.md` that a tool can: the
   Markdown line width, and that every Python module is 200 lines or fewer.
 

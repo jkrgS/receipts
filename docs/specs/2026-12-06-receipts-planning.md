@@ -56,6 +56,9 @@ class SkillGraph:
 - The loader (§2) validates, and raises `CatalogError` naming the file and the entry at fault:
   - ids, casefolded names and slugs are unique, and every `parent_id` exists;
   - every name in `edges.toml` is a skill, and every `builds_on` skill has a parent;
+  - no skill gets the same prerequisite twice, from its `builds_on` parent and an `extra` edge or
+    from two `extra` edges (from S3), so a step never depends on the same step twice (§5). The
+    message is `f"edges.toml: extra: '{skill}' already requires '{required}'"`, with both names;
   - alias keys are lowercase, and none equals a skill's slug or casefolded name;
   - prerequisites have no cycle: `graphlib.TopologicalSorter(...).prepare()` raises `CycleError`,
     and the message lists the cycle's skill names.
@@ -80,24 +83,32 @@ class Catalog:
     version: str                         # see "Version" below; part of the path fingerprint (§6)
     goals: tuple[GoalTemplate, ...]      # roles.toml order
     analogues: tuple[Analogue, ...]      # transfer.toml order
-    steps: Mapping[tuple[int, int], tuple[StepTemplate, ...]]   # S3: (skill_id, level) → curated, in file order
+    # (skill_id, level) → the curated templates, in file order
+    steps: Mapping[tuple[int, int], tuple[StepTemplate, ...]] = field(default_factory=dict)
     def goal(self, text: str, graph: SkillGraph) -> Goal                       # §3
-    def templates(self, skill: Skill, level: int) -> tuple[StepTemplate, ...]   # S3: curated, else (generic_step(skill, level),)
+    def templates(self, skill: Skill, level: int) -> tuple[StepTemplate, ...]   # §5
 ```
 
-S2 builds `Catalog` without `steps` and `templates()`. S3 adds them, together with the step files,
-`Requirement`, `StepTemplate` and `generic_step()`.
+S2 built `Catalog` without `steps` and `templates()`. S3 adds them, together with the step files,
+`Requirement`, `StepTemplate` and `generic_step()`. `templates(skill, level)` returns the curated
+templates for that skill and level, in file order, or `(generic_step(skill, level),)` when there
+are none. `steps` defaults to an empty mapping, so a catalog without step files, like the small
+ones tests build, plans every step generically.
 
 `catalog/loader.py` holds two pure builders and two cached loaders:
 
 ```python
 def build_graph(skills_json: str, edges_toml: str) -> SkillGraph
-def build_catalog(graph: SkillGraph, roles_toml: str, transfer_toml: str, version: str) -> Catalog
+def build_catalog(graph: SkillGraph, roles_toml: str, transfer_toml: str,
+                  steps_toml: Mapping[str, str], version: str) -> Catalog
 @functools.cache
 def load_graph() -> SkillGraph           # reads importlib.resources.files("receipts") / "data"
 @functools.cache
-def load_catalog() -> Catalog            # uses load_graph()
+def load_catalog() -> Catalog            # uses load_graph(); reads every data/catalog/steps/*.toml
 ```
+
+`steps_toml` maps each step file's name, such as `"fastapi.toml"`, to its text. S3 adds the
+parameter, so the S2 tests that call `build_catalog` pass `{}` for it.
 
 Tests reach every `CatalogError` through the builders, with small inputs. The TOML is parsed with
 `tomllib` and validated by Pydantic models with `ConfigDict(extra="forbid", frozen=True)`, kept in
@@ -185,7 +196,7 @@ The v1 set, in file order:
 | `rag-chatbot` | project | A RAG chatbot over your docs | rag chatbot, docs chatbot | Python 2, AI Engineering 2, RAG 3, OpenAI API 2, FastAPI 2, Docker 1 |
 | `rest-api-service` | project | A REST API with auth and a database | rest api service, api with auth, crud api | REST API 3, FastAPI 2, Python 2, SQL 2, PostgreSQL 2, JWT 2, Automation Testing 2, Docker 1 |
 
-The loader checks that keys are lowercase kebab-case (`[a-z0-9]+(-[a-z0-9]+)*`) and aliases
+The loader checks that keys are lowercase kebab-case (`^[a-z0-9]+(-[a-z0-9]+)*$`) and aliases
 lowercase; that no two keys, casefolded titles or aliases are equal, within a goal or across goals;
 that none of them resolves to a skill, since §3 would never reach it; and that every goal has at
 least one target, each a skill at level 1 to 5.
@@ -274,7 +285,7 @@ The curated v1 set is in the table below. Every other (skill, level) pair falls 
 `generic_step()` (§5). `proof` uses detector ids from the evidence spec §3. `min_hits` defaults
 to 1.
 
-| Skill | L | Key | Title | Proof | Min |
+| Skill | L | Key | Title | Proof | Minutes |
 |---|---|---|---|---|---|
 | Python | 1 | typed-functions | Typed functions and modules | python.typed_functions ×3 | 45 |
 | Python | 2 | data-and-errors | Model data: dataclasses, comprehensions, exceptions | python.dataclass, python.comprehension ×2, python.custom_exception | 60 |
@@ -308,8 +319,57 @@ to 1.
 | Pandas | 1 | dataframes | Load and shape a DataFrame | pandas.dataframe | 40 |
 | Pandas | 2 | groupby-merge | Group, aggregate and merge | pandas.groupby, pandas.merge | 50 |
 
-Every curated step gets real prose for `objective`, `task` (concrete and buildable in its minutes)
-and a 3-item `rubric`, in the style of the FastAPI example.
+**Writing the steps.** Every curated step gets real prose, in the style of the FastAPI example:
+
+- `title` is the table's. `objective` is one sentence under 140 characters: what the learner can
+  do afterwards. One sentence means the rule the transfer notes' test applies: the text ends with
+  a period, and no `.`, `!` or `?` inside it is followed by whitespace. S3 moves that test's
+  `is_one_sentence` into a helper module, `tests/catalog/prose.py`, so both tests import it.
+- `task` is one to three sentences naming what to build and commit, doable in the step's minutes
+  before any transfer. It asks for exactly what the step's detectors look for: a step that needs
+  `python.typed_functions ×3` asks for at least three fully annotated functions.
+- `rubric` holds exactly three checks that an examiner can make from excerpts of the learner's
+  commits, at the step's level. Each is a statement about the code, as in the example.
+- Plain text only, because the terminal shows it as it is: no Markdown and no backticks. Name only
+  the APIs that the step's detectors match (evidence §3), plus the standard library and the
+  language features the task needs.
+
+**Loading the steps.** `loader.py` is near its 200-line limit, and the step rules need its helpers.
+So S3 first moves `CatalogError` and three helpers from `loader.py` into a private
+`catalog/_read.py`, renamed with verbs: `read_file()` (was `_read`), `find_skill()` (was `_find`)
+and `require_unique()` (was `_require_unique`). Public in their module now, each gets a one-line
+docstring. `loader.py` declares `__all__` with its five public names, sorted as ruff's RUF022
+wants (`CatalogError`, `build_catalog`, `build_graph`, `load_catalog`, `load_graph`), so
+`from receipts.catalog.loader import CatalogError` keeps working. The step models (`StepsFile` and
+its entries, with a `STEPS` adapter like the other files) go in `catalog/_schema.py`, and the
+step rules in a private `catalog/_steps.py`:
+
+```python
+def build_steps(by_name: Mapping[str, Skill],
+                steps_toml: Mapping[str, str]) -> dict[tuple[int, int], tuple[StepTemplate, ...]]
+```
+
+It reads the files in sorted name order, gives every template `curated=True`, and keeps each
+skill and level's templates in file order. A file breaks the rules when:
+
+- `skill` isn't a skill as `skills.json` spells it, or the file isn't named after that skill's
+  slug, as in `fastapi.toml`;
+- the file has no `[[step]]`, or a key the schema doesn't know;
+- a step's `level` isn't 1 to 5, its `key` doesn't match `^[a-z0-9]+(-[a-z0-9]+)*$`, or the key
+  repeats another step's key in the file;
+- `title`, `objective` or `task` is blank, `minutes` is below 10, or `rubric` doesn't hold exactly
+  three non-blank items;
+- `proof` is empty; a `detector` isn't two lowercase names joined by a dot,
+  `^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$`; `min_hits` is below 1; or a `symbol` is blank.
+
+Each message starts with `steps/<file>: `. A rule that a Pydantic constraint can express is one,
+so `read_file` reports it with Pydantic's location, as in
+`steps/fastapi.toml: step.0.minutes: Input should be greater than or equal to 10` (0-based). The
+other three rules use the helpers: `find_skill` with `where = "skill"`, `require_unique` with the
+label `"step key"` and each step's title as its name, and for the file name,
+`f"steps/{file}: skill: '{name}' belongs in {slug}.toml"`.
+
+Whether each detector exists is checked once the registries do, in S5 (architecture §7).
 
 ## 3. Profile and goal (`domain/profile.py`)
 
@@ -445,87 +505,149 @@ class Step:
     key: str                     # "<skill-slug>:<level>:<template key>"
     template: StepTemplate
     minutes: int                 # after transfer
-    transfer: Transfer | None    # set when it reduced minutes
-    depends_on: tuple[str, ...]
+    transfer: Transfer | None    # the gap item's transfer on levels 1 and 2, else None
+    depends_on: tuple[str, ...]  # step keys, in the order of "Dependencies" below
 
 @dataclass(frozen=True, slots=True)
 class LearningPath:
     goal: Goal; steps: tuple[Step, ...]
     @property
-    def total_minutes(self) -> int: ...
+    def total_minutes(self) -> int: ...   # the sum of its steps' minutes
 
 def plan_path(gap: Gap, graph: SkillGraph, catalog: Catalog) -> LearningPath
 ```
 
-**Generic steps.** `generic_step(skill, level)` covers any (skill, level) without a curated
-template:
+`Requirement` and `StepTemplate` sit above `Catalog` in `domain/catalog.py`, because Python 3.13
+evaluates a dataclass's annotations when the class is created.
 
-- `key = f"practice-l{level}"`
-- `title = f"{name}: {LEVEL_NAMES[level]} practice"`
-- `objective = f"Reach {LEVEL_NAMES[level]} level in {name}."`
-- `task`: "Build a small exercise that uses {name} and commit it. Then write
-  `learning/{slug}/level-{level}.md` (at least 120 words): what you built, two {name} concepts it
-  uses, and one thing that surprised you."
-- `minutes = {1: 60, 2: 90, 3: 120, 4: 180, 5: 240}[level]`
-- `proof = (Requirement("notes.level_note", 1, f"{slug}/level-{level}"),)`
-- rubric: "Describes something concrete that was built"; "Names at least two {name} concepts
-  correctly"; "Reflects on a difficulty or a surprise".
+**Generic steps.** `generic_step(skill: Skill, level: int) -> StepTemplate`, in `domain/catalog.py`,
+covers any skill and level without a curated template. For a level outside 1 to 5 it raises
+`ValueError(f"level must be 1 to 5, not {level}")`. Otherwise it returns a template with
+`curated=False`, the skill's id, the level, and these fields, where `name` and `slug` are the
+skill's:
 
-**Steps.** For each gap item `(s, c, t)` and each level `c+1 … t`, take the catalog's templates for
-that skill and level (curated, in file order), or the generic one. The minutes are
-`max(10, round(template.minutes × (1 − discount)))` when a transfer exists and the level is 1 or 2.
+```python
+key = f"practice-l{level}"
+title = f"{name}: {LEVEL_NAMES[level]} practice"
+objective = f"Reach {LEVEL_NAMES[level]} level in {name}."
+task = (f"Build a small exercise that uses {name} and commit it. Then write "
+        f"learning/{slug}/level-{level}.md (at least 120 words): what you built, "
+        f"two {name} concepts it uses, and one thing that surprised you.")
+minutes = {1: 60, 2: 90, 3: 120, 4: 180, 5: 240}[level]
+rubric = ("Describes something concrete that was built",
+          f"Names at least two {name} concepts correctly",
+          "Reflects on a difficulty or a surprise")
+proof = (Requirement("notes.level_note", 1, f"{slug}/level-{level}"),)
+```
 
-**Dependencies:**
+**Steps.** `plan_path` returns `LearningPath(gap.goal, steps)`, and an empty gap gives a path with
+no steps. For each gap item, in the gap's order, and each level from `current + 1` to `target`, it
+takes `catalog.templates(skill, level)` in order. Each template gives one `Step`:
 
-- Within a skill: the first step of level `L` depends on the last step of level `L−1`. Steps at the
-  same level depend on the previous one.
-- Across skills: for each prerequisite `p` of `s` that has steps in this path, every step of
-  `(s, L)` depends on the last step of `p` at level `min(L, target_p)`. The rule is "a skill never
-  outruns its foundation". The dependency is skipped if `p` already covers that level.
+- `key = f"{skill.slug}:{level}:{template.key}"`. The level is part of the key, and template keys
+  don't repeat within a step file, so step keys are unique within a path.
+- On levels 1 and 2, when the gap item has a transfer, `transfer` is that transfer and the minutes
+  are `max(10, round(template.minutes * (1 - transfer.discount)))`, with Python's `round`, which
+  sends halves to the even number (45 × 0.5 = 22.5 → 22). Otherwise `transfer` is `None` and the
+  minutes are the template's.
+
+**Dependencies.** A step's `depends_on` lists, in this order:
+
+1. The step before it in the same skill, if there is one: the previous template at its level, or
+   else the last step of the level below.
+2. For each prerequisite `p` of the skill that is also a gap item, in `graph.prerequisites` order:
+   the last step of `p` at level `min(L, p's target)`, where `L` is the step's level. When that
+   level is at or below `p`'s current level, the profile already covers it, and there is no
+   dependency.
+
+Covered and removed prerequisites aren't gap items, so they add nothing. The rule is "a skill never
+outruns its foundation". No key repeats in `depends_on`, because the loader rejects a prerequisite
+listed twice (§1).
 
 **Order: core first, in waves.**
 
-- `wave(step) = level + (3 − min(target_of_skill, 3))`. A core skill (target 3 or more) starts in
-  wave 1, a supporting skill (target 2) one wave later, and an extra (target 1) two waves later.
-- Run `graphlib.TopologicalSorter` with `prepare()`, `get_ready()` and `done()`. Ready steps sit in
-  a heap keyed by `(wave, level, reason_rank, -target, skill name, template index)`, where
-  `reason_rank` is 0 for GOAL and ADDED and 1 for PREREQUISITE.
-- The order is deterministic. A golden test pins Maya's path.
+- `wave = level + 3 - min(target, 3)`, with the gap item's target. A core skill (target 3 or more)
+  starts in wave 1, a supporting skill (target 2) one wave later, and an extra (target 1) two waves
+  later.
+- `graphlib.TopologicalSorter` orders the steps by `depends_on`. After `prepare()`, push every step
+  that `get_ready()` returns onto a heap, pop the smallest, append it to the path and mark it
+  `done()`; repeat while the sorter `is_active()`. The heap key is this tuple:
 
-**Maya's golden path** (goal `python-backend`; profile TypeScript 4, JavaScript 4, Node.js 4,
-Express.js 4, Jest 3, React.js 3, MySQL 3, SQL 2, Git 3, Docker 1):
+  ```python
+  (wave, level, reason_rank, -target, skill.name.casefold(), template_index)
+  ```
 
-| # | Step | Minutes | Transfer |
-|---|---|---|---|
-| 1 | Python 1 | 32 | TypeScript L4: −29% |
-| 2 | FastAPI 1 | 27 | Express.js L4: −40% |
-| 3 | REST API 1 | 40 | |
-| 4 | Automation Testing 1 | 24 | Jest L3: −40% |
-| 5 | PostgreSQL 1 | 22 | MySQL L3: −50% |
-| 6 | Python 2 | 43 | TypeScript L4: −29% |
-| 7 | FastAPI 2 | 36 | Express.js L4: −40% |
-| 8 | REST API 2 | 45 | |
-| 9 | GitHub Actions 1 | 40 | |
-| 10 | JWT 1 | 45 | |
-| 11 | Redis 1 | 40 | |
-| 12 | Automation Testing 2 | 30 | Jest L3: −40% |
-| 13 | Docker 2 | 60 | |
-| 14 | PostgreSQL 2 | 30 | MySQL L3: −50% |
-| 15 | Python 3 | 75 | |
-| 16 | FastAPI 3 | 75 | |
-| 17 | REST API 3 | 60 | |
+  `reason_rank` is 0 for GOAL and ADDED and 1 for PREREQUISITE, and `template_index` is the
+  template's position in `catalog.templates(skill, level)`.
+- No two steps share a heap key, so the order is deterministic. Three golden paths pin it.
 
-The total is 724 minutes, so at 20 minutes a day the ETA is 37 days out. SQL and Git are covered.
-Minutes use Python's `round`, which sends halves to the even number (45 × 0.5 = 22.5 → 22). The
-percentages are the effective discounts, rounded for display (0.25 × 1.15 = 0.2875 → 29%). If the
-implementation disagrees with this table, the implementer stops and flags it; the rule doesn't bend
-to fit the code.
+**Maya's golden path.** Maya's gap (§4), with no overrides, planned on the packaged catalog. The
+"Depends on" column gives row numbers, in `depends_on` order, and the transfer column gives the
+`from` skill, its level and the effective discount:
+
+| # | Key | Minutes | Transfer | Depends on |
+|---|---|---|---|---|
+| 1 | `python:1:typed-functions` | 32 | TypeScript L4, 0.2875 | |
+| 2 | `fastapi:1:first-endpoints` | 27 | Express.js L4, 0.4025 | 1 |
+| 3 | `rest-api:1:resource-routes` | 40 | | |
+| 4 | `automation-testing:1:first-tests` | 24 | Jest L3, 0.40 | |
+| 5 | `postgresql:1:connect` | 22 | MySQL L3, 0.50 | |
+| 6 | `python:2:data-and-errors` | 43 | TypeScript L4, 0.2875 | 1 |
+| 7 | `fastapi:2:validated-input` | 36 | Express.js L4, 0.4025 | 2, 6 |
+| 8 | `rest-api:2:status-and-errors` | 45 | | 3 |
+| 9 | `github-actions:1:ci` | 40 | | |
+| 10 | `jwt:1:tokens` | 45 | | |
+| 11 | `redis:1:cache` | 40 | | |
+| 12 | `automation-testing:2:fixtures-parametrize` | 30 | Jest L3, 0.40 | 4 |
+| 13 | `docker:2:slim-and-compose` | 60 | | |
+| 14 | `postgresql:2:migrations-indexes` | 30 | MySQL L3, 0.50 | 5 |
+| 15 | `python:3:idiomatic-flow` | 75 | | 6 |
+| 16 | `fastapi:3:depends-and-routers` | 75 | | 7, 15 |
+| 17 | `rest-api:3:pagination` | 60 | | 8 |
+
+The total is 724 minutes, so at 20 minutes a day the ETA is 37 days out. SQL and Git are covered,
+so GitHub Actions and PostgreSQL wait on nothing. The discounts are floats: tests compare them with
+`pytest.approx`, because `0.35 * 1.15` isn't exactly `0.4025`.
+
+With `added = {Kubernetes: 1}` and `removed = {GitHub Actions}` (§4), row 9 goes, and
+`kubernetes:1:practice-l1`, a generic step of 60 minutes with no dependencies, comes between
+`jwt:1:tokens` and `redis:1:cache`: still 17 steps, now 744 minutes, 38 days at 20 minutes a day.
+Kubernetes needs Docker, but Maya covers Docker's level 1.
+
+**Maya's AI path.** For the goal `ai-engineer-python`, Maya covers Docker and Git, and her path has
+15 steps and 913 minutes, 46 days at 20 minutes a day:
+
+| # | Key | Minutes | Transfer | Depends on |
+|---|---|---|---|---|
+| 1 | `ai-engineering:1:llm-call` | 40 | | |
+| 2 | `python:1:typed-functions` | 32 | TypeScript L4, 0.2875 | |
+| 3 | `fastapi:1:first-endpoints` | 27 | Express.js L4, 0.4025 | 2 |
+| 4 | `openai-api:1:openai-call` | 30 | | |
+| 5 | `prompt-engineering:1:practice-l1` | 60 | | |
+| 6 | `rag:1:retrieve-generate` | 60 | | 1 |
+| 7 | `ai-engineering:2:structured-output` | 60 | | 1 |
+| 8 | `python:2:data-and-errors` | 43 | TypeScript L4, 0.2875 | 2 |
+| 9 | `langchain:1:practice-l1` | 60 | | 2 |
+| 10 | `fastapi:2:validated-input` | 36 | Express.js L4, 0.4025 | 3, 8 |
+| 11 | `openai-api:2:practice-l2` | 90 | | 4 |
+| 12 | `prompt-engineering:2:practice-l2` | 90 | | 5 |
+| 13 | `rag:2:practice-l2` | 90 | | 6, 7 |
+| 14 | `ai-engineering:3:practice-l3` | 120 | | 7 |
+| 15 | `python:3:idiomatic-flow` | 75 | | 8 |
+
+These three paths were computed from the rules above by a simulation run on S2's gap code. If the
+implementation disagrees with one, the implementer stops and flags it; the rule doesn't bend to
+fit the code.
 
 ## 6. Progress and change (`domain/progress.py`)
 
 ```python
-class Proof(StrEnum): CLAIMED, EVIDENCED, EXAMINED, DEFENDED, REJECTED
-class StepState(StrEnum): TODO, NEXT, DONE, SKIPPED
+class Proof(StrEnum): CLAIMED, EVIDENCED, EXAMINED, DEFENDED, REJECTED   # auto(): "claimed", …
+class StepState(StrEnum): TODO, NEXT, DONE, SKIPPED                      # auto(): "todo", …
+
+@dataclass(frozen=True, slots=True)
+class ReceiptView:                       # what progress needs from a receipt; S4 maps stored ones
+    proof: Proof; exam_pending: bool; skipped_reason: str | None; note: str | None
 
 @dataclass(frozen=True, slots=True)
 class StepProgress:
@@ -533,29 +655,95 @@ class StepProgress:
 
 @dataclass(frozen=True, slots=True)
 class Progress:
-    steps: tuple[StepProgress, ...]; next: StepProgress | None
-    by_proof: Mapping[Proof, int]; done_minutes: int; remaining_minutes: int; eta: date | None
-    proven_levels: Mapping[int, int]             # skill_id → highest level with every step ≥ evidenced
+    steps: tuple[StepProgress, ...]      # in path order
+    next: StepProgress | None            # the NEXT step's progress
+    by_proof: Mapping[Proof, int]        # every Proof, in enum order
+    done_minutes: int; remaining_minutes: int; eta: date | None
+    proven_levels: Mapping[int, int]     # skill_id → level, ordered by each skill's first step
 
-def progress(path: LearningPath, receipts: Mapping[str, ReceiptView], daily_minutes: int, today: date) -> Progress
-def path_diff(old: LearningPath | None, new: LearningPath, receipts: Mapping[str, ReceiptView]) -> PathDiff
+@dataclass(frozen=True, slots=True)
+class PathDiff:                          # step keys
+    added: tuple[str, ...]; removed: tuple[str, ...]; kept: tuple[str, ...]; carried: tuple[str, ...]
+
+def progress(path: LearningPath, receipts: Mapping[str, ReceiptView], daily_minutes: int,
+             today: date) -> Progress
+def path_diff(old_keys: Sequence[str], new: LearningPath,
+              receipts: Mapping[str, ReceiptView]) -> PathDiff
 def eta(remaining_minutes: int, daily_minutes: int, today: date) -> date | None
-def sessions(minutes: int, daily_minutes: int) -> int                # ceil
+def sessions(minutes: int, daily_minutes: int) -> int
 ```
 
-`ReceiptView` is a small protocol or dataclass with `proof`, `exam_pending`, `skipped_reason` and
-`note`. It keeps `domain` free of `store`.
+`receipts` maps step keys to receipts. `ReceiptView` keeps `domain` free of `store`. Receipts whose
+keys aren't in the path are ignored: that is how a goal change keeps them for later.
 
-- **State.** A step is DONE when its receipt's proof is claimed, evidenced, examined or defended. It
-  is SKIPPED when the receipt has a `skipped_reason`. REJECTED reopens it: the state is TODO with a
-  note.
-- **Next.** NEXT is the first TODO step, in path order, whose dependencies are all DONE or SKIPPED.
-- **ETA.** `eta = today + ceil(remaining / daily_minutes) days`, or `None` when nothing remains.
-  There is no calendar to break: missing a day only moves the ETA. `status` prints how far it moved
-  since the last check, using the previous ETA stored in `settings`.
-- **Path diff.** `PathDiff(added, removed, kept, carried)` matches steps by `key`. `carried` lists
-  the added or kept steps that are already DONE through an existing receipt. That line answers
-  "what happens if the path changes".
+- **State.** A step with no receipt is TODO. A receipt with a `skipped_reason` makes it SKIPPED.
+  Otherwise a claimed, evidenced, examined or defended receipt makes it DONE, and a rejected one
+  reopens it: TODO.
+- **Next.** The first TODO step, in path order, whose dependencies are all DONE or SKIPPED becomes
+  NEXT, and `next` is its progress. With no such step, `next` is `None`.
+- **Fields.** A step's `proof`, `exam_pending` and `note` are its receipt's; without a receipt they
+  are `None`, `False` and `None`.
+- **Counts.** `by_proof` counts the path's steps by their receipt's proof, leaving out skipped
+  steps, with 0 for a proof no step has. `done_minutes` adds up the minutes of DONE and SKIPPED
+  steps, and `remaining_minutes` those of the rest.
+- **Proven levels.** A skill proves a level `L` when it has steps at `L` in the path, and every one
+  of its steps at level `L` or below has a receipt whose proof is evidenced, examined or defended,
+  with no `skipped_reason`. `proven_levels` maps each skill to the highest level it proves, and
+  leaves out skills that prove none.
+- **ETA.** `eta()` is `None` when nothing remains, and otherwise `today` plus
+  `ceil(remaining_minutes / daily_minutes)` days; `Progress.eta` is
+  `eta(remaining_minutes, daily_minutes, today)`. There is no calendar to break: a missed day only
+  moves the ETA. `sessions()` is `ceil(minutes / daily_minutes)`. Both take `daily_minutes` above
+  0, as the profile guarantees.
+- **Empty path.** A path with no steps gives empty `steps`, no `next`, no ETA, every count 0 and no
+  proven levels.
+- **Path diff.** `old_keys` are the previous revision's step keys, in its order, or empty when there
+  is none: the store keeps step keys, not templates (architecture §5). Steps match by key. `added`
+  lists the new path's steps whose keys aren't in `old_keys`, and `kept` those whose keys are, both
+  in the new path's order. `removed` lists the keys in `old_keys` that the new path lacks, in their
+  order. With no old keys, every step is added. `carried` lists the added and kept steps whose
+  receipt makes them DONE or SKIPPED, in the new path's order: it answers "what happens to my
+  progress if the path changes".
+
+**Maya's golden progress.** Maya's golden path (§5), at 20 minutes a day, on 2026-12-07, with these
+receipts:
+
+| Step | Proof | Also |
+|---|---|---|
+| `python:1:typed-functions` | evidenced | |
+| `fastapi:1:first-endpoints` | examined | |
+| `rest-api:1:resource-routes` | rejected | note "The routes only use GET and POST." |
+| `automation-testing:1:first-tests` | claimed | skipped: "I write pytest tests at work." |
+| `postgresql:1:connect` | claimed | |
+| `python:2:data-and-errors` | evidenced | exam pending |
+
+- Rows 1, 2, 5 and 6 are DONE and row 4 is SKIPPED. Row 3 is NEXT, with the rejection's note, and
+  the rest are TODO. Row 6 has `exam_pending`.
+- `by_proof`: claimed 1, evidenced 2, examined 1, defended 0, rejected 1.
+- 148 minutes are done and 576 remain, so the ETA is 2027-01-05.
+- Proven levels: Python 2, FastAPI 1.
+
+With the same receipts, her AI path (§5) has rows 2, 3 and 8 DONE and row 1 NEXT. `by_proof` is
+claimed 0, evidenced 2, examined 1, defended 0, rejected 0; 102 minutes are done and 811 remain,
+so the ETA is 2027-01-17; the proven levels are the same. The diff from her golden path to her AI
+path, with the golden path's keys as `old_keys`, is:
+
+- `added` (10): `ai-engineering:1:llm-call`, `openai-api:1:openai-call`,
+  `prompt-engineering:1:practice-l1`, `rag:1:retrieve-generate`,
+  `ai-engineering:2:structured-output`, `langchain:1:practice-l1`, `openai-api:2:practice-l2`,
+  `prompt-engineering:2:practice-l2`, `rag:2:practice-l2`, `ai-engineering:3:practice-l3`.
+- `removed` (12): the golden path's rows 3, 4, 5, 8 to 14, 16 and 17, in that order.
+- `kept` (5): `python:1:typed-functions`, `fastapi:1:first-endpoints`, `python:2:data-and-errors`,
+  `fastapi:2:validated-input`, `python:3:idiomatic-flow`.
+- `carried` (3): `python:1:typed-functions`, `fastapi:1:first-endpoints`,
+  `python:2:data-and-errors`.
+
+These numbers come from the same simulation as §5, and bind the same way.
+
+**Service rules** (`service/planning.py`), built with the commands that use them in S4 and S5:
+
+- `status` prints how far the ETA moved since the last check, using the previous ETA stored in
+  `settings`.
 - **Replanning.** The service computes this fingerprint:
 
   ```python

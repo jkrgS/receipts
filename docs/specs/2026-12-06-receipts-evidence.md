@@ -138,8 +138,6 @@ Matches never come from comments or docstrings, because they work on AST nodes.
 | `python.context_manager` | a `with`/`async with` block; a class defining `__enter__` and `__exit__`; or a function decorated with `contextmanager` or `asynccontextmanager` |
 | `python.custom_exception` | a class whose base name is `Exception` or ends in `Error` or `Exception` |
 | `python.pattern_matching` | a `match` statement with two or more cases |
-| `python.async_await` | an `async def` containing `await` |
-| `python.protocol_or_generic` | a class with base `Protocol` or `Generic[…]`, PEP 695 type parameters, or a `type X = …` alias |
 | `fastapi.app` | file imports `fastapi` and calls `FastAPI(…)` |
 | `fastapi.route` | file imports `fastapi`; a route function |
 | `fastapi.request_model` | file imports `fastapi`; a class based on `BaseModel` is a route parameter's annotation (file-local class or imported name) |

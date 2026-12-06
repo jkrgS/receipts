@@ -8,8 +8,8 @@ specs: ../specs/
 # receipts: build plan
 
 **Goal:** ship receipts by **Wed 9 Dec 09:00 CET**: the five core capabilities on video, the
-examiner with visible failure handling, and as many extensions as fit. **Today is day 3
-(Sun 6 Dec).** Day 4 is Mon 7 Dec, and day 5 is Tue 8 Dec.
+examiner with visible failure handling, and as many extensions as fit. Day 3 was Sun 6 Dec, day 4
+is Mon 7 Dec, and day 5 is Tue 8 Dec.
 
 ## Constraints
 
@@ -84,7 +84,7 @@ Trailers: commits for the scaffold, settings, CLI, architecture test and README 
 temporary repos. Never make a throwaway commit in this repository or change its git config: its
 history is permanent. The owner turns the hooks on after review.
 
-### S2 Graph, catalog, gap (day 4 morning, about 2.5 h). `Decision: D5`
+### S2 Graph, catalog, gap (day 3 night, about 2.5 h). `Decision: D5`
 
 Specs: planning §1–4; architecture §1–3 and §7.
 
@@ -107,18 +107,32 @@ Specs: planning §1–4; architecture §1–3 and §7.
 - [ ] Done when the four gates pass, also under `GITHUB_ACTIONS=true`, the review approves, and CI
   is green after the owner pushes
 
-### S3 Path and progress (day 4 midday, about 2.5 h). `Decision: D2`, `Decision: D5`
+### S3 Path and progress (day 4 morning, about 3 h). `Decision: D2`, `Decision: D5`, `Decision: D10`
 
-Specs: planning §5–6.
+Specs: planning §2 (the step files), §5 and §6; architecture §1–3 and §7; evidence §3 (what each
+detector matches, for writing the tasks).
 
-- [ ] `data/catalog/steps/*.toml`: all 31 curated steps with real objective, task and rubric
-- [ ] `generic_step()` in `domain/catalog.py`; `domain/path.py` with `plan_path` (waves,
-  `TopologicalSorter`, heap)
-- [ ] **Golden test**: Maya's 17-step order and minutes exactly as in planning §5
-- [ ] `domain/progress.py` (`progress`, `path_diff`, `eta`, `sessions`) with tests: rejected
-  reopens a step, skipped counts as done, carried steps
+- [ ] `domain/catalog.py`: `Requirement`, `StepTemplate`, `generic_step()` (with its `ValueError`),
+  `Catalog.steps` (empty by default) and `Catalog.templates()`, with tests for the generic fields
+  and for `templates()`: a skill and level's curated templates when it has any, else the generic
+  one
+- [ ] The loader, refactored first with no change in behaviour: `CatalogError` and the shared
+  helpers move to `catalog/_read.py`. Then the step models in `catalog/_schema.py`,
+  `build_steps()` in `catalog/_steps.py`, `build_catalog(..., steps_toml, version)`,
+  `load_catalog()` reading `steps/*.toml`, and the `edges.toml` rule against a repeated
+  prerequisite (§1). One test per rule, each mutation-checked (conventions, "Tests")
+- [ ] `data/catalog/steps/<slug>.toml` for the 16 skills of the §2 table: all 31 curated steps,
+  written to "Writing the steps", and a test that the packaged steps match the table (skill,
+  level, key, title, minutes, proof), with each objective one sentence under 140 characters
+  (`is_one_sentence`, moved to `tests/catalog/prose.py`) and no backticks in any text
+- [ ] `domain/path.py` with `plan_path`: tests for the step key and minutes, both dependency rules,
+  the heap order, an empty gap, and the three golden paths of §5
+- [ ] `domain/progress.py`: tests for each state rule, `next`, the fields and counts, proven
+  levels, `eta`, `sessions`, the path diff, an empty path, and the golden progress and diff of §6
+- [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
+  findings, and CI is green after the owner pushes
 
-### S4 Store and the CLI for profile, gap and path (day 4 afternoon, about 3 h). `Decision: D3`, `Decision: D6`
+### S4 Store and the CLI for profile, gap and path (day 4 afternoon, about 3 h). `Decision: D3`, `Decision: D6`, `Decision: D10`
 
 Specs: architecture §5–6; planning §6 (fingerprint).
 
@@ -135,7 +149,9 @@ Specs: evidence §1–6.
 
 - [ ] `evidence/git.py` with temporary-repo tests: added lines, a root commit, binary files,
   quoted paths, renames, a cursor that is no longer an ancestor
-- [ ] The detector framework and every v1 detector, each with a positive and a negative case
+- [ ] The detector framework and every v1 detector, each with a positive and a negative case; a
+  test that every detector the catalog names is in `REGISTRY` or `COMMIT_REGISTRY` (architecture
+  §7)
 - [ ] `evidence/redact.py` and `evidence/match.py` with tests
 - [ ] `service/verifying.py`; CLI commands `verify`, `next`, `status`, `receipt`, `claim`, `skip`
 - [ ] Flow test: commit the FastAPI files in a temporary repo → `verify` issues the receipt →
@@ -199,7 +215,7 @@ Specs: examiner §1–6 and §9.
 
 ## Rulings
 
-Choices made while building, one line each. Real decisions also go in the work log.
+Choices made while building, a short paragraph each. Real decisions also go in the work log.
 
 1. **S0, day 3:** the agent guardrails planned for S1 moved into S0 (D8). opencode's permissions
    and formatter replace the Claude hook scripts; S1 keeps the git hooks, which guard every tool.
@@ -257,3 +273,14 @@ Choices made while building, one line each. Real decisions also go in the work l
     finding is fixed before its slice closes, and the reviewer approves only with zero findings.
     The planner wrapped all prose at 100 characters, and `tests/test_conventions.py` keeps it so,
     with the 200-line limit.
+18. **S3, day 4:** before S3, the planner settled the step files' rules and the loader's new
+    signature, the step key, the order of `depends_on`, the heap loop, three golden paths, and a
+    golden progress and path diff (planning §2, §5, §6). It computed every golden number with a
+    simulation of the written rules on S2's gap code, and a reviewer recomputed them from the
+    data. `Catalog.steps` defaults to empty, so S2's `Catalog(...)` calls stay valid, and its
+    tests' `build_catalog` calls gain `{}`. `CatalogError` and the readers' helpers move to the
+    private `catalog/_read.py`, so `_steps.py` shares them without an import cycle. `path_diff`
+    takes the old revision's step keys, because the store keeps keys, not templates. The loader
+    now rejects a prerequisite listed twice. The path order, a day-3 choice that no decision
+    covered, is logged as D10. The two detectors that no step used (`python.async_await`,
+    `python.protocol_or_generic`) leave evidence §3.
