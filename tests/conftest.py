@@ -11,6 +11,7 @@ from pydantic_ai import models
 
 from receipts.catalog.loader import load_catalog, load_graph
 from receipts.domain.catalog import Catalog
+from receipts.domain.profile import Profile, SkillLevel
 from receipts.domain.skills import SkillGraph
 
 models.ALLOW_MODEL_REQUESTS = False
@@ -69,3 +70,27 @@ def graph() -> SkillGraph:
 def catalog() -> Catalog:
     """The packaged goal templates and analogues."""
     return load_catalog()
+
+
+MAYA_SKILLS = {
+    "TypeScript": (4, 4),
+    "JavaScript": (4, 5),
+    "Node.js": (4, 4),
+    "Express.js": (4, 4),
+    "Jest": (3, 3),
+    "React.js": (3, 3),
+    "MySQL": (3, 3),
+    "SQL": (2, 3),
+    "Git": (3, 5),
+    "Docker": (1, 1),
+}
+
+
+@pytest.fixture
+def maya(graph: SkillGraph, catalog: Catalog) -> Profile:
+    """The demo persona: a TypeScript developer who wants to become a Python backend engineer."""
+    skills: dict[int, SkillLevel] = {}
+    for name, (level, years) in MAYA_SKILLS.items():
+        skill_id = graph.resolve(name).id
+        skills[skill_id] = SkillLevel(skill_id, level, years)
+    return Profile(1, "maya", 5, 20, skills, catalog.goal("python-backend", graph))
