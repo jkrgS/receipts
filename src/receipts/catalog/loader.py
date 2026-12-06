@@ -107,7 +107,7 @@ def build_graph(skills_json: str, edges_toml: str) -> SkillGraph:
     return graph
 
 
-def _names_a_skill(graph: SkillGraph, text: str) -> bool:
+def _is_skill(graph: SkillGraph, text: str) -> bool:
     try:
         graph.resolve(text)
     except UnknownSkillError:
@@ -139,7 +139,7 @@ def _build_goals(
                 raise CatalogError(
                     f"roles.toml: {where}: '{name}' repeats a goal key, title or alias"
                 )
-            if _names_a_skill(graph, name):
+            if _is_skill(graph, name):
                 raise CatalogError(f"roles.toml: {where}: '{name}' also names a skill")
             seen.add(name)
         templates.append(template)
@@ -175,8 +175,8 @@ def load_graph() -> SkillGraph:
     """Build the packaged skill graph once."""
     data = files("receipts") / "data"
     return build_graph(
-        (data / "skills.json").read_text("utf-8"),
-        (data / "catalog" / "edges.toml").read_text("utf-8"),
+        (data / "skills.json").read_text(encoding="utf-8"),
+        (data / "catalog" / "edges.toml").read_text(encoding="utf-8"),
     )
 
 
@@ -186,7 +186,7 @@ def load_catalog() -> Catalog:
     directory = files("receipts") / "data" / "catalog"
     return build_catalog(
         load_graph(),
-        (directory / "roles.toml").read_text("utf-8"),
-        (directory / "transfer.toml").read_text("utf-8"),
+        (directory / "roles.toml").read_text(encoding="utf-8"),
+        (directory / "transfer.toml").read_text(encoding="utf-8"),
         hash_toml_files(directory),
     )

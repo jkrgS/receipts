@@ -48,7 +48,7 @@ def test_slug(name: str, expected: str) -> None:
 
 
 def test_the_hundred_packaged_skills_have_unique_slugs() -> None:
-    rows = json.loads((files("receipts") / "data" / "skills.json").read_text("utf-8"))
+    rows = json.loads((files("receipts") / "data" / "skills.json").read_text(encoding="utf-8"))
     slugs = [slug(row["name"]) for row in rows]
 
     assert len(slugs) == 100

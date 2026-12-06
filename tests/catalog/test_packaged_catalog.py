@@ -65,10 +65,11 @@ def test_the_packaged_goals_are_the_v1_set_in_file_order(catalog: Catalog) -> No
 
 
 def test_the_packaged_goals_have_the_v1_targets(catalog: Catalog, graph: SkillGraph) -> None:
-    def written(targets: dict[int, int]) -> str:
+    def format_targets(targets: dict[int, int]) -> str:
+        """Write targets as `Name level, ...`, in order."""
         return ", ".join(f"{graph[skill_id].name} {level}" for skill_id, level in targets.items())
 
-    assert {goal.key: written(dict(goal.targets)) for goal in catalog.goals} == TARGETS
+    assert {goal.key: format_targets(dict(goal.targets)) for goal in catalog.goals} == TARGETS
 
 
 def test_the_packaged_aliases_find_their_goals(catalog: Catalog, graph: SkillGraph) -> None:
@@ -95,14 +96,14 @@ def is_one_sentence(note: str) -> bool:
 @pytest.mark.parametrize(
     ("note", "expected"),
     [
-        ("Carries over; adds .NET and Node.js tooling.", True),
-        ("Carries over; adds more.", True),
-        ("Carries over. Adds more.", False),
-        ("Carries over! Adds more.", False),
-        ("Does it carry over? Yes.", False),
-        ("Carries over.\nAdds more.", False),
-        ("Carries over; adds more", False),
-        ("Carries over; adds more!", False),
+        pytest.param("Carries over; adds .NET and Node.js tooling.", True, id="dots-in-names"),
+        pytest.param("Carries over; adds more.", True, id="plain-sentence"),
+        pytest.param("Carries over. Adds more.", False, id="two-sentences"),
+        pytest.param("Carries over! Adds more.", False, id="exclamation-then-sentence"),
+        pytest.param("Does it carry over? Yes.", False, id="question-then-sentence"),
+        pytest.param("Carries over.\nAdds more.", False, id="newline-between-sentences"),
+        pytest.param("Carries over; adds more", False, id="no-final-period"),
+        pytest.param("Carries over; adds more!", False, id="exclamation-final"),
     ],
 )
 def test_is_one_sentence_reads_dots_inside_names_as_part_of_the_sentence(

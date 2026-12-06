@@ -23,7 +23,7 @@ def test_packaged_skills_json_is_byte_identical_to_the_root_copy() -> None:
 
 
 def test_the_packaged_graph_holds_every_skill_in_skills_json_order(graph: SkillGraph) -> None:
-    names = [row["name"] for row in json.loads((DATA / "skills.json").read_text("utf-8"))]
+    names = [row["name"] for row in json.loads((DATA / "skills.json").read_text(encoding="utf-8"))]
 
     assert [skill.name for skill in graph] == names
     assert len(names) == 100
@@ -38,16 +38,17 @@ def test_a_parent_listed_after_its_child_is_still_the_parent(graph: SkillGraph) 
 
 
 def test_only_the_builds_on_parents_are_prerequisites(graph: SkillGraph) -> None:
-    def names(text: str) -> list[str]:
+    def list_prerequisite_names(text: str) -> list[str]:
+        """Return the names of the prerequisites of the skill that `text` resolves to."""
         return [graph[p.skill_id].name for p in graph.prerequisites(graph.resolve(text).id)]
 
-    assert names("FastAPI") == ["Python"]
-    assert names("Next.js") == ["Node.js", "React.js"]
-    assert names("Kubernetes") == ["Docker"]
-    assert names("GitHub Actions") == ["Git"]
-    assert names("Azure DevOps") == ["Azure", "Git"]
-    assert names("REST API") == []
-    assert names("Postman") == []
+    assert list_prerequisite_names("FastAPI") == ["Python"]
+    assert list_prerequisite_names("Next.js") == ["Node.js", "React.js"]
+    assert list_prerequisite_names("Kubernetes") == ["Docker"]
+    assert list_prerequisite_names("GitHub Actions") == ["Git"]
+    assert list_prerequisite_names("Azure DevOps") == ["Azure", "Git"]
+    assert list_prerequisite_names("REST API") == []
+    assert list_prerequisite_names("Postman") == []
 
 
 def test_the_packaged_aliases_resolve(graph: SkillGraph) -> None:

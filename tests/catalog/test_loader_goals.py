@@ -4,9 +4,10 @@ from receipts.catalog.loader import CatalogError, build_catalog
 from receipts.domain.skills import SkillGraph
 
 
-def goal_with(*lines: str, key: str = "demo") -> str:
-    """A roles.toml with one goal, whose lines come after the key."""
-    head = f'[[goal]]\nkey = "{key}"\nkind = "role"\ntitle = "Demo goal"\n'
+def make_roles_toml(*lines: str, key: str = "demo", kind: str | None = "role") -> str:
+    """Build a roles.toml with one goal; no kind line when `kind` is None."""
+    kind_line = f'kind = "{kind}"\n' if kind is not None else ""
+    head = f'[[goal]]\nkey = "{key}"\n{kind_line}title = "Demo goal"\n'
     return head + "\n".join(lines) + "\n"
 
 
@@ -16,70 +17,118 @@ TARGETS = '[goal.targets]\n"Python" = 3\n'
 @pytest.mark.parametrize(
     ("roles", "message"),
     [
-        ("[[goal]", "roles.toml: "),
-        (goal_with('color = "blue"', TARGETS), "roles.toml: goal.0.color: Extra inputs"),
-        (
-            goal_with('kind = "stack"', TARGETS).replace('kind = "role"\n', ""),
-            "roles.toml: goal.0.kind: ",
+        pytest.param("[[goal]", "roles.toml: ", id="bad-toml"),
+        pytest.param(
+            make_roles_toml('color = "blue"', TARGETS),
+            "roles.toml: goal.0.color: Extra inputs",
+            id="extra-field",
         ),
-        (goal_with(TARGETS, key="Python_Backend"), "roles.toml: goal.0.key: "),
-        (goal_with(TARGETS, key="-lead"), "roles.toml: goal.0.key: "),
-        (goal_with(TARGETS, key="lead-"), "roles.toml: goal.0.key: "),
-        (goal_with(TARGETS, key="python_backend"), "roles.toml: goal.0.key: "),
-        (goal_with(), "roles.toml: goal.0.targets: Field required"),
-        (goal_with("[goal.targets]"), "roles.toml: goal.0.targets: "),
-        (goal_with('[goal.targets]\n"Python" = 0'), "roles.toml: goal.0.targets.Python: "),
-        (goal_with('[goal.targets]\n"Python" = 6'), "roles.toml: goal.0.targets.Python: "),
-        (
-            goal_with('[goal.targets]\n"Cobol" = 3'),
+        pytest.param(
+            make_roles_toml(TARGETS, kind=None),
+            "roles.toml: goal.0.kind: Field required",
+            id="kind-missing",
+        ),
+        pytest.param(
+            make_roles_toml(TARGETS, kind="stack"), "roles.toml: goal.0.kind: ", id="kind-stack"
+        ),
+        pytest.param(
+            make_roles_toml(TARGETS, key="Python_Backend"),
+            "roles.toml: goal.0.key: ",
+            id="key-uppercase",
+        ),
+        pytest.param(
+            make_roles_toml(TARGETS, key="-lead"),
+            "roles.toml: goal.0.key: ",
+            id="key-leading-hyphen",
+        ),
+        pytest.param(
+            make_roles_toml(TARGETS, key="lead-"),
+            "roles.toml: goal.0.key: ",
+            id="key-trailing-hyphen",
+        ),
+        pytest.param(
+            make_roles_toml(TARGETS, key="python_backend"),
+            "roles.toml: goal.0.key: ",
+            id="key-underscore",
+        ),
+        pytest.param(
+            make_roles_toml(), "roles.toml: goal.0.targets: Field required", id="no-targets-table"
+        ),
+        pytest.param(
+            make_roles_toml("[goal.targets]"), "roles.toml: goal.0.targets: ", id="empty-targets"
+        ),
+        pytest.param(
+            make_roles_toml('[goal.targets]\n"Python" = 0'),
+            "roles.toml: goal.0.targets.Python: ",
+            id="level-zero",
+        ),
+        pytest.param(
+            make_roles_toml('[goal.targets]\n"Python" = 6'),
+            "roles.toml: goal.0.targets.Python: ",
+            id="level-six",
+        ),
+        pytest.param(
+            make_roles_toml('[goal.targets]\n"Cobol" = 3'),
             "roles.toml: goal 'demo': 'Cobol' is not a skill",
+            id="target-unknown-skill",
         ),
-        (
-            goal_with('aliases = ["Demo Alias"]', TARGETS),
+        pytest.param(
+            make_roles_toml('aliases = ["Demo Alias"]', TARGETS),
             "roles.toml: goal 'demo': alias 'Demo Alias' must be lowercase and trimmed",
+            id="alias-uppercase",
         ),
-        (
-            goal_with('aliases = [" demo alias"]', TARGETS),
+        pytest.param(
+            make_roles_toml('aliases = [" demo alias"]', TARGETS),
             "roles.toml: goal 'demo': alias ' demo alias' must be lowercase and trimmed",
+            id="alias-padded",
         ),
-        (
-            goal_with('aliases = ["alias", "alias"]', TARGETS),
+        pytest.param(
+            make_roles_toml('aliases = ["alias", "alias"]', TARGETS),
             "roles.toml: goal 'demo': 'alias' repeats a goal key, title or alias",
+            id="alias-twice-in-a-goal",
         ),
-        (
-            goal_with('aliases = ["demo"]', TARGETS),
+        pytest.param(
+            make_roles_toml('aliases = ["demo"]', TARGETS),
             "roles.toml: goal 'demo': 'demo' repeats a goal key, title or alias",
+            id="alias-equals-key",
         ),
-        (
-            goal_with('aliases = ["demo goal"]', TARGETS),
+        pytest.param(
+            make_roles_toml('aliases = ["demo goal"]', TARGETS),
             "roles.toml: goal 'demo': 'demo goal' repeats a goal key, title or alias",
+            id="alias-equals-title",
         ),
-        (
-            goal_with(TARGETS) + goal_with(TARGETS),
+        pytest.param(
+            make_roles_toml(TARGETS) + make_roles_toml(TARGETS),
             "roles.toml: goal 'demo': 'demo' repeats a goal key, title or alias",
+            id="key-repeated-across-goals",
         ),
-        (
-            goal_with(TARGETS) + goal_with(TARGETS, key="other"),
+        pytest.param(
+            make_roles_toml(TARGETS) + make_roles_toml(TARGETS, key="other"),
             "roles.toml: goal 'other': 'demo goal' repeats a goal key, title or alias",
+            id="title-repeated-across-goals",
         ),
-        (
-            goal_with('aliases = ["shared"]', TARGETS)
-            + goal_with('aliases = ["shared"]', TARGETS, key="other").replace(
+        pytest.param(
+            make_roles_toml('aliases = ["shared"]', TARGETS)
+            + make_roles_toml('aliases = ["shared"]', TARGETS, key="other").replace(
                 "Demo goal", "Other goal"
             ),
             "roles.toml: goal 'other': 'shared' repeats a goal key, title or alias",
+            id="alias-repeated-across-goals",
         ),
-        (
-            goal_with('aliases = ["fastapi"]', TARGETS),
+        pytest.param(
+            make_roles_toml('aliases = ["fastapi"]', TARGETS),
             "roles.toml: goal 'demo': 'fastapi' also names a skill",
+            id="alias-names-a-skill",
         ),
-        (
-            goal_with(TARGETS).replace("Demo goal", "Docker"),
+        pytest.param(
+            make_roles_toml(TARGETS).replace("Demo goal", "Docker"),
             "roles.toml: goal 'demo': 'docker' also names a skill",
+            id="title-names-a-skill",
         ),
-        (
-            goal_with(TARGETS, key="python"),
+        pytest.param(
+            make_roles_toml(TARGETS, key="python"),
             "roles.toml: goal 'python': 'python' also names a skill",
+            id="key-names-a-skill",
         ),
     ],
 )
@@ -92,7 +141,7 @@ def test_build_catalog_rejects_roles(graph: SkillGraph, roles: str, message: str
 
 
 def test_a_validation_error_in_roles_names_every_field_at_fault(graph: SkillGraph) -> None:
-    roles = goal_with('[goal.targets]\n"Python" = 9\n"Docker" = 0', key="Bad_Key")
+    roles = make_roles_toml('[goal.targets]\n"Python" = 9\n"Docker" = 0', key="Bad_Key")
 
     with pytest.raises(CatalogError) as caught:
         build_catalog(graph, roles, "", "v1")

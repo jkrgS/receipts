@@ -4,39 +4,64 @@ from receipts.catalog.loader import CatalogError, build_catalog
 from receipts.domain.skills import SkillGraph
 
 
-def analogue(*lines: str) -> str:
+def make_analogue_toml(*lines: str) -> str:
+    """Build a transfer.toml with one analogue; `key = value` lines override its fields."""
     base = {"from": '"Jest"', "to": '"Automation Testing"', "discount": "0.4", "note": '"Ok."'}
     for line in lines:
-        key = line.split(" = ")[0]
-        base[key] = line.split(" = ", 1)[1]
+        key, value = line.split(" = ", 1)
+        base[key] = value
     return "[[analogue]]\n" + "\n".join(f"{key} = {value}" for key, value in base.items()) + "\n"
 
 
 @pytest.mark.parametrize(
     ("transfer", "message"),
     [
-        ("[[analogue]", "transfer.toml: "),
-        (analogue('color = "blue"'), "transfer.toml: analogue.0.color: Extra inputs"),
-        (analogue("discount = 0"), "transfer.toml: analogue.0.discount: "),
-        (analogue("discount = 1"), "transfer.toml: analogue.0.discount: "),
-        (analogue("discount = 1.5"), "transfer.toml: analogue.0.discount: "),
-        (analogue('note = ""'), "transfer.toml: analogue.0.note: "),
-        (analogue('note = "  "'), "transfer.toml: analogue.0.note: "),
-        (
-            analogue('from = "Cobol"'),
+        pytest.param("[[analogue]", "transfer.toml: ", id="bad-toml"),
+        pytest.param(
+            make_analogue_toml('color = "blue"'),
+            "transfer.toml: analogue.0.color: Extra inputs",
+            id="extra-field",
+        ),
+        pytest.param(
+            make_analogue_toml("discount = 0"),
+            "transfer.toml: analogue.0.discount: ",
+            id="discount-zero",
+        ),
+        pytest.param(
+            make_analogue_toml("discount = 1"),
+            "transfer.toml: analogue.0.discount: ",
+            id="discount-one",
+        ),
+        pytest.param(
+            make_analogue_toml("discount = 1.5"),
+            "transfer.toml: analogue.0.discount: ",
+            id="discount-above-one",
+        ),
+        pytest.param(
+            make_analogue_toml('note = ""'), "transfer.toml: analogue.0.note: ", id="note-empty"
+        ),
+        pytest.param(
+            make_analogue_toml('note = "  "'), "transfer.toml: analogue.0.note: ", id="note-blank"
+        ),
+        pytest.param(
+            make_analogue_toml('from = "Cobol"'),
             "transfer.toml: analogue Cobol -> Automation Testing: 'Cobol' is not a skill",
+            id="unknown-source",
         ),
-        (
-            analogue('to = "Cobol"'),
+        pytest.param(
+            make_analogue_toml('to = "Cobol"'),
             "transfer.toml: analogue Jest -> Cobol: 'Cobol' is not a skill",
+            id="unknown-target",
         ),
-        (
-            analogue('to = "Jest"'),
+        pytest.param(
+            make_analogue_toml('to = "Jest"'),
             "transfer.toml: analogue Jest -> Jest: both ends are the same skill",
+            id="same-skill",
         ),
-        (
-            analogue() + analogue(),
+        pytest.param(
+            make_analogue_toml() + make_analogue_toml(),
             "transfer.toml: analogue Jest -> Automation Testing: the pair is listed twice",
+            id="repeated-pair",
         ),
     ],
 )
@@ -49,7 +74,7 @@ def test_build_catalog_rejects_transfer(graph: SkillGraph, transfer: str, messag
 
 
 def test_a_pair_may_run_both_ways(graph: SkillGraph) -> None:
-    transfer = analogue('from = "MySQL"', 'to = "PostgreSQL"') + analogue(
+    transfer = make_analogue_toml('from = "MySQL"', 'to = "PostgreSQL"') + make_analogue_toml(
         'from = "PostgreSQL"', 'to = "MySQL"'
     )
 
