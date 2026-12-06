@@ -49,7 +49,7 @@ def _read(env: Mapping[str, str], variable: str) -> str | None:
     return env.get(variable, "").strip() or None
 
 
-def _model(variable: str, value: str) -> str:
+def _parse_model(variable: str, value: str) -> str:
     if not _MODEL_FORM.fullmatch(value):
         raise _invalid(
             variable, "must look like provider:model, such as anthropic:claude-sonnet-5-5"
@@ -57,14 +57,14 @@ def _model(variable: str, value: str) -> str:
     return value
 
 
-def _fallback_model(env: Mapping[str, str]) -> str | None:
+def _read_fallback_model(env: Mapping[str, str]) -> str | None:
     if (raw := env.get("RECEIPTS_FALLBACK_MODEL")) is None:
         return DEFAULT_FALLBACK_MODEL
     value = raw.strip()
-    return _model("RECEIPTS_FALLBACK_MODEL", value) if value else None
+    return _parse_model("RECEIPTS_FALLBACK_MODEL", value) if value else None
 
 
-def _timeout(env: Mapping[str, str]) -> float:
+def _read_timeout(env: Mapping[str, str]) -> float:
     if (value := _read(env, "RECEIPTS_LLM_TIMEOUT")) is None:
         return DEFAULT_LLM_TIMEOUT_S
     try:
@@ -78,7 +78,7 @@ def _timeout(env: Mapping[str, str]) -> float:
     return seconds
 
 
-def _choice[Choice: StrEnum](
+def _read_choice[Choice: StrEnum](
     env: Mapping[str, str], variable: str, choices: type[Choice]
 ) -> Choice | None:
     if (value := _read(env, variable)) is None:
@@ -111,11 +111,11 @@ class Settings:
                 if home
                 else platformdirs.user_data_path("receipts", appauthor=False)
             ),
-            model=_model("RECEIPTS_MODEL", model) if model else DEFAULT_MODEL,
-            fallback_model=_fallback_model(env),
-            llm_timeout_s=_timeout(env),
-            fault=_choice(env, "RECEIPTS_LLM_FAULT", Fault),
-            exam_mode=_choice(env, "RECEIPTS_EXAM_MODE", ExamMode) or ExamMode.INLINE,
+            model=_parse_model("RECEIPTS_MODEL", model) if model else DEFAULT_MODEL,
+            fallback_model=_read_fallback_model(env),
+            llm_timeout_s=_read_timeout(env),
+            fault=_read_choice(env, "RECEIPTS_LLM_FAULT", Fault),
+            exam_mode=_read_choice(env, "RECEIPTS_EXAM_MODE", ExamMode) or ExamMode.INLINE,
         )
 
     @property
