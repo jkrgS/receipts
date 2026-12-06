@@ -83,8 +83,8 @@ before standup.
 ## 6. Extensions, in build order
 
 - **E1** `receipts hook install`: a post-commit hook that issues receipts as you commit.
-- **E2** `receipts defend`: explain-back on your own code. It is central to the pitch, so it is built
-  right after the examiner.
+- **E2** `receipts defend`: explain-back on your own code. It is central to the pitch, so it is
+  built right after the examiner.
 - **E3** `receipts demo`: one command builds a sandbox repo and replays Maya's week, for judges and
   for the video.
 - **E4** Examiner evals: labelled cases (good, thin, fake, prompt-injected) scored against the real

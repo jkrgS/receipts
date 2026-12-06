@@ -43,10 +43,10 @@ class SkillGraph:
   `f"{parent.name} is the foundation of {skill.name}."`; then the extra edges in `edges.toml`
   order, with their own `why`.
 - Names compare with `str.casefold()`, in `resolve` and wherever this spec orders by name.
-- `resolve(text)` strips `text` and casefolds it into `key`. It returns, in order: the skill whose id
-  is `key`, when `key.isdecimal()`; the skill whose slug is `key`; the skill whose casefolded name
-  is `key`; the skill that the alias `key` names. Anything else raises `UnknownSkillError` with the
-  stripped text.
+- `resolve(text)` strips `text` and casefolds it into `key`. It returns, in order: the skill whose
+  id is `key`, when `key.isdecimal()`; the skill whose slug is `key`; the skill whose casefolded
+  name is `key`; the skill that the alias `key` names. Anything else raises `UnknownSkillError`
+  with the stripped text.
 - `UnknownSkillError(text: str, suggestions: Sequence[str])` subclasses `ReceiptsError` and keeps
   both as attributes, `suggestions` as a tuple. `resolve` computes the suggestions as
   `difflib.get_close_matches(key, candidates, n=3, cutoff=0.6)` over every skill's casefolded name
@@ -272,7 +272,8 @@ proof = [
 ```
 
 The curated v1 set is in the table below. Every other (skill, level) pair falls back to
-`generic_step()` (§5). `proof` uses detector ids from the evidence spec §3. `min_hits` defaults to 1.
+`generic_step()` (§5). `proof` uses detector ids from the evidence spec §3. `min_hits` defaults
+to 1.
 
 | Skill | L | Key | Title | Proof | Min |
 |---|---|---|---|---|---|
@@ -334,9 +335,9 @@ class Profile:
 
 `Catalog.goal(text, graph) -> Goal` strips `text`, then resolves it in this order:
 
-1. With a `stack:` prefix, in any case, the rest goes to `graph.resolve`, stripped, and an
-   `UnknownSkillError` propagates. Without one, text that `graph.resolve` accepts also gives a
-   stack goal (§2).
+1. With a `stack:` prefix, in any case, the rest goes to `graph.resolve` as it is (`resolve`
+   strips it, §1), and an `UnknownSkillError` propagates. Without one, text that `graph.resolve`
+   accepts also gives a stack goal (§2).
 2. A goal template whose key, casefolded title or alias equals the casefolded text.
 3. Otherwise `UnknownGoalError(text: str, suggestions: Sequence[str])`, a `ReceiptsError` that
    keeps both as attributes, `suggestions` as a tuple. The suggestions are
@@ -556,8 +557,12 @@ def sessions(minutes: int, daily_minutes: int) -> int                # ceil
 - **Path diff.** `PathDiff(added, removed, kept, carried)` matches steps by `key`. `carried` lists
   the added or kept steps that are already DONE through an existing receipt. That line answers
   "what happens if the path changes".
-- **Replanning.** The service computes
-  `fingerprint = sha256(json.dumps([goal.key, targets, overrides, profile levels, catalog version], sort_keys=True))`.
+- **Replanning.** The service computes this fingerprint:
+
+  ```python
+  sha256(json.dumps([goal.key, targets, overrides, profile levels, catalog version], sort_keys=True))
+  ```
+
   When it differs from the current path's fingerprint, `path`, `next`, `status` and `verify` save a
   new revision with a reason ("goal changed to …", "added Redis", "Python level set to 2") and
   print the diff once.

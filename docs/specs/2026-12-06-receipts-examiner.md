@@ -66,10 +66,15 @@ def build_questioner(model: Model | str, fallback: Model | str | None, ms: Model
 def build_grader(model: Model | str, fallback: Model | str | None, ms: ModelSettings) -> Agent[GradeContext, Grade]
 ```
 
-Each builder creates
-`Agent(model, output_type=…, deps_type=…, instructions=…, retries={"output": 2}, model_settings=ms, capabilities=[ModelFallback(fallback)] if fallback else [])`
-and registers an `@agent.output_validator`. The builders take models as arguments, so tests can pass
-`FunctionModel` for both the primary and the fallback. No global agent instances exist.
+Each builder creates the agent below and registers an `@agent.output_validator`:
+
+```python
+Agent(model, output_type=…, deps_type=…, instructions=…, retries={"output": 2},
+      model_settings=ms, capabilities=[ModelFallback(fallback)] if fallback else [])
+```
+
+The builders take models as arguments, so tests can pass `FunctionModel` for both the primary and
+the fallback. No global agent instances exist.
 
 `EXAMINER_INSTRUCTIONS` is static, so the provider can cache it:
 
@@ -119,7 +124,8 @@ For each citation:
 1. Find an excerpt with the same `path` that contains `line`. If there is none, add the problem
    `"{path}:{line} is not in the evidence"`.
 2. Otherwise compare `norm(quote)` with `norm(line_text)`, where `norm = " ".join(s.split())`. If
-   the quote is not a substring of the line, add the problem `"{path}:{line} does not contain {quote!r}"`.
+   the quote is not a substring of the line, add the problem
+   `"{path}:{line} does not contain {quote!r}"`.
 
 The examiner's output validator raises
 `ModelRetry("Your citations must quote the numbered evidence exactly: " + "; ".join(problems))`.
@@ -149,13 +155,21 @@ def ask(ctx: ExamContext, settings: Settings, *, agent: … | None = None) -> Qu
 def grade(ctx: GradeContext, settings: Settings, *, agent: … | None = None) -> GradeOutcome
 ```
 
-- No LLM available (`not settings.llm_available()`): return the failure
-  `"Examiner offline: no ANTHROPIC_API_KEY. Your receipt counts as evidenced; run `receipts exam` once a key is set."`
-  No call is made.
+- No LLM available (`not settings.llm_available()`): make no call, and return this failure:
+
+  ```text
+  Examiner offline: no ANTHROPIC_API_KEY. Your receipt counts as evidenced; run `receipts exam` once a key is set.
+  ```
+
 - With a fault set (§6), build the agents on the fault models. Otherwise build them on
   `settings.model` and `settings.fallback_model`.
-- Run with
-  `agent.run_sync(render_exam_prompt(ctx), deps=ctx, usage_limits=UsageLimits(request_limit=4), timeout=settings.llm_timeout_s * 2.5)`.
+- Run the agent like this:
+
+  ```python
+  agent.run_sync(render_exam_prompt(ctx), deps=ctx, usage_limits=UsageLimits(request_limit=4),
+                 timeout=settings.llm_timeout_s * 2.5)
+  ```
+
 - On success, apply the guard (§4) and return
   `ExamOutcome(verdict, model=result.response.model_name, failure=None)`. When
   `result.response.failed_attempts` is non-empty, the CLI notes "answered by {model} after
@@ -197,8 +211,8 @@ no evidence.
 
 ## 6. Fault injection (`examiner/faults.py`)
 
-`RECEIPTS_LLM_FAULT` swaps the models for deterministic `FunctionModel` fakes. Every failure path can
-then be shown on screen and covered by the same tests:
+`RECEIPTS_LLM_FAULT` swaps the models for deterministic `FunctionModel` fakes. Every failure path
+can then be shown on screen and covered by the same tests:
 
 | Fault | Primary | Fallback | What the learner sees |
 |---|---|---|---|
@@ -210,9 +224,9 @@ then be shown on screen and covered by the same tests:
 | `refusal` | returns `ModelResponse(parts=[], finish_reason="content_filter")` | same | "both models failed: … its answer was rejected …" |
 
 Each fake is named after the model it replaces, with " (simulated)" appended, so the screen never
-passes a fake off as the real model. With `RECEIPTS_FALLBACK_MODEL=""` there is no fallback, and each
-fault shows its single-model sentence instead ("timed out after 3 s", "the model declined to review
-this code"). Fakes build tool-call responses with the output tool name from
+passes a fake off as the real model. With `RECEIPTS_FALLBACK_MODEL=""` there is no fallback, and
+each fault shows its single-model sentence instead ("timed out after 3 s", "the model declined to
+review this code"). Fakes build tool-call responses with the output tool name from
 `info.output_tools[0].name`. For the demo, `RECEIPTS_LLM_TIMEOUT=3 RECEIPTS_LLM_FAULT=timeout`
 shows both real timeouts in about 6 seconds.
 

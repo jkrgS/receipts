@@ -32,6 +32,7 @@ src/receipts/
   catalog/                 packaged data to domain types, validated with Pydantic, cached with functools.cache
     loader.py              build_graph(), build_catalog(); cached load_graph(), load_catalog(); CatalogError
     _schema.py             the Pydantic models of the TOML files, private to the package
+    _version.py            hash_toml_files(): the catalog's version, private to the package
   evidence/                git to hits
     git.py                 GitRepo, Commit, FileChange, BlobReader, NotAGitRepoError
     detectors/__init__.py  Detector, Match, REGISTRY, COMMIT_REGISTRY, run_file(), run_commit()
@@ -317,6 +318,8 @@ it never blocks a commit.
 - `tests/test_architecture.py` enforces §2. `tests/catalog/test_catalog.py` checks that every
   detector the catalog names exists in the registry, and that `data/skills.json` equals
   `/skills.json` byte for byte when the repo root is present.
+- `tests/test_conventions.py` checks the two rules of `docs/conventions.md` that a tool can: the
+  Markdown line width, and that every Python module is 200 lines or fewer.
 
 ## 8. Tooling
 
