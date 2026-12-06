@@ -1,7 +1,7 @@
 """The shims and scripts working together, run by git itself in temporary repositories."""
 
 import shutil
-import stat
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -15,13 +15,20 @@ WORKLOG = {".worklog/README.md": "### D1. First decision\n"}
 @pytest.mark.parametrize(
     ("hook", "script"), [("commit-msg", "commit_msg.py"), ("pre-push", "pre_push.py")]
 )
-def test_each_shim_is_an_executable_two_liner(hook: str, script: str) -> None:
+def test_each_shim_is_a_two_liner_committed_as_executable(hook: str, script: str) -> None:
     shim = ROOT / ".githooks" / hook
 
     assert shim.read_text() == (
         f'#!/bin/sh\nexec uv run --quiet --script scripts/githooks/{script} "$@"\n'
     )
-    assert shim.stat().st_mode & stat.S_IXUSR
+    staged = subprocess.run(
+        ["git", "ls-files", "--stage", "--", str(shim)],
+        cwd=ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert staged.stdout.startswith("100755 ")
 
 
 @pytest.fixture
