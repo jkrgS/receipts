@@ -67,7 +67,7 @@ def _subject_problems(subject: str) -> list[str]:
     return problems
 
 
-def _decisions(message: str) -> list[str]:
+def _read_decisions(message: str) -> list[str]:
     """Return the value of every Decision trailer, as `git log %(trailers)` would read them."""
     parsed = subprocess.run(
         ["git", "interpret-trailers", "--parse"],
@@ -90,7 +90,7 @@ def check_message(message: str, worklog: str) -> list[str]:
         )
     if len(lines) > 1 and lines[1].strip():
         problems.append("the body must follow a blank line")
-    values = _decisions(message)
+    values = _read_decisions(message)
     valid = [value for value in values if _DECISION_ID.fullmatch(value)]
     problems += [
         f"a Decision trailer takes exactly one ID such as D4, not '{value}'"
