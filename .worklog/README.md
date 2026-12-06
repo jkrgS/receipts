@@ -29,7 +29,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
   detectors only cover code skills, so the other skills use a written note as their artifact.
 - **Agent's role:** I asked for three options that stand out from the crowd. The agent read the
   starter kit and 16 rival READMEs, proposed three concepts and recommended this one. I chose it.
-- **Commits:**
+- **Commits:** `caa5264`, `7536431`
 - **Looking back:**
 
 ### D2. Track proof as a ladder, not a done flag
@@ -44,7 +44,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
   LLM). A score would hide the reason. The LLM can raise a receipt or void it but never create one,
   so the core stays deterministic and works offline.
 - **Agent's role:** proposed by the agent while writing the PRD, which I asked to be detailed.
-- **Commits:**
+- **Commits:** `caa5264`, `795b321`
 - **Looking back:**
 
 ### D3. A CLI that runs in the learner's repo, plus a post-commit hook
@@ -57,7 +57,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
   idiomatic Python and the smallest surface to keep clean. Trade-off: less visual than a web UI;
   Rich tables and panels carry the video.
 - **Agent's role:** the agent laid out the three options with their costs; I chose this one.
-- **Commits:**
+- **Commits:** `795b321`
 - **Looking back:**
 
 ### D4. Python 3.13 with uv, ruff, mypy --strict and pytest; standard library first
@@ -71,7 +71,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
 - **Why:** current Python defaults in one fast toolchain. Strict typing catches agent mistakes
   early, the way `tsc` does for me. Fewer dependencies, less to justify.
 - **Agent's role:** proposed by the agent; I accepted it as part of the spec.
-- **Commits:**
+- **Commits:** `795b321`
 - **Looking back:**
 
 ### D5. Keep skills.json unchanged and curate an overlay
@@ -89,7 +89,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
   skills; the rest get generic steps.
 - **Agent's role:** the agent found the two meanings of the parent links while reading the graph
   and proposed the overlay.
-- **Commits:**
+- **Commits:** `795b321`
 - **Looking back:**
 
 ### D6. SQLite through the standard library
@@ -102,7 +102,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
 - **Why:** a local single-user tool with nine tables doesn't need an ORM. It adds no dependency and
   gives transactions and constraints for free. Trade-off: hand-written SQL and row mapping.
 - **Agent's role:** proposed by the agent in the architecture spec.
-- **Commits:**
+- **Commits:** `795b321`
 - **Looking back:**
 
 ### D7. pydantic-ai with typed, grounded output; the LLM is optional
@@ -118,7 +118,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
   Grounding stops invented praise. Trade-off: one more dependency, pinned.
 - **Agent's role:** the agent checked the current pydantic-ai docs (fallback, timeouts, testing)
   before writing the spec.
-- **Commits:**
+- **Commits:** `795b321`, `7536431`
 - **Looking back:**
 
 ### D8. Specs first, then a fresh Sonnet session per slice, guarded by tools
@@ -134,7 +134,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
   Rules that tools enforce don't depend on memory. Trade-off: specs must be exact; day 3 went there.
 - **Agent's role:** the model split is my standing rule. The agent designed the slices, commands and
   guardrails after checking the opencode docs, and caught five spec gaps before handing over.
-- **Commits:**
+- **Commits:** `a243fd2`, `b700ec1`
 - **Looking back:**
 
 ## Anything else

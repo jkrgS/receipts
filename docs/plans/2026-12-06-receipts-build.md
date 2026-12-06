@@ -49,7 +49,8 @@ examiner with visible failure handling, and as many extensions as fit. **Today i
 - [x] Agent setup: `opencode.jsonc` (permissions, the project's ruff as formatter); `/slice`,
   `/review`, `/check` and `/decision`; the reviewer agent; the `check` and `decision` skills;
   `.claude/settings.json` for Claude Code
-- [ ] Private GitHub repo `jkrgS/receipts`, pushed; decision commits linked in the work log
+- [x] GitHub repo `jkrgS/receipts` (private until submission), pushed; decision commits linked in
+  the work log
 
 ### S1 Scaffold and git hooks (day 3 evening, about 2 h). `Decision: D4`, `Decision: D8`
 
