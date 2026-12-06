@@ -22,7 +22,7 @@ def test_module_entry_point_prints_the_version() -> None:
         [sys.executable, "-m", "receipts", "--version"],
         check=True,
         capture_output=True,
-        text=True,
+        encoding="utf-8",
     )
 
     assert result.stdout == EXPECTED

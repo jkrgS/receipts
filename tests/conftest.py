@@ -26,7 +26,7 @@ class TempRepo:
     def git(self, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
         """Run git in the repository and capture its output."""
         return subprocess.run(
-            ["git", *args], cwd=self.root, check=check, capture_output=True, text=True
+            ["git", *args], cwd=self.root, check=check, capture_output=True, encoding="utf-8"
         )
 
     def commit(self, files: Mapping[str, str], message: str) -> str:
@@ -34,7 +34,7 @@ class TempRepo:
         for name, content in files.items():
             target = self.root / name
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(content)
+            target.write_text(content, encoding="utf-8")
         self.git("add", "--all")
         self.git("commit", "--message", message)
         return self.git("rev-parse", "HEAD").stdout.strip()

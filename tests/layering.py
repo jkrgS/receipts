@@ -27,6 +27,7 @@ class Rule:
 
 
 def _make_rule(third_party: ThirdParty, *layers: str) -> Rule:
+    """Build the rule for a layer from its third-party policy and first-party layers."""
     return Rule(frozenset(layers), third_party)
 
 
@@ -49,6 +50,7 @@ RULES = {
 
 
 def _list_layers(root: Path) -> set[str]:
+    """Return the name of every module and package directly under `root`."""
     return {
         path.stem if path.suffix == ".py" else path.name
         for path in root.iterdir()
@@ -57,6 +59,7 @@ def _list_layers(root: Path) -> set[str]:
 
 
 def _find_layer(root: Path, path: Path) -> str:
+    """Return the layer a module belongs to: its top folder, or its own name at the root."""
     first, *rest = path.relative_to(root).parts
     if rest:
         return first
@@ -84,6 +87,7 @@ def _read_imports(tree: ast.AST, package: list[str], layers: set[str]) -> Iterat
 
 
 def _find_breach(layer: str, rule: Rule, target: str) -> str | None:
+    """Describe how importing `target` breaks the layer's rule, or return None."""
     head, *rest = target.split(".")
     if head == "receipts":
         if rest and rest[0] != layer and rest[0] not in rule.first_party:
@@ -110,7 +114,7 @@ def find_violations(root: Path) -> list[str]:
             found.append(f"{where}: layer {layer} has no row in the import table")
             continue
         package = ["receipts", *where.parts[:-1]]
-        tree = ast.parse(path.read_text(), filename=str(path))
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
         for lineno, target in _read_imports(tree, package, layers):
             if (breach := _find_breach(layer, rule, target)) is not None:
                 found.append(f"{where}:{lineno}: {layer} {breach}")

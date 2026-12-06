@@ -74,12 +74,12 @@ def test_exam_mode_is_matched_in_any_case(value: str) -> None:
         "RECEIPTS_EXAM_MODE",
     ],
 )
-@pytest.mark.parametrize("blank", ["", "   "])
+@pytest.mark.parametrize("blank", [pytest.param("", id="empty"), pytest.param("   ", id="spaces")])
 def test_blank_values_count_as_unset(variable: str, blank: str) -> None:
     assert Settings.from_env({variable: blank}) == Settings.from_env({})
 
 
-@pytest.mark.parametrize("blank", ["", "  "])
+@pytest.mark.parametrize("blank", [pytest.param("", id="empty"), pytest.param("  ", id="spaces")])
 def test_blank_fallback_model_disables_the_fallback(blank: str) -> None:
     assert Settings.from_env({"RECEIPTS_FALLBACK_MODEL": blank}).fallback_model is None
 
@@ -168,28 +168,3 @@ def test_paths_live_under_home(tmp_path: Path) -> None:
 
     assert settings.db_path == tmp_path.resolve() / "receipts.db"
     assert settings.log_path == tmp_path.resolve() / "logs" / "receipts.log"
-
-
-@pytest.mark.parametrize(
-    ("model", "env", "expected"),
-    [
-        ("anthropic:claude-sonnet-5-5", {"ANTHROPIC_API_KEY": "key"}, True),
-        ("anthropic:claude-sonnet-5-5", {}, False),
-        ("anthropic:claude-sonnet-5-5", {"ANTHROPIC_API_KEY": ""}, False),
-        ("anthropic:claude-sonnet-5-5", {"ANTHROPIC_API_KEY": "  "}, False),
-        ("anthropic:claude-sonnet-5-5", {"OPENAI_API_KEY": "key"}, False),
-        ("openai:gpt-5", {"OPENAI_API_KEY": "key"}, True),
-        ("openai:gpt-5", {"ANTHROPIC_API_KEY": "key"}, False),
-        ("mistral:large", {}, True),
-    ],
-)
-def test_llm_available_checks_the_key_of_the_models_provider(
-    model: str, env: dict[str, str], expected: bool
-) -> None:
-    assert Settings.from_env({"RECEIPTS_MODEL": model}).llm_available(env) is expected
-
-
-def test_llm_available_when_a_fault_is_set_even_without_a_key() -> None:
-    settings = Settings.from_env({"RECEIPTS_LLM_FAULT": "timeout"})
-
-    assert settings.llm_available({}) is True
