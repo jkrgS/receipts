@@ -8,7 +8,7 @@ from scripts.githooks.commit_msg import SCOPES, TYPES, check_message, clean
 pytestmark = pytest.mark.usefixtures("git_repo")  # isolates the git that check_message runs
 
 CONVENTIONS = Path(__file__).parents[2] / "docs" / "conventions.md"
-WORKLOG = "# Log\n\n### D1. First\n\n### D4. Fourth\n\n### D10. Tenth\n"
+WORKLOG_TEXT = "# Log\n\n### D1. First\n\n### D4. Fourth\n\n### D10. Tenth\n"
 LONG = "feat: " + "x" * 66
 
 
@@ -43,7 +43,7 @@ def test_types_and_scopes_match_the_conventions() -> None:
     ],
 )
 def test_a_well_formed_message_has_no_problems(message: str) -> None:
-    assert check_message(message, WORKLOG) == []
+    assert check_message(message, WORKLOG_TEXT) == []
 
 
 @pytest.mark.parametrize(
@@ -113,7 +113,7 @@ def test_a_well_formed_message_has_no_problems(message: str) -> None:
     ],
 )
 def test_each_rule_reports_its_problem(message: str, problems: list[str]) -> None:
-    assert check_message(message, WORKLOG) == problems
+    assert check_message(message, WORKLOG_TEXT) == problems
 
 
 def test_a_decision_is_not_satisfied_by_a_longer_id() -> None:
@@ -128,7 +128,7 @@ def test_problems_come_in_the_order_of_the_rules() -> None:
         "Decision: D04\nDecision: D99\nCo-authored-by: A"
     )
 
-    assert check_message(message, WORKLOG) == [
+    assert check_message(message, WORKLOG_TEXT) == [
         "type 'wip' is not allowed; use one of "
         "build, chore, ci, docs, feat, fix, perf, refactor, test",
         "the first line has 73 characters; the limit is 72",

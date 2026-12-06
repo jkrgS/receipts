@@ -9,7 +9,7 @@ import pytest
 from tests.conftest import TempRepo
 
 ROOT = Path(__file__).parents[2]
-WORKLOG = {".worklog/README.md": "### D1. First decision\n"}
+WORKLOG_FILES = {".worklog/README.md": "### D1. First decision\n"}
 
 
 @pytest.mark.parametrize(
@@ -59,13 +59,13 @@ def _commit_fails(repo: TempRepo, files: dict[str, str], message: str) -> str:
 
 
 def test_a_well_formed_commit_with_a_logged_decision_succeeds(hooked: TempRepo) -> None:
-    sha = hooked.commit(WORKLOG, "feat: use the first decision\n\nDecision: D1")
+    sha = hooked.commit(WORKLOG_FILES, "feat: use the first decision\n\nDecision: D1")
 
     assert hooked.git("rev-parse", "HEAD").stdout.strip() == sha
 
 
 def test_a_decision_missing_from_the_work_log_is_rejected(hooked: TempRepo) -> None:
-    stderr = _commit_fails(hooked, WORKLOG, "feat: use a decision\n\nDecision: D99")
+    stderr = _commit_fails(hooked, WORKLOG_FILES, "feat: use a decision\n\nDecision: D99")
 
     assert "commit-msg: D99 is not logged in .worklog/README.md" in stderr
     assert "git commit -e -F .git/COMMIT_EDITMSG" in stderr

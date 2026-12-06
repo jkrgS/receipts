@@ -5,10 +5,10 @@ import pytest
 from scripts.githooks.commit_msg import main
 from tests.conftest import TempRepo
 
-WORKLOG = "# Log\n\n### D1. First\n\n### D4. Fourth\n"
+WORKLOG_TEXT = "# Log\n\n### D1. First\n\n### D4. Fourth\n"
 
 
-def _stage_worklog(repo: TempRepo, text: str = WORKLOG) -> None:
+def _stage_worklog(repo: TempRepo, text: str = WORKLOG_TEXT) -> None:
     (repo.root / ".worklog").mkdir()
     (repo.root / ".worklog" / "README.md").write_text(text)
     repo.git("add", ".worklog/README.md")
@@ -35,7 +35,7 @@ def test_the_hook_reads_the_staged_worklog(
 ) -> None:
     monkeypatch.chdir(git_repo.root)
     (git_repo.root / ".worklog").mkdir()
-    (git_repo.root / ".worklog" / "README.md").write_text(WORKLOG)
+    (git_repo.root / ".worklog" / "README.md").write_text(WORKLOG_TEXT)
 
     assert main([_message_file(git_repo, "feat: x\n\nDecision: D1\n")]) == 1
     assert "commit-msg: D1 is not logged in .worklog/README.md" in capsys.readouterr().err
