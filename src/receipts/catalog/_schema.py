@@ -28,7 +28,7 @@ class ExtraEdge(_Model):
     why: Text
 
 
-class Edges(_Model):
+class EdgesFile(_Model):
     """edges.toml."""
 
     builds_on: tuple[str, ...] = ()
@@ -46,7 +46,7 @@ class GoalEntry(_Model):
     targets: dict[str, Level] = Field(min_length=1)
 
 
-class Roles(_Model):
+class RolesFile(_Model):
     """roles.toml."""
 
     goal: tuple[GoalEntry, ...] = ()
@@ -61,13 +61,13 @@ class AnalogueEntry(_Model):
     note: Text
 
 
-class Transfer(_Model):
+class TransferFile(_Model):
     """transfer.toml."""
 
     analogue: tuple[AnalogueEntry, ...] = ()
 
 
 SKILL_ROWS = TypeAdapter(tuple[SkillRow, ...])
-EDGES = TypeAdapter(Edges)
-ROLES = TypeAdapter(Roles)
-TRANSFER = TypeAdapter(Transfer)
+EDGES = TypeAdapter(EdgesFile)
+ROLES = TypeAdapter(RolesFile)
+TRANSFER = TypeAdapter(TransferFile)
