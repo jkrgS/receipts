@@ -102,11 +102,12 @@ def test_a_stack_prefix_sends_only_a_skill_name_to_the_graph(
     assert caught.value.text == "python-backend"
 
 
-def test_an_unknown_stack_skill_raises_unknown_skill(
-    small_catalog: Catalog, graph: SkillGraph
+@pytest.mark.parametrize("text", ["stack:Pyhton", "stack: Pyhton", "STACK:  Pyhton  "])
+def test_an_unknown_stack_skill_raises_unknown_skill_error(
+    small_catalog: Catalog, graph: SkillGraph, text: str
 ) -> None:
     with pytest.raises(UnknownSkillError) as caught:
-        small_catalog.goal("stack:Pyhton", graph)
+        small_catalog.goal(text, graph)
 
     assert caught.value.message == "No skill matches 'Pyhton'."
     assert caught.value.suggestions == ("Python",)

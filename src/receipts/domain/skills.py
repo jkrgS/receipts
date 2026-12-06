@@ -89,13 +89,12 @@ class SkillGraph:
 
     def resolve(self, text: str) -> Skill:
         """Return the skill that an id, slug, name or alias names."""
-        key = text.strip().casefold()
+        stripped = text.strip()
+        key = stripped.casefold()
         by_id = self._skills.get(int(key)) if key.isdecimal() else None
-        if found := by_id or self._by_slug.get(key) or self._by_name.get(key):
-            return found
-        if (aliased := self._by_alias.get(key)) is not None:
-            return aliased
-        close = difflib.get_close_matches(key, self._suggestable, n=3, cutoff=0.6)
-        raise UnknownSkillError(
-            text, tuple(dict.fromkeys(self._suggestable[match] for match in close))
-        )
+        found = by_id or self._by_slug.get(key) or self._by_name.get(key) or self._by_alias.get(key)
+        if found is None:
+            close = difflib.get_close_matches(key, self._suggestable, n=3, cutoff=0.6)
+            names = tuple(dict.fromkeys(self._suggestable[match] for match in close))
+            raise UnknownSkillError(stripped, names)
+        return found

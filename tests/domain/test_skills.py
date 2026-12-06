@@ -177,9 +177,16 @@ def test_unknown_skill_without_a_close_match_points_at_skills_json(
     assert caught.value.hint == "Use a skill name from skills.json, such as Python or REST API."
 
 
-def test_unknown_skill_message_keeps_the_text_as_typed() -> None:
-    error = UnknownSkillError("  Cobol ", ["Python", "Perl"])
+def test_resolve_quotes_the_stripped_text_in_the_error(small_graph: SkillGraph) -> None:
+    with pytest.raises(UnknownSkillError) as caught:
+        small_graph.resolve("  Cobol ")
 
-    assert error.message == "No skill matches '  Cobol '."
+    assert caught.value.text == "Cobol"
+    assert caught.value.message == "No skill matches 'Cobol'."
+
+
+def test_unknown_skill_error_joins_the_suggestions_in_the_hint() -> None:
+    error = UnknownSkillError("Cobol", ["Python", "Perl"])
+
     assert error.suggestions == ("Python", "Perl")
     assert error.hint == "Did you mean Python, Perl?"
