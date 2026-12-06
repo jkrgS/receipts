@@ -27,6 +27,13 @@ def test_the_real_package_follows_the_import_table() -> None:
     ("name", "source", "message"),
     [
         ("errors.py", "from receipts.domain import gap", "errors imports the domain layer"),
+        ("errors.py", "import pydantic", "errors imports the third-party package pydantic"),
+        ("settings.py", "from receipts.domain import gap", "settings imports the domain layer"),
+        ("evidence/git.py", "from receipts.catalog import loader", "evidence imports the catalog"),
+        ("evidence/git.py", "from receipts.store import db", "evidence imports the store layer"),
+        ("evidence/git.py", "from receipts import examiner", "evidence imports the examiner"),
+        ("store/db.py", "import typer", "store imports the UI package typer"),
+        ("__main__.py", "import pydantic", "__main__ imports the third-party package pydantic"),
         ("domain/gap.py", "import pydantic", "domain imports the third-party package pydantic"),
         ("domain/gap.py", "from receipts.settings import Settings", "domain imports the settings"),
         ("domain/gap.py", "from receipts import settings", "domain imports the settings layer"),
