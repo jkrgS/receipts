@@ -1,8 +1,8 @@
 import pytest
 
-from receipts.domain.catalog import Catalog, GoalTemplate, UnknownGoal
+from receipts.domain.catalog import Catalog, GoalTemplate, UnknownGoalError
 from receipts.domain.profile import Goal, GoalKind
-from receipts.domain.skills import SkillGraph, UnknownSkill
+from receipts.domain.skills import SkillGraph, UnknownSkillError
 from receipts.errors import ReceiptsError
 
 
@@ -96,7 +96,7 @@ def test_goal_resolves_a_stack_skill_by_alias(small_catalog: Catalog, graph: Ski
 def test_a_stack_prefix_sends_only_a_skill_name_to_the_graph(
     small_catalog: Catalog, graph: SkillGraph
 ) -> None:
-    with pytest.raises(UnknownSkill) as caught:
+    with pytest.raises(UnknownSkillError) as caught:
         small_catalog.goal("stack:python-backend", graph)
 
     assert caught.value.text == "python-backend"
@@ -105,7 +105,7 @@ def test_a_stack_prefix_sends_only_a_skill_name_to_the_graph(
 def test_an_unknown_stack_skill_raises_unknown_skill(
     small_catalog: Catalog, graph: SkillGraph
 ) -> None:
-    with pytest.raises(UnknownSkill) as caught:
+    with pytest.raises(UnknownSkillError) as caught:
         small_catalog.goal("stack:Pyhton", graph)
 
     assert caught.value.message == "No skill matches 'Pyhton'."
@@ -115,7 +115,7 @@ def test_an_unknown_stack_skill_raises_unknown_skill(
 def test_an_unknown_goal_raises_unknown_goal_with_suggestions(
     small_catalog: Catalog, graph: SkillGraph
 ) -> None:
-    with pytest.raises(UnknownGoal) as caught:
+    with pytest.raises(UnknownGoalError) as caught:
         small_catalog.goal("  Python Backend Engeneer ", graph)
 
     error = caught.value
@@ -129,7 +129,7 @@ def test_an_unknown_goal_raises_unknown_goal_with_suggestions(
 def test_an_unknown_goal_without_a_close_match_points_at_goals_and_stacks(
     small_catalog: Catalog, graph: SkillGraph
 ) -> None:
-    with pytest.raises(UnknownGoal) as caught:
+    with pytest.raises(UnknownGoalError) as caught:
         small_catalog.goal("zzzzzz", graph)
 
     assert caught.value.suggestions == ()
@@ -143,7 +143,7 @@ def test_goal_suggestions_name_at_most_three_distinct_goal_keys(graph: SkillGrap
     )
     catalog = Catalog(version="test", goals=goals, analogues=())
 
-    with pytest.raises(UnknownGoal) as caught:
+    with pytest.raises(UnknownGoalError) as caught:
         catalog.goal("data-omega", graph)
 
     assert len(caught.value.suggestions) == 3

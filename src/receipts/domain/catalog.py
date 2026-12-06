@@ -6,13 +6,13 @@ from contextlib import suppress
 from dataclasses import dataclass
 
 from receipts.domain.profile import Goal, GoalKind
-from receipts.domain.skills import Skill, SkillGraph, UnknownSkill
+from receipts.domain.skills import Skill, SkillGraph, UnknownSkillError
 from receipts.errors import ReceiptsError
 
 _STACK_PREFIX = "stack:"
 
 
-class UnknownGoal(ReceiptsError):  # noqa: N818 (the specs name it, and it says what was not found)
+class UnknownGoalError(ReceiptsError):
     """Text that names no goal, with the closest goal keys."""
 
     def __init__(self, text: str, suggestions: Sequence[str]) -> None:
@@ -64,7 +64,7 @@ class Catalog:
         text = text.strip()
         if text[: len(_STACK_PREFIX)].casefold() == _STACK_PREFIX:
             return _stack_goal(graph.resolve(text[len(_STACK_PREFIX) :]))
-        with suppress(UnknownSkill):
+        with suppress(UnknownSkillError):
             return _stack_goal(graph.resolve(text))
         key = text.casefold()
         for template in self.goals:
@@ -72,7 +72,7 @@ class Catalog:
                 return Goal(template.kind, template.key, template.title, template.targets)
         owners = {name: template.key for template in self.goals for name in template.names()}
         close = difflib.get_close_matches(key, owners, n=3, cutoff=0.6)
-        raise UnknownGoal(text, tuple(dict.fromkeys(owners[name] for name in close)))
+        raise UnknownGoalError(text, tuple(dict.fromkeys(owners[name] for name in close)))
 
 
 def _stack_goal(skill: Skill) -> Goal:

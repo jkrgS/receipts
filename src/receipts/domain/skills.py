@@ -35,7 +35,7 @@ class Prerequisite:
     why: str
 
 
-class UnknownSkill(ReceiptsError):  # noqa: N818 (the specs name it, and it says what was not found)
+class UnknownSkillError(ReceiptsError):
     """Text that names no skill, with the closest names."""
 
     def __init__(self, text: str, suggestions: Sequence[str]) -> None:
@@ -96,4 +96,6 @@ class SkillGraph:
         if (aliased := self._by_alias.get(key)) is not None:
             return aliased
         close = difflib.get_close_matches(key, self._suggestable, n=3, cutoff=0.6)
-        raise UnknownSkill(text, tuple(dict.fromkeys(self._suggestable[match] for match in close)))
+        raise UnknownSkillError(
+            text, tuple(dict.fromkeys(self._suggestable[match] for match in close))
+        )

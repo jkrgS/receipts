@@ -3,7 +3,7 @@ from importlib.resources import files
 
 import pytest
 
-from receipts.domain.skills import Prerequisite, Skill, SkillGraph, UnknownSkill, slug
+from receipts.domain.skills import Prerequisite, Skill, SkillGraph, UnknownSkillError, slug
 from receipts.errors import ReceiptsError
 
 # Parents come after their children, as Jira and Project Management do in skills.json.
@@ -136,7 +136,7 @@ def test_an_id_that_names_no_skill_falls_through_to_the_other_lookups() -> None:
 
 
 def test_resolve_raises_unknown_skill_with_suggestions(small_graph: SkillGraph) -> None:
-    with pytest.raises(UnknownSkill) as caught:
+    with pytest.raises(UnknownSkillError) as caught:
         small_graph.resolve("Pyhton")
 
     error = caught.value
@@ -148,7 +148,7 @@ def test_resolve_raises_unknown_skill_with_suggestions(small_graph: SkillGraph) 
 
 
 def test_suggestions_are_skill_names_without_duplicates(small_graph: SkillGraph) -> None:
-    with pytest.raises(UnknownSkill) as caught:
+    with pytest.raises(UnknownSkillError) as caught:
         small_graph.resolve("nod-js")
 
     assert caught.value.suggestions == ("Node.js",)
@@ -161,7 +161,7 @@ def test_suggestions_hold_at_most_three_names() -> None:
     )
     graph = SkillGraph(skills, builds_on=(), extra={}, aliases={})
 
-    with pytest.raises(UnknownSkill) as caught:
+    with pytest.raises(UnknownSkillError) as caught:
         graph.resolve("skill x")
 
     assert len(caught.value.suggestions) == 3
@@ -170,7 +170,7 @@ def test_suggestions_hold_at_most_three_names() -> None:
 def test_unknown_skill_without_a_close_match_points_at_skills_json(
     small_graph: SkillGraph,
 ) -> None:
-    with pytest.raises(UnknownSkill) as caught:
+    with pytest.raises(UnknownSkillError) as caught:
         small_graph.resolve("zzzzzz")
 
     assert caught.value.suggestions == ()
@@ -178,7 +178,7 @@ def test_unknown_skill_without_a_close_match_points_at_skills_json(
 
 
 def test_unknown_skill_message_keeps_the_text_as_typed() -> None:
-    error = UnknownSkill("  Cobol ", ["Python", "Perl"])
+    error = UnknownSkillError("  Cobol ", ["Python", "Perl"])
 
     assert error.message == "No skill matches '  Cobol '."
     assert error.suggestions == ("Python", "Perl")

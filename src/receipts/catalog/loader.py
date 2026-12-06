@@ -13,7 +13,7 @@ from pydantic import TypeAdapter, ValidationError
 from receipts.catalog.schema import EDGES, ROLES, SKILL_ROWS, TRANSFER
 from receipts.domain.catalog import Analogue, Catalog, GoalTemplate
 from receipts.domain.profile import GoalKind
-from receipts.domain.skills import Prerequisite, Skill, SkillGraph, UnknownSkill, slug
+from receipts.domain.skills import Prerequisite, Skill, SkillGraph, UnknownSkillError, slug
 from receipts.errors import ReceiptsError
 
 
@@ -112,7 +112,7 @@ def build_graph(skills_json: str, edges_toml: str) -> SkillGraph:
 def _names_a_skill(graph: SkillGraph, text: str) -> bool:
     try:
         graph.resolve(text)
-    except UnknownSkill:
+    except UnknownSkillError:
         return False
     return True
 
