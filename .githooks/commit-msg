@@ -1,0 +1,2 @@
+#!/bin/sh
+exec uv run --quiet --script scripts/githooks/commit_msg.py "$@"
