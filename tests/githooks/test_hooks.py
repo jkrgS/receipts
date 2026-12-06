@@ -21,6 +21,8 @@ def test_each_shim_is_a_two_liner_committed_as_executable(hook: str, script: str
     assert shim.read_text() == (
         f'#!/bin/sh\nexec uv run --quiet --script scripts/githooks/{script} "$@"\n'
     )
+    if not (ROOT / ".git").exists():
+        pytest.skip("not a git checkout (an sdist or an exported tree), so there is no index")
     staged = subprocess.run(
         ["git", "ls-files", "--stage", "--", str(shim)],
         cwd=ROOT,
