@@ -87,17 +87,17 @@ history is permanent. The owner turns the hooks on after review.
 
 Specs: planning §1–4; architecture §1–3 and §7.
 
-- [ ] `src/receipts/data/skills.json`, copied with `cp` from `/skills.json` and never retyped, and
+- [x] `src/receipts/data/skills.json`, copied with `cp` from `/skills.json` and never retyped, and
   the test that keeps the two byte-identical
-- [ ] `domain/skills.py` (`slug`, `Skill`, `Prerequisite`, `SkillGraph`, `UnknownSkill`) with
+- [x] `domain/skills.py` (`slug`, `Skill`, `Prerequisite`, `SkillGraph`, `UnknownSkill`) with
   tests: the slug examples, 100 unique slugs, forward references, prerequisites and their `why`,
   every `resolve` path, suggestions, and the error's message and hint
-- [ ] `data/catalog/edges.toml`, `roles.toml` and `transfer.toml` as in §2; `catalog/loader.py`
+- [x] `data/catalog/edges.toml`, `roles.toml` and `transfer.toml` as in §2; `catalog/loader.py`
   with the two builders, the two cached loaders, the version hash, and one test per `CatalogError`
   rule
-- [ ] `domain/profile.py`; `domain/catalog.py` with `GoalTemplate`, `Analogue`, `Catalog` (no
+- [x] `domain/profile.py`; `domain/catalog.py` with `GoalTemplate`, `Analogue`, `Catalog` (no
   steps yet) and `UnknownGoal`; `domain/gap.py`; the `graph`, `catalog` and `maya` fixtures
-- [ ] Tests for `Catalog.goal` (stack prefix, skill name, key, title, alias, unknown goal, unknown
+- [x] Tests for `Catalog.goal` (stack prefix, skill name, key, title, alias, unknown goal, unknown
   stack skill) and the gap: Maya's golden gap, the Kubernetes and GitHub Actions overrides, the
   removed-prerequisite warning, a prerequisite raising a goal's target, transitive prerequisites,
   and transfer selection (levels 3 to 5, the 0.6 cap, ties, levels below 3)
@@ -230,3 +230,13 @@ Choices made while building, one line each. Real decisions also go in the work l
     §1–4): the exact resolve and goal rules with their errors, the loader's builders, the full goal
     and edge data, a work-queue prerequisite closure, Maya's golden gap, and one name order
     (`casefold`). It also fixed a spec bug: a multi-line inline table, which TOML 1.0 forbids.
+11. **S2, day 3:** the Pydantic models and adapters live in `catalog/schema.py`, so `loader.py` stays
+    near 200 lines. `CatalogError` stays in `loader.py`, where the architecture spec puts it.
+12. **S2, day 3:** `UnknownSkill` and `UnknownGoal` carry `# noqa: N818`: the specs fix both names,
+    and ruff's N rule wants an `Error` suffix.
+13. **S2, day 3:** the loader matches skill names in the TOML files exactly as `skills.json` spells
+    them. An alias must be lowercase and trimmed, because `resolve` strips and casefolds first. The
+    top-level keys of the three files default to empty, so builder tests use small inputs.
+14. **S2, day 3:** `GoalTemplate.names()` (key, casefolded title, aliases) serves `Catalog.goal` and
+    the loader's duplicate check. `Catalog.goal` hands `graph.resolve` the text after `stack:`
+    unstripped, so `UnknownSkill` echoes what was typed.
