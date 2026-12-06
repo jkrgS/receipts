@@ -20,6 +20,7 @@ EXTRA = {2: (Prerequisite(skill_id=6, why="FastAPI apps ship in containers."),)}
 
 @pytest.fixture
 def small_graph() -> SkillGraph:
+    """A graph of six hand-built skills, with one extra edge and two aliases."""
     return SkillGraph(
         SKILLS,
         builds_on={2},

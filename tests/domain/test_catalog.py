@@ -8,6 +8,8 @@ from receipts.errors import ReceiptsError
 
 @pytest.fixture
 def small_catalog(graph: SkillGraph) -> Catalog:
+    """A catalog with two goal templates, built over the packaged graph."""
+
     def resolve_ids(*names: str) -> dict[str, int]:
         """Map each skill name to its id in the packaged graph."""
         return {name: graph.resolve(name).id for name in names}
