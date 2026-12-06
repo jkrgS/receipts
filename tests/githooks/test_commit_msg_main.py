@@ -23,41 +23,37 @@ def _write_message_file(repo: TempRepo, text: str) -> str:
 
 
 def test_the_hook_accepts_a_good_message(
-    git_repo: TempRepo, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    git_repo_in_cwd: TempRepo, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.chdir(git_repo.root)
-    _stage_worklog(git_repo)
+    _stage_worklog(git_repo_in_cwd)
 
-    assert main([_write_message_file(git_repo, "feat: x\n\nDecision: D1\n")]) == 0
+    assert main([_write_message_file(git_repo_in_cwd, "feat: x\n\nDecision: D1\n")]) == 0
     assert capsys.readouterr().err == ""
 
 
 def test_the_hook_reads_the_staged_worklog(
-    git_repo: TempRepo, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    git_repo_in_cwd: TempRepo, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.chdir(git_repo.root)
-    (git_repo.root / ".worklog").mkdir()
-    (git_repo.root / ".worklog" / "README.md").write_text(WORKLOG_TEXT, encoding="utf-8")
+    (git_repo_in_cwd.root / ".worklog").mkdir()
+    (git_repo_in_cwd.root / ".worklog" / "README.md").write_text(WORKLOG_TEXT, encoding="utf-8")
 
-    assert main([_write_message_file(git_repo, "feat: x\n\nDecision: D1\n")]) == 1
+    assert main([_write_message_file(git_repo_in_cwd, "feat: x\n\nDecision: D1\n")]) == 1
     assert "commit-msg: D1 is not logged in .worklog/README.md" in capsys.readouterr().err
 
 
 def test_the_hook_without_a_worklog_rejects_decisions(
-    git_repo: TempRepo, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    git_repo_in_cwd: TempRepo, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.chdir(git_repo.root)
 
-    assert main([_write_message_file(git_repo, "feat: x\n\nDecision: D1\n")]) == 1
+    assert main([_write_message_file(git_repo_in_cwd, "feat: x\n\nDecision: D1\n")]) == 1
     assert "D1 is not logged" in capsys.readouterr().err
 
 
 def test_the_hook_prints_each_problem_and_the_hint(
-    git_repo: TempRepo, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    git_repo_in_cwd: TempRepo, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.chdir(git_repo.root)
 
-    assert main([_write_message_file(git_repo, "wip: x\n# comment\n")]) == 1
+    assert main([_write_message_file(git_repo_in_cwd, "wip: x\n# comment\n")]) == 1
 
     assert capsys.readouterr().err.splitlines() == [
         "commit-msg: type 'wip' is not allowed; use one of "
@@ -68,21 +64,19 @@ def test_the_hook_prints_each_problem_and_the_hint(
 
 
 def test_the_hook_passes_a_message_that_is_empty_after_cleaning(
-    git_repo: TempRepo, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    git_repo_in_cwd: TempRepo, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.chdir(git_repo.root)
 
-    assert main([_write_message_file(git_repo, "# Please enter a message\n")]) == 0
+    assert main([_write_message_file(git_repo_in_cwd, "# Please enter a message\n")]) == 0
     assert capsys.readouterr().err == ""
 
 
 def test_range_mode_checks_each_commit_against_its_own_worklog(
-    git_repo: TempRepo, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    git_repo_in_cwd: TempRepo, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.chdir(git_repo.root)
-    git_repo.commit({"a.txt": "a"}, "chore: start")
-    early = git_repo.commit({"b.txt": "b"}, "feat: names a decision early\n\nDecision: D1")
-    git_repo.commit({".worklog/README.md": "### D1. First\n"}, "docs(worklog): log D1")
+    git_repo_in_cwd.commit({"a.txt": "a"}, "chore: start")
+    early = git_repo_in_cwd.commit({"b.txt": "b"}, "feat: names a decision early\n\nDecision: D1")
+    git_repo_in_cwd.commit({".worklog/README.md": "### D1. First\n"}, "docs(worklog): log D1")
     capsys.readouterr()
 
     assert main(["--range", "HEAD"]) == 1
@@ -93,13 +87,12 @@ def test_range_mode_checks_each_commit_against_its_own_worklog(
 
 
 def test_range_mode_reports_how_many_commits_passed(
-    git_repo: TempRepo, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    git_repo_in_cwd: TempRepo, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.chdir(git_repo.root)
-    git_repo.commit({".worklog/README.md": "### D1. First\n"}, "docs(worklog): log D1")
-    base = git_repo.git("rev-parse", "HEAD").stdout.strip()
-    git_repo.commit({"a.txt": "a"}, "feat: use it\n\nDecision: D1")
-    git_repo.commit({"b.txt": "b"}, "fix: another")
+    git_repo_in_cwd.commit({".worklog/README.md": "### D1. First\n"}, "docs(worklog): log D1")
+    base = git_repo_in_cwd.git("rev-parse", "HEAD").stdout.strip()
+    git_repo_in_cwd.commit({"a.txt": "a"}, "feat: use it\n\nDecision: D1")
+    git_repo_in_cwd.commit({"b.txt": "b"}, "fix: another")
 
     assert main(["--range", f"{base}..HEAD"]) == 0
 
@@ -107,10 +100,9 @@ def test_range_mode_reports_how_many_commits_passed(
 
 
 def test_range_mode_fails_when_git_cannot_list_the_range(
-    git_repo: TempRepo, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    git_repo_in_cwd: TempRepo, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.chdir(git_repo.root)
-    git_repo.commit({"a.txt": "a"}, "chore: start")
+    git_repo_in_cwd.commit({"a.txt": "a"}, "chore: start")
 
     assert main(["--range", f"{'0' * 39}1..HEAD"]) == 1
 
@@ -135,11 +127,10 @@ def test_wrong_arguments_print_the_usage(
 
 
 def test_range_mode_lists_problems_from_the_oldest_commit_first(
-    git_repo: TempRepo, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    git_repo_in_cwd: TempRepo, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.chdir(git_repo.root)
-    base = git_repo.commit({"a.txt": "a"}, "chore: start")
-    shas = [git_repo.commit({f"{n}.txt": n}, f"bad subject {n}") for n in "123"]
+    base = git_repo_in_cwd.commit({"a.txt": "a"}, "chore: start")
+    shas = [git_repo_in_cwd.commit({f"{n}.txt": n}, f"bad subject {n}") for n in "123"]
 
     assert main(["--range", f"{base}..HEAD"]) == 1
 
@@ -149,16 +140,15 @@ def test_range_mode_lists_problems_from_the_oldest_commit_first(
 
 
 def test_range_mode_skips_merge_commits(
-    git_repo: TempRepo, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    git_repo_in_cwd: TempRepo, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.chdir(git_repo.root)
-    base = git_repo.commit({"a.txt": "a"}, "chore: start")
-    git_repo.git("checkout", "--quiet", "-b", "side")
-    side = git_repo.commit({"b.txt": "b"}, "bad side commit")
-    git_repo.git("checkout", "--quiet", "main")
-    git_repo.commit({"c.txt": "c"}, "fix: on main")
-    git_repo.git("merge", "--no-ff", "--message", "Merged the side branch", "side")
-    merge = git_repo.git("rev-parse", "HEAD").stdout.strip()
+    base = git_repo_in_cwd.commit({"a.txt": "a"}, "chore: start")
+    git_repo_in_cwd.git("checkout", "--quiet", "-b", "side")
+    side = git_repo_in_cwd.commit({"b.txt": "b"}, "bad side commit")
+    git_repo_in_cwd.git("checkout", "--quiet", "main")
+    git_repo_in_cwd.commit({"c.txt": "c"}, "fix: on main")
+    git_repo_in_cwd.git("merge", "--no-ff", "--message", "Merged the side branch", "side")
+    merge = git_repo_in_cwd.git("rev-parse", "HEAD").stdout.strip()
 
     assert main(["--range", f"{base}..HEAD"]) == 1
 
