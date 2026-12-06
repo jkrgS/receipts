@@ -306,9 +306,10 @@ it never blocks a commit.
 - `tests/` and every folder in it are packages (`__init__.py`), so test modules keep unique names
   for pytest and mypy.
 - `conftest.py` provides:
-  - `git_repo`: an empty repository on branch `main` in `tmp_path`, as a `TempRepo` with
-    `root: Path`, `git(*args: str, check: bool = True) -> subprocess.CompletedProcess[str]` (runs
-    in `root`, text mode, output captured) and
+  - `git_repo`: an empty repository on branch `main` in `tmp_path`, as a `TempRepo`. That class
+    lives in `tests/repos.py`, because tests import it, and has `root: Path`,
+    `git(*args: str, check: bool = True) -> subprocess.CompletedProcess[str]` (runs in `root`,
+    text mode, output captured) and
     `commit(files: Mapping[str, str], message: str) -> str` (writes the files, stages everything,
     commits, and returns the full sha). Through `monkeypatch`, it first removes every `GIT_*`
     variable from the environment, then sets `GIT_CONFIG_GLOBAL` to an empty file in `tmp_path`,
