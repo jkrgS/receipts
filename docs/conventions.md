@@ -62,8 +62,10 @@ about 12 lines: the whole log must stay under 200 lines.
 
 ## Tests
 
-- `tests/` mirrors `src/receipts/`. Name files `test_<unit>.py`. Put tables of cases in
-  `pytest.mark.parametrize`. Shared fixtures live in `tests/conftest.py`.
+- `tests/` mirrors `src/receipts/`. Name files `test_<unit>.py`, or `test_<unit>_<aspect>.py` when
+  a unit's tests outgrow one file. Put tables of cases in `pytest.mark.parametrize`. Shared
+  fixtures live in `tests/conftest.py`; shared helpers that aren't fixtures live in a plain module
+  beside the tests that use them, such as `tests/domain/gaps.py`.
 - No network: `pydantic_ai.models.ALLOW_MODEL_REQUESTS = False`, and the LLM is replaced with
   `FunctionModel`.
 - Git behaviour is tested against real temporary repos, never mocked.
@@ -71,6 +73,10 @@ about 12 lines: the whole log must stay under 200 lines.
   when `GITHUB_ACTIONS`, `FORCE_COLOR` or `PY_COLORS` is set, so raw output differs in CI. To see
   the suite as CI does, run `GITHUB_ACTIONS=true uv run pytest`.
 - A bug fix starts with a test that fails.
+- A **mutation check** shows that a test guards its rule: break the rule in the code under test
+  (delete or invert its check), run the tests, see at least one fail, then restore the code and
+  confirm the file is exactly as it was before the mutation (`git diff -- <file>` shows the same
+  as before). Slices report these checks as a table: rule, mutation, failing test.
 
 ## Data files
 
