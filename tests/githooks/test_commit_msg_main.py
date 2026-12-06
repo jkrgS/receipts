@@ -123,3 +123,37 @@ def test_wrong_arguments_print_the_usage(
 ) -> None:
     assert main(argv) == 2
     assert capsys.readouterr().err == "usage: commit_msg.py MSG_FILE | --range REVS\n"
+
+
+def test_range_mode_lists_problems_from_the_oldest_commit_first(
+    git_repo: TempRepo, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(git_repo.root)
+    base = git_repo.commit({"a.txt": "a"}, "chore: start")
+    shas = [git_repo.commit({f"{n}.txt": n}, f"bad subject {n}") for n in "123"]
+
+    assert main(["--range", f"{base}..HEAD"]) == 1
+
+    assert [line.split(":")[1].strip() for line in capsys.readouterr().err.splitlines()] == [
+        sha[:7] for sha in shas
+    ]
+
+
+def test_range_mode_skips_merge_commits(
+    git_repo: TempRepo, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(git_repo.root)
+    base = git_repo.commit({"a.txt": "a"}, "chore: start")
+    git_repo.git("checkout", "--quiet", "-b", "side")
+    side = git_repo.commit({"b.txt": "b"}, "bad side commit")
+    git_repo.git("checkout", "--quiet", "main")
+    git_repo.commit({"c.txt": "c"}, "fix: on main")
+    git_repo.git("merge", "--no-ff", "--message", "Merged the side branch", "side")
+    merge = git_repo.git("rev-parse", "HEAD").stdout.strip()
+
+    assert main(["--range", f"{base}..HEAD"]) == 1
+
+    err = capsys.readouterr().err
+    assert f"commit-msg: {side[:7]}: the first line must look like" in err
+    assert merge[:7] not in err
+    assert len(err.splitlines()) == 1
