@@ -1,0 +1,59 @@
+[project]
+name = "receipts"
+version = "0.1.0"
+description = "A learning path that checks its own homework."
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "platformdirs>=4.14.9",
+    "pydantic>=2.14.4",
+    "pydantic-ai-slim[anthropic]>=2.79.0",
+    "rich>=15.0.0",
+    "typer>=0.29.3",
+]
+
+[project.scripts]
+receipts = "receipts.cli:app"
+
+[dependency-groups]
+dev = [
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.6",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.13,<0.14"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+# ruff 0.17 also formats the Python blocks in Markdown, which would rewrite the specs.
+extend-exclude = ["docs"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "UP", "B", "SIM", "C4", "RUF", "PT", "PTH", "RET", "ARG", "N", "PL", "S", "BLE", "TC"]
+
+[tool.ruff.lint.pylint]
+max-args = 8
+
+[tool.ruff.lint.per-file-ignores]
+# These run git with argument lists and a fixed executable name, so S603 and S607 don't apply.
+"src/receipts/evidence/git.py" = ["S603", "S607"]
+"src/receipts/service/hooks.py" = ["S603", "S607"]
+"scripts/githooks/*.py" = ["S603", "S607"]
+# Tests assert, compare with literal values, and drive git and the CLI in subprocesses.
+"tests/**/*.py" = ["S101", "PLR2004", "S603", "S607"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests", "scripts"]
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q --strict-markers -m 'not eval'"
+markers = ["eval: examiner evals against the real model; opt in with -m eval"]

@@ -1,0 +1,55 @@
+"""Shared fixtures: an isolated git repository, and an LLM that cannot reach the network."""
+
+import os
+import subprocess
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
+
+import pytest
+from pydantic_ai import models
+
+models.ALLOW_MODEL_REQUESTS = False
+
+
+@dataclass(frozen=True, slots=True)
+class TempRepo:
+    """A temporary git repository."""
+
+    root: Path
+
+    def git(self, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
+        """Run git in the repository and capture its output."""
+        return subprocess.run(
+            ["git", *args], cwd=self.root, check=check, capture_output=True, text=True
+        )
+
+    def commit(self, files: Mapping[str, str], message: str) -> str:
+        """Write the files, commit everything, and return the new commit's full sha."""
+        for name, content in files.items():
+            target = self.root / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(content)
+        self.git("add", "--all")
+        self.git("commit", "--message", message)
+        return self.git("rev-parse", "HEAD").stdout.strip()
+
+
+@pytest.fixture
+def git_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TempRepo:
+    """An empty repository on `main`, cut off from user config, hooks and real identity."""
+    for name in [name for name in os.environ if name.startswith("GIT_")]:
+        monkeypatch.delenv(name)
+    empty_config = tmp_path / "gitconfig"
+    empty_config.touch()
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(empty_config))
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    for role in ("AUTHOR", "COMMITTER"):
+        monkeypatch.setenv(f"GIT_{role}_NAME", "Test")
+        monkeypatch.setenv(f"GIT_{role}_EMAIL", "test@example.com")
+    # A subdirectory keeps the config file above out of the repository.
+    root = tmp_path / "repo"
+    root.mkdir()
+    repo = TempRepo(root)
+    repo.git("init", "--initial-branch", "main")
+    return repo
