@@ -1,0 +1,143 @@
+[[analogue]]
+from = "Express.js"
+to = "FastAPI"
+discount = 0.35
+note = "Routing and middleware map directly; FastAPI adds type-driven validation and dependency injection."
+
+[[analogue]]
+from = "Express.js"
+to = "Flask"
+discount = 0.40
+note = "Routes, request handling and middleware ideas carry over; Flask adds decorators, blueprints and WSGI tooling."
+
+[[analogue]]
+from = "Express.js"
+to = "Nest.js"
+discount = 0.35
+note = "Routing, middleware and Node tooling carry over; Nest.js adds decorators, modules and built-in dependency injection."
+
+[[analogue]]
+from = "Jest"
+to = "Automation Testing"
+discount = 0.40
+note = "Test structure, assertions and mocks carry over; pytest adds fixtures, parametrize and plain assert statements."
+
+[[analogue]]
+from = "TypeScript"
+to = "Python"
+discount = 0.25
+note = "Typed code, modules and async/await carry over; Python adds indentation-based blocks, duck typing and its own tooling."
+
+[[analogue]]
+from = "JavaScript"
+to = "Python"
+discount = 0.20
+note = "Variables, functions and async ideas carry over; Python adds indentation-based blocks, its own packaging and standard library."
+
+[[analogue]]
+from = "MySQL"
+to = "PostgreSQL"
+discount = 0.50
+note = "SQL, indexes and transactions carry over; Postgres adds stricter types, JSONB, RETURNING and its own tooling."
+
+[[analogue]]
+from = "PostgreSQL"
+to = "MySQL"
+discount = 0.50
+note = "SQL, indexes and transactions carry over; MySQL adds its storage engines, different defaults and dialect quirks."
+
+[[analogue]]
+from = "SQLite"
+to = "PostgreSQL"
+discount = 0.30
+note = "SQL basics and schema design carry over; Postgres adds a server, roles, richer types and concurrent connections."
+
+[[analogue]]
+from = "Flask"
+to = "FastAPI"
+discount = 0.45
+note = "Routes, request handling and the Python web stack carry over; FastAPI adds type-driven validation and async handlers."
+
+[[analogue]]
+from = "Django"
+to = "FastAPI"
+discount = 0.30
+note = "Python web concepts, ORM thinking and testing carry over; FastAPI is lighter and adds type-driven validation."
+
+[[analogue]]
+from = "Laravel"
+to = "Django"
+discount = 0.35
+note = "MVC structure, an ORM, migrations and templates carry over; Django adds Python, its admin site and its project layout."
+
+[[analogue]]
+from = "React.js"
+to = "Vue.js"
+discount = 0.40
+note = "Components, props and state-driven rendering carry over; Vue adds templates, directives and its own reactivity system."
+
+[[analogue]]
+from = "Vue.js"
+to = "React.js"
+discount = 0.35
+note = "Components, props and reactive state carry over; React adds JSX, hooks and one-way data flow by convention."
+
+[[analogue]]
+from = "Angular"
+to = "React.js"
+discount = 0.25
+note = "Components, templates and TypeScript habits carry over; React is a library of hooks and JSX with no built-in router."
+
+[[analogue]]
+from = "Java"
+to = "Kotlin"
+discount = 0.45
+note = "The JVM, classes and the standard library carry over; Kotlin adds null safety, data classes and concise syntax."
+
+[[analogue]]
+from = "C#"
+to = "Java"
+discount = 0.40
+note = "Classes, generics and garbage collection carry over; Java adds checked exceptions, its own build tools and ecosystem."
+
+[[analogue]]
+from = "Java"
+to = "C#"
+discount = 0.40
+note = "Classes, generics and garbage collection carry over; C# adds properties, LINQ, async/await and the .NET tooling."
+
+[[analogue]]
+from = "Jenkins"
+to = "GitHub Actions"
+discount = 0.35
+note = "Pipelines as code, stages and triggers carry over; GitHub Actions adds YAML workflows, marketplace actions and hosted runners."
+
+[[analogue]]
+from = "GitLab"
+to = "GitHub Actions"
+discount = 0.40
+note = "CI jobs, runners and YAML pipelines carry over; GitHub Actions adds reusable actions and its own workflow syntax."
+
+[[analogue]]
+from = "AWS"
+to = "Azure"
+discount = 0.35
+note = "Cloud basics such as compute, storage, IAM and networking carry over; Azure adds its own services and resource groups."
+
+[[analogue]]
+from = "AWS"
+to = "Google Cloud"
+discount = 0.35
+note = "Cloud basics such as compute, storage, IAM and networking carry over; Google Cloud adds its own services and projects."
+
+[[analogue]]
+from = "Cypress"
+to = "Playwright"
+discount = 0.50
+note = "Selectors, assertions and end-to-end test structure carry over; Playwright adds many browsers and parallel runs."
+
+[[analogue]]
+from = "Selenium"
+to = "Playwright"
+discount = 0.40
+note = "Locators, page objects and browser automation ideas carry over; Playwright adds auto-waiting, tracing and a simpler API."

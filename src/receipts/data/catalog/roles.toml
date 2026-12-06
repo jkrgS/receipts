@@ -1,0 +1,115 @@
+[[goal]]
+key = "python-backend"
+kind = "role"
+title = "Python backend engineer"
+aliases = ["python backend", "backend python", "fastapi developer"]
+
+[goal.targets]
+"Python" = 3
+"FastAPI" = 3
+"REST API" = 3
+"SQL" = 2
+"PostgreSQL" = 2
+"Automation Testing" = 2
+"Docker" = 2
+"Git" = 2
+"GitHub Actions" = 1
+"JWT" = 1
+"Redis" = 1
+
+[[goal]]
+key = "ai-engineer-python"
+kind = "role"
+title = "AI engineer (Python)"
+aliases = ["ai engineer", "llm engineer", "python ai engineer"]
+
+[goal.targets]
+"Python" = 3
+"AI Engineering" = 3
+"OpenAI API" = 2
+"Prompt Engineering" = 2
+"RAG" = 2
+"LangChain" = 1
+"FastAPI" = 2
+"Docker" = 1
+"Git" = 2
+
+[[goal]]
+key = "data-engineer"
+kind = "role"
+title = "Data engineer"
+aliases = ["etl engineer", "data pipeline engineer"]
+
+[goal.targets]
+"Python" = 3
+"SQL" = 3
+"PostgreSQL" = 2
+"Pandas" = 3
+"Data Engineering" = 2
+"Docker" = 2
+"AWS" = 1
+"Git" = 2
+
+[[goal]]
+key = "typescript-fullstack"
+kind = "role"
+title = "Full-stack TypeScript"
+aliases = ["fullstack typescript", "full stack typescript", "typescript fullstack"]
+
+[goal.targets]
+"TypeScript" = 3
+"React.js" = 3
+"Node.js" = 3
+"Next.js" = 2
+"REST API" = 2
+"PostgreSQL" = 2
+"Jest" = 2
+"Docker" = 1
+"Git" = 2
+
+[[goal]]
+key = "platform-engineer"
+kind = "role"
+title = "Platform engineer"
+aliases = ["devops engineer", "sre", "infrastructure engineer"]
+
+[goal.targets]
+"Linux" = 3
+"Bash" = 2
+"Docker" = 3
+"Kubernetes" = 2
+"Terraform" = 2
+"GitHub Actions" = 3
+"AWS" = 2
+"Grafana" = 1
+"Git" = 3
+
+[[goal]]
+key = "rag-chatbot"
+kind = "project"
+title = "A RAG chatbot over your docs"
+aliases = ["rag chatbot", "docs chatbot"]
+
+[goal.targets]
+"Python" = 2
+"AI Engineering" = 2
+"RAG" = 3
+"OpenAI API" = 2
+"FastAPI" = 2
+"Docker" = 1
+
+[[goal]]
+key = "rest-api-service"
+kind = "project"
+title = "A REST API with auth and a database"
+aliases = ["rest api service", "api with auth", "crud api"]
+
+[goal.targets]
+"REST API" = 3
+"FastAPI" = 2
+"Python" = 2
+"SQL" = 2
+"PostgreSQL" = 2
+"JWT" = 2
+"Automation Testing" = 2
+"Docker" = 1

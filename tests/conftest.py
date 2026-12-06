@@ -9,7 +9,8 @@ from pathlib import Path
 import pytest
 from pydantic_ai import models
 
-from receipts.catalog.loader import load_graph
+from receipts.catalog.loader import load_catalog, load_graph
+from receipts.domain.catalog import Catalog
 from receipts.domain.skills import SkillGraph
 
 models.ALLOW_MODEL_REQUESTS = False
@@ -62,3 +63,9 @@ def git_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TempRepo:
 def graph() -> SkillGraph:
     """The packaged skill graph."""
     return load_graph()
+
+
+@pytest.fixture
+def catalog() -> Catalog:
+    """The packaged goal templates and analogues."""
+    return load_catalog()
