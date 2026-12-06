@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(uv sync *)",
+      "Bash(uv run --locked ruff *)",
+      "Bash(uv run --locked mypy *)",
+      "Bash(uv run --locked pytest *)",
+      "Bash(uv run ruff *)",
+      "Bash(uv run mypy *)",
+      "Bash(uv run pytest *)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git show *)",
+      "Bash(git add *)",
+      "Bash(git commit *)"
+    ],
+    "ask": [
+      "Bash(git push *)",
+      "Bash(git reset *)",
+      "Bash(git clean *)",
+      "Bash(git config *)",
+      "Bash(git -c *)",
+      "Bash(gh repo create *)",
+      "Bash(gh repo edit *)",
+      "Bash(*ANTHROPIC_API_KEY*)",
+      "Edit(/docs/specs/**)"
+    ],
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Bash(env)",
+      "Bash(printenv *)",
+      "Edit(/docs/challenge/**)",
+      "Edit(/skills.json)",
+      "Bash(git push *--force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * -f*)",
+      "Bash(git push *+*)",
+      "Bash(git push *--delete*)",
+      "Bash(git push *--no-verify*)",
+      "Bash(git commit *--amend*)",
+      "Bash(git commit *--no-verify*)",
+      "Bash(git commit -n*)",
+      "Bash(git rebase *)",
+      "Bash(git reset *--hard*)",
+      "Bash(git reset *--soft*)",
+      "Bash(git filter-branch *)",
+      "Bash(git filter-repo *)",
+      "Bash(git replace *)",
+      "Bash(git update-ref *)",
+      "Bash(gh repo delete *)"
+    ]
+  }
+}

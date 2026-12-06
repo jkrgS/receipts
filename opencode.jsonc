@@ -1,0 +1,55 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // Agents format Python with the project's pinned ruff, never a global one.
+  "formatter": {
+    "ruff": { "disabled": true },
+    "uv": { "disabled": true },
+    "ruff-project": {
+      "command": ["uv", "run", "--frozen", "ruff", "format", "$FILE"],
+      "extensions": [".py", ".pyi"],
+    },
+  },
+  // The last matching rule wins. Session logs are part of the submission, so secrets stay out of
+  // reach. Judges trace decisions through the git history, so it is never rewritten.
+  "permissions": [
+    { "action": "external_directory", "resource": "*", "effect": "ask" },
+    { "action": "read", "resource": "*.env", "effect": "deny" },
+    { "action": "read", "resource": "*.env.*", "effect": "deny" },
+    { "action": "shell", "resource": "*.env", "effect": "deny" },
+    { "action": "shell", "resource": "*.env *", "effect": "deny" },
+    { "action": "shell", "resource": "*.env.*", "effect": "deny" },
+    { "action": "shell", "resource": "env", "effect": "deny" },
+    { "action": "shell", "resource": "printenv *", "effect": "deny" },
+    { "action": "shell", "resource": "*ANTHROPIC_API_KEY*", "effect": "ask" },
+
+    { "action": "edit", "resource": "docs/specs/*", "effect": "ask" },
+    { "action": "edit", "resource": "docs/challenge/*", "effect": "deny" },
+    { "action": "edit", "resource": "skills.json", "effect": "deny" },
+
+    { "action": "shell", "resource": "git push *", "effect": "ask" },
+    { "action": "shell", "resource": "git reset *", "effect": "ask" },
+    { "action": "shell", "resource": "git clean *", "effect": "ask" },
+    { "action": "shell", "resource": "git config *", "effect": "ask" },
+    { "action": "shell", "resource": "git -c *", "effect": "ask" },
+    { "action": "shell", "resource": "gh repo create *", "effect": "ask" },
+    { "action": "shell", "resource": "gh repo edit *", "effect": "ask" },
+
+    { "action": "shell", "resource": "git push *--force*", "effect": "deny" },
+    { "action": "shell", "resource": "git push -f*", "effect": "deny" },
+    { "action": "shell", "resource": "git push * -f*", "effect": "deny" },
+    { "action": "shell", "resource": "git push *+*", "effect": "deny" },
+    { "action": "shell", "resource": "git push *--delete*", "effect": "deny" },
+    { "action": "shell", "resource": "git push *--no-verify*", "effect": "deny" },
+    { "action": "shell", "resource": "git commit *--amend*", "effect": "deny" },
+    { "action": "shell", "resource": "git commit *--no-verify*", "effect": "deny" },
+    { "action": "shell", "resource": "git commit -n*", "effect": "deny" },
+    { "action": "shell", "resource": "git rebase *", "effect": "deny" },
+    { "action": "shell", "resource": "git reset *--hard*", "effect": "deny" },
+    { "action": "shell", "resource": "git reset *--soft*", "effect": "deny" },
+    { "action": "shell", "resource": "git filter-branch *", "effect": "deny" },
+    { "action": "shell", "resource": "git filter-repo *", "effect": "deny" },
+    { "action": "shell", "resource": "git replace *", "effect": "deny" },
+    { "action": "shell", "resource": "git update-ref *", "effect": "deny" },
+    { "action": "shell", "resource": "gh repo delete *", "effect": "deny" },
+  ],
+}

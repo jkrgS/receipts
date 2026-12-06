@@ -19,6 +19,13 @@ htmlcov/
 *.sqlite3
 .receipts/
 
+# Agent client state: personal settings and plugin installs
+.claude/settings.local.json
+.opencode/node_modules/
+.opencode/package.json
+.opencode/package-lock.json
+.opencode/bun.lock
+
 # Editors and OS
 .DS_Store
 .idea/
