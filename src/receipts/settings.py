@@ -40,7 +40,7 @@ class ExamMode(StrEnum):
     OFF = auto()
 
 
-def _invalid(variable: str, requirement: str) -> ReceiptsError:
+def _make_error(variable: str, requirement: str) -> ReceiptsError:
     return ReceiptsError(f"{variable} {requirement}", "Unset it to use the default.")
 
 
@@ -51,7 +51,7 @@ def _read(env: Mapping[str, str], variable: str) -> str | None:
 
 def _parse_model(variable: str, value: str) -> str:
     if not _MODEL_FORM.fullmatch(value):
-        raise _invalid(
+        raise _make_error(
             variable, "must look like provider:model, such as anthropic:claude-sonnet-5-5"
         )
     return value
@@ -72,7 +72,7 @@ def _read_timeout(env: Mapping[str, str]) -> float:
     except ValueError:
         seconds = math.nan
     if not 0 < seconds < math.inf:
-        raise _invalid(
+        raise _make_error(
             "RECEIPTS_LLM_TIMEOUT", f"must be a number of seconds above 0, not '{value}'"
         )
     return seconds
@@ -86,7 +86,7 @@ def _read_choice[Choice: StrEnum](
     try:
         return choices(value.lower())
     except ValueError:
-        raise _invalid(variable, f"must be one of {', '.join(choices)}, not '{value}'") from None
+        raise _make_error(variable, f"must be one of {', '.join(choices)}, not '{value}'") from None
 
 
 @dataclass(frozen=True, slots=True)
