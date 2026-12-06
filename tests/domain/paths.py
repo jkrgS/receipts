@@ -1,10 +1,13 @@
 """Helpers the path tests share: gaps and templates built from skill names, and path summaries."""
 
+import dataclasses
+
 from receipts.domain.catalog import Catalog, StepTemplate
-from receipts.domain.gap import Gap, GapItem, Reason, Transfer
-from receipts.domain.path import LearningPath
-from receipts.domain.profile import Goal, GoalKind
+from receipts.domain.gap import Gap, GapItem, Reason, Transfer, compute_gap
+from receipts.domain.path import LearningPath, plan_path
+from receipts.domain.profile import Goal, GoalKind, Profile
 from receipts.domain.skills import Skill, SkillGraph
+from tests.domain.gaps import NO_OVERRIDES, make_overrides
 
 # The discount is a float, or a pytest.approx of one.
 type TransferRow = tuple[str, int, object]
@@ -62,3 +65,21 @@ def summarize_path(path: LearningPath, graph: SkillGraph) -> list[Row]:
         )
         for step in path.steps
     ]
+
+
+def plan_for(
+    profile: Profile, graph: SkillGraph, catalog: Catalog, *, overridden: bool = False
+) -> LearningPath:
+    """Plan the profile's goal on the packaged catalog, with or without Maya's overrides."""
+    overrides = (
+        make_overrides(graph, {"Kubernetes": 1}, ("GitHub Actions",))
+        if overridden
+        else NO_OVERRIDES
+    )
+    assert profile.goal is not None
+    return plan_path(compute_gap(profile, profile.goal, graph, catalog, overrides), graph, catalog)
+
+
+def make_ai_profile(profile: Profile, graph: SkillGraph, catalog: Catalog) -> Profile:
+    """Return the profile aimed at the ai-engineer-python goal."""
+    return dataclasses.replace(profile, goal=catalog.goal("ai-engineer-python", graph))
