@@ -315,6 +315,8 @@ it never blocks a commit.
     `GIT_CONFIG_NOSYSTEM=1`, and the author and committer to `Test <test@example.com>`. No user
     config, no hook environment and no real identity reaches a test repo, and code under test that
     runs git inherits the same isolation.
+  - `git_repo_in_cwd`: `git_repo` with the working directory moved to its root, for code under
+    test that runs git where it stands, such as the hook scripts.
   - From S2: `graph` and `catalog`, the packaged data, and `maya`, the persona's domain `Profile`
     (planning spec §4). From S4: `store`, a migrated `Store` in `tmp_path`.
 - No network: `pydantic_ai.models.ALLOW_MODEL_REQUESTS = False` is set in `conftest.py`. LLM
