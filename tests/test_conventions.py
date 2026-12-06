@@ -5,13 +5,11 @@ from pathlib import Path
 
 import pytest
 
-from tests.conventions import MAX_LINES, MAX_WIDTH, find_long_modules, find_wide_lines
+from tests.conventions import MAX_LINES, MAX_WIDTH, WORKLOG, find_long_modules, find_wide_lines
 
 ROOT = Path(__file__).parents[1]
-STARTER_KIT = "docs/challenge/"
 LONG = "a" * (MAX_WIDTH + 1)
 EXACT = "a" * MAX_WIDTH
-WORKLOG = ".worklog/README.md"
 COMMITS = f"- **Commits:** {LONG}"
 
 
@@ -24,7 +22,7 @@ def _list_files(pattern: str) -> list[str]:
         cwd=ROOT,
         check=True,
         capture_output=True,
-        text=True,
+        encoding="utf-8",
     ).stdout
     return [
         name
@@ -34,15 +32,13 @@ def _list_files(pattern: str) -> list[str]:
 
 
 def test_every_markdown_file_wraps_its_prose() -> None:
-    names = [name for name in _list_files("*.md") if not name.startswith(STARTER_KIT)]
+    files = {name: (ROOT / name).read_text(encoding="utf-8") for name in _list_files("*.md")}
 
-    assert [
-        wide for name in names for wide in find_wide_lines(name, (ROOT / name).read_text())
-    ] == []
+    assert [wide for name, text in files.items() for wide in find_wide_lines(name, text)] == []
 
 
 def test_every_python_file_stays_within_its_line_cap() -> None:
-    files = {name: (ROOT / name).read_text() for name in _list_files("*.py")}
+    files = {name: (ROOT / name).read_text(encoding="utf-8") for name in _list_files("*.py")}
 
     assert find_long_modules(files) == []
 
@@ -93,6 +89,20 @@ def test_the_width_rule_holds_prose_to_the_limit_and_exempts_the_rest(
 )
 def test_commit_lists_are_exempt_only_in_the_work_log(path: str, expected: list[str]) -> None:
     assert find_wide_lines(path, COMMITS) == expected
+
+
+@pytest.mark.parametrize(
+    ("path", "expected"),
+    [
+        ("docs/challenge/README.md", []),
+        ("docs/challenge/notes/brief.md", []),
+        ("docs/challenges.md", ["docs/challenges.md:1 (101)"]),
+        ("docs/other.md", ["docs/other.md:1 (101)"]),
+    ],
+    ids=["starter-kit", "starter-kit-subfolder", "similar-name", "other-file"],
+)
+def test_the_starter_kit_is_exempt_and_nothing_near_it(path: str, expected: list[str]) -> None:
+    assert find_wide_lines(path, f"{LONG}\n") == expected
 
 
 def test_the_work_log_keeps_the_width_rule_for_every_other_line() -> None:

@@ -6,6 +6,7 @@ from collections.abc import Mapping
 MAX_WIDTH = 100
 MAX_LINES = 200
 WORKLOG = ".worklog/README.md"
+STARTER_KIT = "docs/challenge/"
 COMMITS_PREFIX = "- **Commits:**"
 FENCE = re.compile(r"`{3,}|~{3,}")
 HEADING = re.compile(r"#{1,6}(\s|$)")
@@ -18,13 +19,18 @@ def _count_frontmatter(lines: list[str]) -> int:
     return next((number for number, line in enumerate(lines[1:], 2) if line == "---"), len(lines))
 
 
-def _closes(stripped: str, fence: str) -> bool:
+def _is_closing_fence(stripped: str, fence: str) -> bool:
     """Say whether a stripped line closes a fence opened with `fence`, as CommonMark has it."""
     return len(stripped) >= len(fence) and not stripped.strip(fence[0])
 
 
 def find_wide_lines(path: str, text: str) -> list[str]:
-    """Return `<path>:<line> (<width>)` for every prose line wider than MAX_WIDTH."""
+    """Return `<path>:<line> (<width>)` for every prose line wider than MAX_WIDTH.
+
+    The starter kit's files are exempt whole, and so are the forms the conventions list.
+    """
+    if path.startswith(STARTER_KIT):
+        return []
     lines = text.splitlines()
     skipped = _count_frontmatter(lines)
     found: list[str] = []
@@ -32,7 +38,7 @@ def find_wide_lines(path: str, text: str) -> list[str]:
     for number, line in enumerate(lines[skipped:], skipped + 1):
         stripped = line.strip()
         if fence:
-            if _closes(stripped, fence):
+            if _is_closing_fence(stripped, fence):
                 fence = ""
         elif opening := FENCE.match(stripped):
             fence = opening[0]
