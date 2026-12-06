@@ -1,127 +1,16 @@
-"""Enforces the import table of architecture spec §2 by reading every module with `ast`."""
+"""Holds the real package to the import table, and the checker to its own word."""
 
-import ast
-import sys
 import textwrap
-from collections.abc import Iterator
-from dataclasses import dataclass
-from enum import Enum, auto
 from pathlib import Path
 
 import pytest
 
+from tests.layering import find_violations
+
 SRC = Path(__file__).parents[1] / "src" / "receipts"
-UI_PACKAGES = frozenset({"typer", "rich", "click"})
 
 
-class ThirdParty(Enum):
-    """Which third-party packages a layer may import."""
-
-    NONE = auto()
-    NOT_UI = auto()
-    ANY = auto()
-
-
-@dataclass(frozen=True, slots=True)
-class Rule:
-    """What one layer may import besides the standard library and itself."""
-
-    first_party: frozenset[str]
-    third_party: ThirdParty
-
-
-def _rule(third_party: ThirdParty, *layers: str) -> Rule:
-    return Rule(frozenset(layers), third_party)
-
-
-DOMAIN_FACING = ("domain", "errors")
-RULES = {
-    "errors": _rule(ThirdParty.NONE),
-    "settings": _rule(ThirdParty.NOT_UI, "errors"),
-    "domain": _rule(ThirdParty.NONE, "errors"),
-    "catalog": _rule(ThirdParty.NOT_UI, *DOMAIN_FACING),
-    "evidence": _rule(ThirdParty.NOT_UI, *DOMAIN_FACING),
-    "store": _rule(ThirdParty.NOT_UI, *DOMAIN_FACING),
-    "examiner": _rule(ThirdParty.NOT_UI, *DOMAIN_FACING, "settings"),
-    "service": _rule(
-        ThirdParty.NOT_UI, *DOMAIN_FACING, "settings", "catalog", "evidence", "examiner", "store"
-    ),
-    "cli": _rule(ThirdParty.ANY, "service", "domain", "errors", "settings"),
-    "receipts": _rule(ThirdParty.NONE),
-    "__main__": _rule(ThirdParty.NONE, "cli"),
-}
-
-
-def _layers(root: Path) -> set[str]:
-    return {
-        path.stem if path.suffix == ".py" else path.name
-        for path in root.iterdir()
-        if path.suffix == ".py" or (path / "__init__.py").exists()
-    } - {"__init__"}
-
-
-def _layer_of(root: Path, path: Path) -> str:
-    first, *rest = path.relative_to(root).parts
-    if rest:
-        return first
-    return "receipts" if first == "__init__.py" else path.stem
-
-
-def _imports(tree: ast.AST, package: list[str], layers: set[str]) -> Iterator[tuple[int, str]]:
-    """Yield the line and dotted name of every module the tree imports, nested imports included."""
-    for node in ast.walk(tree):
-        match node:
-            case ast.Import(names=names):
-                for alias in names:
-                    yield node.lineno, alias.name
-            case ast.ImportFrom(module=module, names=names, level=level):
-                base = package[: len(package) - level + 1] if level else []
-                resolved = ".".join([*base, *(module.split(".") if module else [])])
-                if resolved != "receipts":
-                    yield node.lineno, resolved
-                    continue
-                for alias in names:
-                    yield (
-                        node.lineno,
-                        f"receipts.{alias.name}" if alias.name in layers else resolved,
-                    )
-
-
-def _breach(layer: str, rule: Rule, target: str) -> str | None:
-    head, *rest = target.split(".")
-    if head == "receipts":
-        if rest and rest[0] != layer and rest[0] not in rule.first_party:
-            return f"imports the {rest[0]} layer"
-        return None
-    if head in sys.stdlib_module_names:
-        return None
-    match rule.third_party:
-        case ThirdParty.NONE:
-            return f"imports the third-party package {head}"
-        case ThirdParty.NOT_UI if head in UI_PACKAGES:
-            return f"imports the UI package {head}"
-    return None
-
-
-def violations(root: Path) -> list[str]:
-    """Return every import under `root` (the receipts package) that the layering forbids."""
-    layers = _layers(root) | RULES.keys()
-    found: list[str] = []
-    for path in sorted(root.rglob("*.py")):
-        layer = _layer_of(root, path)
-        where = path.relative_to(root)
-        if (rule := RULES.get(layer)) is None:
-            found.append(f"{where}: layer {layer} has no row in the import table")
-            continue
-        package = ["receipts", *where.parts[:-1]]
-        tree = ast.parse(path.read_text(), filename=str(path))
-        for lineno, target in _imports(tree, package, layers):
-            if (breach := _breach(layer, rule, target)) is not None:
-                found.append(f"{where}:{lineno}: {layer} {breach}")
-    return found
-
-
-def _write(root: Path, files: dict[str, str]) -> Path:
+def _write_package(root: Path, files: dict[str, str]) -> Path:
     package = root / "receipts"
     for name, source in {"__init__.py": "", **files}.items():
         target = package / name
@@ -131,7 +20,7 @@ def _write(root: Path, files: dict[str, str]) -> Path:
 
 
 def test_the_real_package_follows_the_import_table() -> None:
-    assert violations(SRC) == []
+    assert find_violations(SRC) == []
 
 
 @pytest.mark.parametrize(
@@ -167,9 +56,9 @@ def test_the_real_package_follows_the_import_table() -> None:
 def test_each_rule_catches_a_module_that_breaks_it(
     tmp_path: Path, name: str, source: str, message: str
 ) -> None:
-    root = _write(tmp_path, {"errors.py": "", "settings.py": "", name: source})
+    root = _write_package(tmp_path, {"errors.py": "", "settings.py": "", name: source})
 
-    found = violations(root)
+    found = find_violations(root)
 
     assert len(found) == 1
     assert message in found[0]
@@ -177,16 +66,16 @@ def test_each_rule_catches_a_module_that_breaks_it(
 
 
 def test_a_layer_without_a_row_is_reported(tmp_path: Path) -> None:
-    root = _write(tmp_path, {"newlayer/__init__.py": "", "stray.py": ""})
+    root = _write_package(tmp_path, {"newlayer/__init__.py": "", "stray.py": ""})
 
-    assert violations(root) == [
+    assert find_violations(root) == [
         "newlayer/__init__.py: layer newlayer has no row in the import table",
         "stray.py: layer stray has no row in the import table",
     ]
 
 
 def test_every_break_is_reported_at_once(tmp_path: Path) -> None:
-    root = _write(
+    root = _write_package(
         tmp_path,
         {
             "domain/gap.py": "import pydantic\nimport typer",
@@ -194,7 +83,7 @@ def test_every_break_is_reported_at_once(tmp_path: Path) -> None:
         },
     )
 
-    assert len(violations(root)) == 3
+    assert len(find_violations(root)) == 3
 
 
 @pytest.mark.parametrize(
@@ -224,6 +113,6 @@ def test_every_break_is_reported_at_once(tmp_path: Path) -> None:
     ],
 )
 def test_allowed_imports_pass(tmp_path: Path, name: str, source: str) -> None:
-    root = _write(tmp_path, {"errors.py": "", "settings.py": "", name: source})
+    root = _write_package(tmp_path, {"errors.py": "", "settings.py": "", name: source})
 
-    assert violations(root) == []
+    assert find_violations(root) == []
