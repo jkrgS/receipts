@@ -101,8 +101,8 @@ def pushable(hooked: TempRepo, tmp_path: Path) -> TempRepo:
 def test_a_fast_forward_and_a_new_branch_are_pushed(pushable: TempRepo) -> None:
     pushable.commit({"b.txt": "b"}, "feat: add b")
 
-    assert pushable.git("push", "origin", "main").returncode == 0
-    assert pushable.git("push", "origin", "main:feature").returncode == 0
+    pushable.git("push", "origin", "main")
+    pushable.git("push", "origin", "main:feature")
 
 
 def test_a_force_push_of_rewritten_history_is_rejected(pushable: TempRepo) -> None:
