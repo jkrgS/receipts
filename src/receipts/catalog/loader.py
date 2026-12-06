@@ -3,64 +3,28 @@
 import functools
 import json
 import tomllib
-from collections.abc import Callable, Hashable, Iterable, Mapping
+from collections.abc import Mapping
 from graphlib import CycleError, TopologicalSorter
 from importlib.resources import files
 
-from pydantic import TypeAdapter, ValidationError
-
+from receipts.catalog._read import CatalogError, find_skill, read_file, require_unique
 from receipts.catalog._schema import EDGES, ROLES, SKILL_ROWS, TRANSFER
 from receipts.catalog._version import hash_toml_files
 from receipts.domain.catalog import Analogue, Catalog, GoalTemplate
 from receipts.domain.profile import GoalKind
 from receipts.domain.skills import Prerequisite, Skill, SkillGraph, UnknownSkillError, slug
-from receipts.errors import ReceiptsError
 
-
-class CatalogError(ReceiptsError):
-    """Packaged data that breaks a rule; there is no hint, because the user can't edit it."""
-
-
-def _read[T](file: str, adapter: TypeAdapter[T], parse: Callable[[str], object], text: str) -> T:
-    """Parse the text and validate it; failures name the file."""
-    try:
-        return adapter.validate_python(parse(text))
-    except (json.JSONDecodeError, tomllib.TOMLDecodeError) as error:
-        raise CatalogError(f"{file}: {error}") from error
-    except ValidationError as error:
-        problems = [
-            f"{where}: {problem['msg']}"
-            if (where := ".".join(map(str, problem["loc"])))
-            else problem["msg"]
-            for problem in error.errors()
-        ]
-        raise CatalogError(f"{file}: {'; '.join(problems)}") from error
-
-
-def _require_unique(file: str, label: str, entries: Iterable[tuple[Hashable, str]]) -> None:
-    seen = set[Hashable]()
-    for value, name in entries:
-        if value in seen:
-            raise CatalogError(f"{file}: '{name}' repeats the {label} {value!r}")
-        seen.add(value)
-
-
-def _find(file: str, where: str, by_name: Mapping[str, Skill], name: str) -> Skill:
-    if (skill := by_name.get(name)) is None:
-        raise CatalogError(f"{file}: {where}: '{name}' is not a skill")
-    return skill
+__all__ = ["CatalogError", "build_catalog", "build_graph", "load_catalog", "load_graph"]
 
 
 def _read_skills(skills_json: str) -> tuple[Skill, ...]:
     skills = tuple(
         Skill(row.id, row.name, slug(row.name), row.parent_id)
-        for row in _read("skills.json", SKILL_ROWS, json.loads, skills_json)
+        for row in read_file("skills.json", SKILL_ROWS, json.loads, skills_json)
     )
-    _require_unique("skills.json", "id", ((skill.id, skill.name) for skill in skills))
-    _require_unique(
-        "skills.json", "name", ((skill.name.casefold(), skill.name) for skill in skills)
-    )
-    _require_unique("skills.json", "slug", ((skill.slug, skill.name) for skill in skills))
+    require_unique("skills.json", "id", ((skill.id, skill.name) for skill in skills))
+    require_unique("skills.json", "name", ((skill.name.casefold(), skill.name) for skill in skills))
+    require_unique("skills.json", "slug", ((skill.slug, skill.name) for skill in skills))
     ids = {skill.id for skill in skills}
     for skill in skills:
         if skill.parent_id is not None and skill.parent_id not in ids:
@@ -73,18 +37,18 @@ def _read_skills(skills_json: str) -> tuple[Skill, ...]:
 def build_graph(skills_json: str, edges_toml: str) -> SkillGraph:
     """Validate skills.json and edges.toml, and build the prerequisite graph."""
     skills = _read_skills(skills_json)
-    edges = _read("edges.toml", EDGES, tomllib.loads, edges_toml)
+    edges = read_file("edges.toml", EDGES, tomllib.loads, edges_toml)
     by_name = {skill.name: skill for skill in skills}
 
-    builds_on = [_find("edges.toml", "builds_on", by_name, name) for name in edges.builds_on]
+    builds_on = [find_skill("edges.toml", "builds_on", by_name, name) for name in edges.builds_on]
     for skill in builds_on:
         if skill.parent_id is None:
             raise CatalogError(f"edges.toml: builds_on: '{skill.name}' has no parent")
 
     extra: dict[int, list[Prerequisite]] = {}
     for edge in edges.extra:
-        skill = _find("edges.toml", "extra", by_name, edge.skill)
-        required = _find("edges.toml", "extra", by_name, edge.requires)
+        skill = find_skill("edges.toml", "extra", by_name, edge.skill)
+        required = find_skill("edges.toml", "extra", by_name, edge.requires)
         extra.setdefault(skill.id, []).append(Prerequisite(required.id, edge.why))
 
     taken = {skill.slug for skill in skills} | {skill.name.casefold() for skill in skills}
@@ -94,7 +58,7 @@ def build_graph(skills_json: str, edges_toml: str) -> SkillGraph:
             raise CatalogError(f"edges.toml: alias '{alias}' must be lowercase and trimmed")
         if alias in taken:
             raise CatalogError(f"edges.toml: alias '{alias}' is already a skill's slug or name")
-        aliases[alias] = _find("edges.toml", "aliases", by_name, name).id
+        aliases[alias] = find_skill("edges.toml", "aliases", by_name, name).id
 
     graph = SkillGraph(skills, [skill.id for skill in builds_on], extra, aliases)
     try:
@@ -120,7 +84,7 @@ def _build_goals(
 ) -> tuple[GoalTemplate, ...]:
     templates: list[GoalTemplate] = []
     seen = set[str]()
-    for entry in _read("roles.toml", ROLES, tomllib.loads, roles_toml).goal:
+    for entry in read_file("roles.toml", ROLES, tomllib.loads, roles_toml).goal:
         where = f"goal '{entry.key}'"
         for alias in entry.aliases:
             if alias != alias.strip().casefold():
@@ -128,7 +92,7 @@ def _build_goals(
                     f"roles.toml: {where}: alias '{alias}' must be lowercase and trimmed"
                 )
         targets = {
-            _find("roles.toml", where, by_name, name).id: level
+            find_skill("roles.toml", where, by_name, name).id: level
             for name, level in entry.targets.items()
         }
         template = GoalTemplate(
@@ -149,10 +113,10 @@ def _build_goals(
 def _build_analogues(by_name: Mapping[str, Skill], transfer_toml: str) -> tuple[Analogue, ...]:
     analogues: list[Analogue] = []
     pairs = set[tuple[int, int]]()
-    for entry in _read("transfer.toml", TRANSFER, tomllib.loads, transfer_toml).analogue:
+    for entry in read_file("transfer.toml", TRANSFER, tomllib.loads, transfer_toml).analogue:
         where = f"analogue {entry.from_} -> {entry.to}"
-        source = _find("transfer.toml", where, by_name, entry.from_)
-        target = _find("transfer.toml", where, by_name, entry.to)
+        source = find_skill("transfer.toml", where, by_name, entry.from_)
+        target = find_skill("transfer.toml", where, by_name, entry.to)
         if source == target:
             raise CatalogError(f"transfer.toml: {where}: both ends are the same skill")
         if (source.id, target.id) in pairs:
