@@ -48,8 +48,8 @@ def hooked(git_repo: TempRepo) -> TempRepo:
     return git_repo
 
 
-def _attempt_commit(repo: TempRepo, files: dict[str, str], message: str) -> str:
-    """Try a commit that the hook should reject, and return what git printed."""
+def _assert_commit_rejected(repo: TempRepo, files: dict[str, str], message: str) -> str:
+    """Assert that the hook rejects the commit, and return what git printed."""
     for name, content in files.items():
         (repo.root / name).parent.mkdir(parents=True, exist_ok=True)
         (repo.root / name).write_text(content, encoding="utf-8")
@@ -67,14 +67,14 @@ def test_a_well_formed_commit_with_a_logged_decision_succeeds(hooked: TempRepo) 
 
 
 def test_a_decision_missing_from_the_work_log_is_rejected(hooked: TempRepo) -> None:
-    stderr = _attempt_commit(hooked, WORKLOG_FILES, "feat: use a decision\n\nDecision: D99")
+    stderr = _assert_commit_rejected(hooked, WORKLOG_FILES, "feat: use a decision\n\nDecision: D99")
 
     assert "commit-msg: D99 is not logged in .worklog/README.md" in stderr
     assert "git commit -e -F .git/COMMIT_EDITMSG" in stderr
 
 
 def test_a_malformed_subject_is_rejected(hooked: TempRepo) -> None:
-    stderr = _attempt_commit(hooked, {"a.txt": "a"}, "added some things")
+    stderr = _assert_commit_rejected(hooked, {"a.txt": "a"}, "added some things")
 
     assert "commit-msg: the first line must look like type(scope): description" in stderr
 
@@ -82,7 +82,7 @@ def test_a_malformed_subject_is_rejected(hooked: TempRepo) -> None:
 def test_a_co_authored_by_trailer_is_rejected(hooked: TempRepo) -> None:
     message = "feat: add a\n\nCo-authored-by: Someone <someone@example.com>"
 
-    assert "Co-authored-by lines are not allowed" in _attempt_commit(
+    assert "Co-authored-by lines are not allowed" in _assert_commit_rejected(
         hooked, {"a.txt": "a"}, message
     )
 
