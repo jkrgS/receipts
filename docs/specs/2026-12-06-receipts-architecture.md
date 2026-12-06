@@ -91,16 +91,16 @@ import its own modules and the standard library (`sys.stdlib_module_names`), plu
 
 Any module may also import the root package `receipts`, which holds only `__version__`. So
 `catalog`, `evidence`, `examiner` and `store` never import each other, and only `service` combines
-them. A value type that two layers share lives in
-`domain`: the `Catalog` that `catalog` loads and the domain plans with, and the `Hit` that
-`evidence` finds and `store` keeps.
+them. A value type that two layers share lives in `domain`: the `Catalog` that `catalog` loads and
+the domain plans with, and the `Hit` that `evidence` finds and `store` keeps.
 
 `tests/test_architecture.py` reads every module under `src/receipts/` with `ast` and reports every
 break of this table at once. Every import counts: relative imports are resolved, and imports inside
 functions or `if TYPE_CHECKING:` blocks count too. The test also fails when a package under
-`src/receipts/` has no row, and it proves itself on small hand-written modules that break each
-rule. The domain (gap, path, progress) is what a reviewer reads first. Keeping it pure makes its
-tests run in microseconds and keeps IO at the edges.
+`src/receipts/` has no row. `tests/test_architecture_rules.py` and `test_architecture_allowed.py`
+prove the checker (`tests/layering.py`) on small hand-written packages: some break each rule, and
+some make every import the table allows. The domain (gap, path, progress) is what a reviewer reads
+first. Keeping it pure makes its tests run in microseconds and keeps IO at the edges.
 
 ## 3. Python idioms we hold to
 
@@ -108,8 +108,10 @@ tests run in microseconds and keeps IO at the edges.
   `@dataclass(frozen=True, slots=True)` for domain values.
 - Pydantic v2 only where validation pays: LLM input and output, and parsing the TOML catalog.
   Domain types are dataclasses.
-- `pathlib.Path` everywhere. `subprocess.run([...], check=True, capture_output=True, text=True)`
-  with argument lists, never `shell=True`.
+- `pathlib.Path` everywhere. Subprocesses take argument lists, never `shell=True`:
+  `subprocess.run([...], check=True, capture_output=True, encoding="utf-8")`, with `check=False`
+  only where the caller reads the return code. Text is always UTF-8, never the locale's default,
+  in files too.
 - Standard library first: `graphlib.TopologicalSorter` for ordering, `tomllib` for data, `sqlite3`
   for storage, `ast` for detectors, `difflib.get_close_matches` for "did you mean".
 - `functools.cache` on catalog loaders, and generators for streaming commits and hits.
