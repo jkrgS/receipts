@@ -71,7 +71,7 @@ def compute_gap(
 ) -> Gap:
     """Return the skills to learn for a goal, with prerequisites, overrides and transfers."""
 
-    def by_name(skill_id: int) -> str:
+    def sort_name(skill_id: int) -> str:
         return graph[skill_id].name.casefold()
 
     targets = dict(goal.targets)
@@ -102,18 +102,18 @@ def compute_gap(
                 current,
                 target,
                 reason,
-                tuple(sorted(dependents, key=by_name)),
+                tuple(sorted(dependents, key=sort_name)),
                 _best_transfer(profile, skill_id, graph, catalog),
             )
         )
     items.sort(
-        key=lambda item: (_REASON_ORDER.index(item.reason), -item.target, by_name(item.skill_id))
+        key=lambda item: (_REASON_ORDER.index(item.reason), -item.target, sort_name(item.skill_id))
     )
     return Gap(
         goal,
         tuple(items),
-        tuple(sorted(covered, key=by_name)),
-        tuple(sorted(removed | removed_prerequisites, key=by_name)),
+        tuple(sorted(covered, key=sort_name)),
+        tuple(sorted(removed | removed_prerequisites, key=sort_name)),
         tuple(warnings),
     )
 
