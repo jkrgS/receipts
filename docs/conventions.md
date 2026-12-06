@@ -62,7 +62,9 @@ about 12 lines: the whole log must stay under 200 lines.
 
 ## Tests
 
-- `tests/` mirrors `src/receipts/`. Name files `test_<unit>.py`, or `test_<unit>_<aspect>.py` when
+- `tests/` mirrors `src/receipts/`, and `tests/githooks/` mirrors `scripts/githooks/`. Checks that
+  span the whole repository, such as `tests/test_architecture.py` and `tests/test_conventions.py`,
+  sit at the top of `tests/`. Name files `test_<unit>.py`, or `test_<unit>_<aspect>.py` when
   a unit's tests outgrow one file. Put tables of cases in `pytest.mark.parametrize`. Shared
   fixtures live in `tests/conftest.py`; shared helpers that aren't fixtures live in a plain module
   beside the tests that use them, such as `tests/domain/gaps.py`.
