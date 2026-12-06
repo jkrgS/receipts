@@ -37,7 +37,8 @@ examiner with visible failure handling, and as many extensions as fit. **Today i
    Python idioms and the hackathon rules, runs the gates, and sends back findings by severity. The
    slice session fixes them in new commits.
 3. The owner reads the report and pushes; every push asks first. CI must be green before the next
-   slice starts. The next commit fills in the work log's "Commits" lines.
+   slice starts; while CI is paused (ruling 8), the local gates and git hooks are the bar. The next
+   commit fills in the work log's "Commits" lines.
 
 ## Slices
 
@@ -73,10 +74,10 @@ Specs: architecture §1–4, §7, §8 and §9.
 - [x] `.github/workflows/ci.yml` (§9)
 - [x] README "Run it locally" made real: clone, `git config core.hooksPath .githooks`, `uv sync`,
   `uv run receipts --version`, and the four checks
-- [ ] Done when:
-  - `uv run receipts --version` and the four gates pass locally;
-  - the end-to-end test rejects a commit with `Decision: D99`;
-  - CI is green on GitHub after the owner pushes.
+- [x] Done when `uv run receipts --version` and the four gates pass locally, and the end-to-end
+  test rejects a commit with `Decision: D99`
+- [ ] CI green on GitHub after the owner pushes: moved to S8, because GitHub blocks Actions on the
+  owner's account while the repo is private (ruling 8)
 
 Trailers: commits for the scaffold, settings, CLI, architecture test and README carry
 `Decision: D4`; the git hooks carry `Decision: D8`; CI carries both. Hooks are tried only in
@@ -167,6 +168,9 @@ Specs: examiner §1–6 and §9.
 - [ ] Video, 3 minutes or less, screen only (script below); uploaded unlisted
 - [ ] `gh repo edit jkrgS/receipts --visibility public --accept-visibility-change-consequences`,
   then a ruleset on `main` that blocks force pushes and deletion (free once the repo is public)
+- [ ] CI back on (ruling 8): `gh workflow enable CI`, then the next push must turn it green. If
+  GitHub still blocks it, say so in the work log's "Anything else"; the owner decides whether to
+  delete the day-3 startup-failure run
 - [ ] Submission form: repo link, stack "Python", video link
 
 ## Video script (target 2:50)
@@ -205,3 +209,9 @@ Choices made while building, one line each. Real decisions also go in the work l
 7. **S1, day 3:** CI pins both actions to a release's full commit SHA (architecture §9). The spec
    had `astral-sh/setup-uv@v10`, but setup-uv publishes no floating major tag; the planner caught
    it before the first push by resolving each ref through GitHub.
+8. **S1, day 3:** GitHub refused CI's first run (`startup_failure`, no jobs): Actions is blocked on
+   the owner's account for billing, not by the workflow. The owner kept the repo private, and the
+   planner paused the workflow (`gh workflow disable CI`) so pushes don't pile up failed runs.
+   Until S8 turns it back on, the local gates and git hooks are the bar. The same CI steps passed
+   once in a Linux container (Debian arm64, non-root user, fresh clone): format, lint, types, 188
+   tests, and the commit rules over the whole history (43 commits).

@@ -71,7 +71,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
 - **Why:** current Python defaults in one fast toolchain. Strict typing catches agent mistakes
   early, the way `tsc` does for me. Fewer dependencies, less to justify.
 - **Agent's role:** proposed by the agent; I accepted it as part of the spec.
-- **Commits:** `795b321`
+- **Commits:** `795b321`, `259c7ee`, `01e5275`, `02a0a3d`, `e2addc5`, `e2a8568`, `42af864`, `69cb515`, `e7d73f7`, `aed1595`, `6946210`, `2a09461`, `c78a2df`, `046d668`, `24a37c6`, `994a40f`, `b3da3dd`, `614812a`, `4b023cc`, `a949289`, `f1a1066`, `b287545`
 - **Looking back:**
 
 ### D5. Keep skills.json unchanged and curate an overlay
@@ -134,7 +134,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
   Rules that tools enforce don't depend on memory. Trade-off: specs must be exact; day 3 went there.
 - **Agent's role:** the model split is my standing rule. The agent designed the slices, commands and
   guardrails after checking the opencode docs, and caught five spec gaps before handing over.
-- **Commits:** `a243fd2`, `b700ec1`
+- **Commits:** `a243fd2`, `b700ec1`, `259c7ee`, `9c7dad0`, `61f546c`, `321ad89`, `e7d73f7`, `4b023cc`, `eb269c0`, `4c932d1`, `d25f641`, `5831382`, `2470d85`, `5c991a0`, `7f4623f`, `e577443`, `19bbb6f`, `a90dbac`, `f69966d`, `b287545`
 - **Looking back:**
 
 ## Anything else
