@@ -1,6 +1,6 @@
 ---
 name: check
-description: Use before every commit, when asked to validate work, or when /check is run. Runs the gates CI runs (lock, format, lint, types, tests) with safe auto-fixes, then the hackathon guards (Python only, no secrets or personal data, decision trailers logged, work log under 200 lines), and reports a verdict.
+description: Use before every commit, when asked to validate work, or when /check is run. Runs the gates CI runs (lock, format, lint, types, tests, and the tests as CI runs them) with safe auto-fixes, then the hackathon guards (Python only, no secrets or personal data, the commit rules, work log under 200 lines), and reports a verdict.
 ---
 
 # /check
@@ -10,8 +10,6 @@ report every result in one run. Never stop at the first failure.
 
 ## 1. Python gates
 
-Until slice S1 adds `pyproject.toml`, report these as "n/a (no project yet)".
-
 | Gate | Command | When it fails |
 |---|---|---|
 | lock | `uv sync --locked` | `pyproject.toml` changed: run `uv lock`, run the gate again, and say `uv.lock` must be committed |
@@ -19,11 +17,13 @@ Until slice S1 adds `pyproject.toml`, report these as "n/a (no project yet)".
 | lint | `uv run --locked ruff check .` | run `uv run --locked ruff check --fix .`, check again, and fix the rest by hand; never `--unsafe-fixes` |
 | types | `uv run --locked mypy` | fix the code; a `# type: ignore[code]` needs a reason |
 | tests | `uv run --locked pytest` | fix the code or the test, whichever the spec says is wrong |
+| tests as CI | `GITHUB_ACTIONS=true uv run --locked pytest` | Typer forces color in CI: compare output as plain text (`docs/conventions.md`) |
 
 ## 2. Hackathon guards
 
 These hold from the first commit. Each command prints locations only, never the matched text, so a
-secret or a private name can't leak into the session log. Each passes when it prints nothing.
+secret or a private name can't leak into the session log. Each guard passes when it prints
+nothing, except the commit rules, which print how many commits they checked.
 
 **Python only.** An entry built in another stack is discarded.
 
@@ -51,15 +51,13 @@ files only; the owner fixes them.
 f="$(git rev-parse --git-common-dir)/info/denylist"; [ ! -s "$f" ] || git grep --untracked -l -i -I -F -f "$f"
 ```
 
-**Commits.** Over the commits not pushed yet (all of them before the first push): every
-`Decision: Dn` trailer has a `### Dn.` heading in `.worklog/README.md`, every subject is a
-conventional commit, and no commit has a `Co-authored-by` trailer.
+**Commit rules.** Every commit not pushed yet (all of them before the first push) passes the
+script behind the `commit-msg` hook. It checks each subject, `Decision:` trailer, co-author line
+and attribution line, against the work log as it was in that commit.
 
 ```bash
 r=HEAD; git rev-parse -q --verify origin/main >/dev/null && r=origin/main..HEAD
-git log --format='%(trailers:key=Decision,valueonly,separator=%x0A)' "$r" | sort -u | while read -r d; do [ -z "$d" ] || grep -q "^### $d\. " .worklog/README.md || echo "not logged: $d"; done
-git log --format='%h %s' "$r" | grep -v -E '^[0-9a-f]+ (feat|fix|refactor|test|docs|chore|ci|build|perf)(\([a-z0-9-]+\))?!?: '
-git log --format='%h %(trailers:key=Co-authored-by,valueonly)' "$r" | grep -v -E '^[0-9a-f]+ ?$'
+uv run --quiet --script scripts/githooks/commit_msg.py --range "$r"
 ```
 
 **Work log under 200 lines.** `wc -l < .worklog/README.md` prints a number below 200.
@@ -69,16 +67,17 @@ git log --format='%h %(trailers:key=Co-authored-by,valueonly)' "$r" | grep -v -E
 ```markdown
 ## /check results
 
-- [x] lock: passed | n/a | FAILED
-- [x] format: passed (formatted N files) | n/a | FAILED
-- [x] lint: passed (fixed N) | n/a | FAILED: <rule> at <path:line>
-- [x] types: passed | n/a | FAILED (N errors)
-- [x] tests: passed (N tests) | n/a | FAILED (N failed)
+- [x] lock: passed | FAILED
+- [x] format: passed (formatted N files) | FAILED
+- [x] lint: passed (fixed N) | FAILED: <rule> at <path:line>
+- [x] types: passed | FAILED (N errors)
+- [x] tests: passed (N tests) | FAILED (N failed)
+- [x] tests as CI: passed (N tests) | FAILED (N failed)
 - [x] Python only: passed | FAILED: <files>
 - [x] secrets: passed | FAILED: <path:line>
 - [x] personal data: passed | FAILED: <path:line>
 - [x] private names: passed | FAILED: <files>
-- [x] commits: passed (trailers D…) | FAILED: <what>
+- [x] commit rules: passed (N commits) | FAILED: <what>
 - [x] work log: passed (N lines) | FAILED (N lines)
 
 **Verdict: PASS** or **BLOCKED: N failures**
@@ -87,7 +86,8 @@ git log --format='%h %(trailers:key=Co-authored-by,valueonly)' "$r" | grep -v -E
 ## Rules
 
 - Run the commands as written, from the repository root.
-- Never call a failure pre-existing or flaky: find its cause.
+- Fix every failure, however small. Never call one pre-existing or flaky: find its cause.
+- A gate that can't run is a failure: fix what stops it, or report the verdict as blocked.
 - A fix changes files, so run every gate again after fixing, and report the final run.
 - While investigating, never print environment variables, `.env` files, or the text a guard matched.
 - A blocked verdict means no commit.

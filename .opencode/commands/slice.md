@@ -28,6 +28,9 @@ Implement slice S$1 of `docs/plans/2026-12-06-receipts-build.md`. Owner's notes,
 7. **Commit small.** Conventional commits (`docs/conventions.md`), each ending with the slice's
    `Decision:` trailers from its heading in the plan. Run the `check` skill before every commit and
    commit only on PASS. No AI attribution. Never push.
-8. **Finish.** Tick the slice's boxes in the plan in the last commit. Then report the commits (hash
+8. **Fix everything.** Every finding is fixed in new commits before the slice closes, whatever its
+   severity: from the review, a gate, CI or your own reading. Nothing is deferred or called
+   pre-existing. If you think a finding is wrong, say why in your report instead of skipping it.
+9. **Finish.** Tick the slice's boxes in the plan in the last commit. Then report the commits (hash
    and subject), what was built, the test count, everything you flagged, and the command to run
    next: `/review <first commit of the slice>~1..HEAD`.

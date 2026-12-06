@@ -5,7 +5,7 @@
 - **One branch, `main`.** Commits stay small, and pushes follow each slice once the owner approves.
 - **History is never rewritten.** That means no rebase, squash, amend, force-push, `filter-branch`
   or `filter-repo`. This is a hackathon rule: judges trace decisions through the history.
-  `.githooks/pre-push` (from S1) rejects non-fast-forward pushes, and the agent permissions
+  `.githooks/pre-push` rejects non-fast-forward pushes, and the agent permissions
   (`opencode.jsonc`, `.claude/settings.json`) deny the commands themselves.
 - **Conventional commits:** `type(scope): description`, imperative, with the scope optional. The
   whole first line is at most 72 characters, and a body follows a blank line.
@@ -15,10 +15,10 @@
 - **Decision trailers.** A commit that carries out a decision ends with one `Decision: Dn` line per
   decision. `Dn` must already exist in `.worklog/README.md` in that same commit: log it first or
   together, never after. `.githooks/commit-msg` checks this.
-- **No AI attribution (no "Generated with …" line) and no `Co-authored-by` trailers.** How agents were used is recorded in the
-  work log's "Agent's role" field.
+- **No AI attribution (no "Generated with …" line) and no `Co-authored-by` trailers.** How agents
+  were used is recorded in the work log's "Agent's role" field.
 - **Identity.** This repo commits with the GitHub noreply address, set in the local git config.
-- **Hooks.** After cloning, run `git config core.hooksPath .githooks` once (the hooks arrive in S1).
+- **Hooks.** After cloning, run `git config core.hooksPath .githooks` once.
 
 ## Work log entry
 
@@ -47,7 +47,15 @@ about 12 lines: the whole log must stay under 200 lines.
 - Docstrings are one line on public functions and classes, and say what they do, not how. Comments
   only explain a non-obvious why.
 - Prefer a frozen dataclass over a dict, an enum over string flags, and early returns over nesting.
-- Keep modules to one responsibility, about 200 lines at most. Split before growing.
+- Keep modules to one responsibility and 200 lines at most, tests included. Split before growing.
+
+## Markdown
+
+- Prose wraps at 100 characters, as the code does. Tables, headings, code blocks and frontmatter
+  are exempt, because they can't always break without changing what they say. So are the work
+  log's "Commits" lines: they list hashes, and its 200-line cap counts every line. The starter
+  kit's files under `docs/challenge/` keep their text as it came.
+- A long expression goes in a fenced code block rather than an overflowing inline code span.
 
 ## Tests
 

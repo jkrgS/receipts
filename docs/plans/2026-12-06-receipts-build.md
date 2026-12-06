@@ -18,25 +18,26 @@ examiner with visible failure handling, and as many extensions as fit. **Today i
   - no secrets, personal data or another codebase's content in the repo or the logs;
   - every decision is logged before or with its first commit, and tagged with `Decision: Dn`;
   - Python only.
-- The work log must stay **under 200 lines**. It holds 140 lines after D8, so new entries stay at
-  about 12 lines, and each "Commits" and "Looking back" fits on one line.
+- The work log must stay **under 200 lines**, and `/check` counts them. Entries stay at about 12
+  lines, each "Commits" list stays on one line, and each "Looking back" gets one line.
 - Every command must work without an LLM key.
 - **Model split** (the owner's standing rule): the PRD, specs, plan and reviews come from the
-  strongest model (Opus 5.5). Each slice is built by Sonnet 5.5 in a **fresh session**. When a spec
-  is ambiguous, the session stops and flags it instead of guessing.
+  strongest model (Opus 5.5). Each slice is built by Sonnet 5.5 with **fresh context**. When a spec
+  is ambiguous, the builder stops and flags it instead of guessing. One-line fixes go to Haiku 5.5.
 
 ## How a slice is run
 
-1. Start a new opencode session in the repo, set its model to Claude Sonnet 5.5, and run
-   `/slice <n> [notes]` (`.opencode/commands/slice.md`). The command itself always runs on Sonnet
-   5.5; the session's model keeps the follow-up fixes on Sonnet too. It reads `AGENTS.md`, the
-   conventions, the slice and its spec sections, and builds test-first. It runs the `check` skill
-   before each commit, ticks the slice's boxes and reports. It never pushes.
-2. In the same session, run `/review` with the range the report names. The read-only Opus reviewer
-   (`.opencode/agents/reviewer.md`) checks the range in a child session against the specs, the
-   Python idioms and the hackathon rules, runs the gates, and sends back findings by severity. The
-   slice session fixes them in new commits.
-3. The owner reads the report and pushes; every push asks first. CI must be green before the next
+1. **Build.** The planning session launches a Sonnet 5.5 subagent with fresh context and the
+   slice's instructions (first in S1, ruling 4); `/slice <n> [notes]` in a new Sonnet 5.5 session
+   does the same (`.opencode/commands/slice.md`). The builder reads `AGENTS.md`, the conventions,
+   the slice and its spec sections, builds test-first, runs the `check` skill before each commit,
+   ticks the slice's boxes and reports. It never pushes.
+2. **Review.** The read-only Opus reviewer (`.opencode/agents/reviewer.md`; `/review <range>`)
+   checks the slice's commits against the specs, the Python idioms and the hackathon rules, runs
+   every gate, and reports every finding by severity.
+3. **Fix everything** (D9). The builder fixes every finding in new commits, nits included, and the
+   reviewer runs again on the fixes. The loop ends when the reviewer approves with no findings.
+4. **Push.** The owner approves the push; every push asks first. CI must be green before the next
    slice starts. The next commit fills in the work log's "Commits" lines.
 
 ## Slices
@@ -101,6 +102,8 @@ Specs: planning §1–4; architecture §1–3 and §7.
   stack skill) and the gap: Maya's golden gap, the Kubernetes and GitHub Actions overrides, the
   removed-prerequisite warning, a prerequisite raising a goal's target, transitive prerequisites,
   and transfer selection (levels 3 to 5, the 0.6 cap, ties, levels below 3)
+- [ ] `tests/test_conventions.py` (architecture §7, D9): Markdown prose at 100 characters or fewer,
+  and every Python file at 200 lines or fewer
 - [ ] Done when the four gates pass, also under `GITHUB_ACTIONS=true`, the review approves, and CI
   is green after the owner pushes
 
@@ -168,11 +171,11 @@ Specs: examiner §1–6 and §9.
   demo, evals, extensions
 - [ ] Work log: Commits and Looking back filled in for every decision; About table finished; under
   200 lines
-- [ ] Session logs in `agent-logs/`: export each session with `opencode session export <id> --sanitize`,
-  then remove what the sanitiser may miss (paths, emails, account ids). **The day-3 planning
-  session read another, private codebase for document conventions: drop those tool calls and their
-  results from the export completely.** Then run the `check` skill: its personal-data and denylist
-  guards cover `agent-logs/`.
+- [ ] Session logs in `agent-logs/`: export each session with
+  `opencode session export <id> --sanitize`, then remove what the sanitiser may miss (paths,
+  emails, account ids). **The day-3 planning session read another, private codebase for document
+  conventions: drop those tool calls and their results from the export completely.** Then run the
+  `check` skill: its personal-data and denylist guards cover `agent-logs/`.
 - [ ] Video, 3 minutes or less, screen only (script below); uploaded unlisted
 - [ ] `gh repo edit jkrgS/receipts --visibility public --accept-visibility-change-consequences`,
   then a ruleset on `main` that blocks force pushes and deletion (free once the repo is public)
@@ -208,8 +211,9 @@ Choices made while building, one line each. Real decisions also go in the work l
 4. **S1, day 3:** before S1, the specs settled the import table, settings, tooling, git hooks and CI
    (architecture §2, §4, §7–9). At the owner's go, S1 runs as a Sonnet 5.5 subagent with fresh
    context, launched from the planning session, instead of a new `/slice` session.
-5. **S1, day 3:** `git_repo` puts the repository in `tmp_path/"repo"`, not in `tmp_path` itself, so the
-   empty `GIT_CONFIG_GLOBAL` file that the fixture creates stays out of the commits the tests make.
+5. **S1, day 3:** `git_repo` puts the repository in `tmp_path/"repo"`, not in `tmp_path` itself, so
+   the empty `GIT_CONFIG_GLOBAL` file that the fixture creates stays out of the commits the tests
+   make.
 6. **S1, day 3:** `llm_available` counts a key that is only whitespace as unset, and `commit_msg.py`
    takes `D` followed by a number from 1 up as a decision ID. It exits 2, not 1, when it is called
    with the wrong arguments, because that is a usage error and not a problem with a message.
@@ -230,8 +234,8 @@ Choices made while building, one line each. Real decisions also go in the work l
     §1–4): the exact resolve and goal rules with their errors, the loader's builders, the full goal
     and edge data, a work-queue prerequisite closure, Maya's golden gap, and one name order
     (`casefold`). It also fixed a spec bug: a multi-line inline table, which TOML 1.0 forbids.
-11. **S2, day 3:** the Pydantic models and adapters live in `catalog/schema.py`, so `loader.py` stays
-    near 200 lines. `CatalogError` stays in `loader.py`, where the architecture spec puts it.
+11. **S2, day 3:** the Pydantic models and adapters live in `catalog/schema.py`, so `loader.py`
+    stays near 200 lines. `CatalogError` stays in `loader.py`, where the architecture spec puts it.
 12. **S2, day 3:** `UnknownSkill` and `UnknownGoal` carry `# noqa: N818`: the specs fix both names,
     and ruff's N rule wants an `Error` suffix.
 13. **S2, day 3:** the loader matches skill names in the TOML files exactly as `skills.json` spells
@@ -249,3 +253,7 @@ Choices made while building, one line each. Real decisions also go in the work l
     responsibility: the version hash is the private `catalog/_version.py`, and the gap tests share
     `tests/domain/gaps.py`. `resolve` strips the text it quotes, so `Catalog.goal` passes the text
     after `stack:` through without a second `strip()`.
+17. **S2 review, day 3:** from here on, the owner's rule "fix everything" (D9) holds: every
+    finding is fixed before its slice closes, and the reviewer approves only with zero findings.
+    The planner wrapped all prose at 100 characters, and `tests/test_conventions.py` keeps it so,
+    with the 200-line limit.

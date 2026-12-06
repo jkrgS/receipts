@@ -10,7 +10,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
 |---|---|
 | Stack you built in | Python 3.13 |
 | Interface (API, CLI, UI, other) | CLI (Typer + Rich), run inside the learner's repo, plus a git post-commit hook |
-| Coding agent(s) and model(s) | opencode: Claude Opus 5.5 for the PRD, specs, plan and reviews; Claude Sonnet 5.5 for every implementation slice |
+| Coding agent(s) and model(s) | opencode: Claude Opus 5.5 for the PRD, specs, plan and reviews; Claude Sonnet 5.5 for every implementation slice; Claude Haiku 5.5 for one-line fixes |
 | LLM used in the agent feature | Claude Sonnet 5.5, falling back to Claude Haiku 5.5, through pydantic-ai |
 | Extensions built, if any | Filled in on day 5 |
 
@@ -129,12 +129,28 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
 - **Options considered:** one long session that plans and codes; one model for everything; specs
   from the strongest model, then each slice built by a cheaper model in a fresh session.
 - **Choice:** the last. Opus 5.5 writes the specs; `/slice N` builds on Sonnet 5.5; `/review` runs a
-  read-only Opus reviewer. Agent permissions and git hooks block history rewrites and check trailers.
+  read-only Opus reviewer. Agent permissions and git hooks block history rewrites and check
+  trailers.
 - **Why:** a fresh session reads the spec instead of a long, drifting history, and costs less.
   Rules that tools enforce don't depend on memory. Trade-off: specs must be exact; day 3 went there.
 - **Agent's role:** the model split is my standing rule. The agent designed the slices, commands and
   guardrails after checking the opencode docs, and caught five spec gaps before handing over.
 - **Commits:** `a243fd2`, `b700ec1`, `259c7ee`, `9c7dad0`, `61f546c`, `321ad89`, `e7d73f7`, `4b023cc`, `eb269c0`, `4c932d1`, `d25f641`, `5831382`, `2470d85`, `5c991a0`, `7f4623f`, `e577443`, `19bbb6f`, `a90dbac`, `f69966d`, `b287545`
+- **Looking back:**
+
+### D9. Fix every finding before a slice closes, and let tools enforce it
+
+- **When:** day 3 · **Area:** agent setup
+- **Context:** reviews kept finding small things, and some were waved through as nits or as
+  "about 200 lines". Judges score how idiomatic the Python is.
+- **Options considered:** fix blockers and majors and list the rest; fix every finding first.
+- **Choice:** fix everything, nits included. The reviewer approves only with zero findings and
+  every gate run, and `tests/test_conventions.py` checks Markdown width and the 200-line limit.
+- **Why:** small misses compound over eight slices and cost little while fresh. Trade-off: more
+  review rounds per slice.
+- **Agent's role:** the agent had let some minors through; I overruled it ("fix everything,
+  always"). It wrote the rule into `AGENTS.md`, the reviewer, `/check` and a test.
+- **Commits:**
 - **Looking back:**
 
 ## Anything else

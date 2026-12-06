@@ -13,16 +13,17 @@ in `docs/`.
 
 | Command | What it does |
 |---|---|
-| `uv sync` | Install the runtime and dev dependencies (from S1) |
+| `uv sync` | Install the runtime and dev dependencies |
 | `uv run receipts --help` | The CLI |
 | `uv run ruff format . && uv run ruff check --fix .` | Format and lint |
 | `uv run mypy` | Type-check (strict) |
 | `uv run pytest` | Tests: no network, the LLM is faked |
+| `GITHUB_ACTIONS=true uv run pytest` | The tests as CI runs them, with the color Typer forces there |
 | `/slice <n> [notes]` | Build slice S\<n\> of the plan on Sonnet 5.5. Start it in a new session (`.opencode/commands/slice.md`) |
 | `/review <base>..HEAD` | Read-only review of a range by the Opus reviewer (`.opencode/agents/reviewer.md`) |
 | `/check` | Every gate, auto-fixed where safe, then a report (`.claude/skills/check`) |
 | `/decision <what>` | Log a decision in the work log, in the hackathon's format (`.claude/skills/decision`) |
-| `git config core.hooksPath .githooks` | Once per clone: enables the commit-msg and pre-push guards (from S1) |
+| `git config core.hooksPath .githooks` | Once per clone: enables the commit-msg and pre-push guards |
 
 ## Where things are
 
@@ -34,7 +35,7 @@ in `docs/`.
 | Reading git, detectors, redaction, receipts, verify, the hook | `docs/specs/2026-12-06-receipts-evidence.md` |
 | The examiner, grounding, failure handling, fault injection, explain-back, evals | `docs/specs/2026-12-06-receipts-examiner.md` |
 | What to build next, slice by slice, and how a slice is run | `docs/plans/2026-12-06-receipts-build.md` |
-| Git, commit format, decision trailers, code style, tests, privacy | `docs/conventions.md` |
+| Git, commit format, decision trailers, code style, Markdown, tests, privacy | `docs/conventions.md` |
 | Why a decision was made | `.worklog/README.md` |
 | Agent permissions, formatter, commands, reviewer, skills | `opencode.jsonc`, `.opencode/`, `.claude/` |
 | The challenge brief, scoring, rules, stack tiers | `docs/challenge/` |
@@ -47,17 +48,22 @@ in `docs/`.
     covers fixtures and logs too. A test that needs a fake key builds it at runtime
     (`"sk-ant-" + "x" * 24`), because a literal one trips secret scanning.
   - Never bring in code or text from any other codebase.
+- **Fix everything.** Every finding is fixed before its slice closes, whatever its severity: from a
+  review, a gate, CI or your own reading, nits included. Nothing is deferred or waved through as
+  pre-existing, and a gate that can't run counts as failing until whatever stops it is fixed. If
+  you think a finding is wrong, tell the owner why instead of leaving it.
 - **Agent permissions** (`opencode.jsonc`, `.claude/settings.json`) ask before every push and every
   spec edit, and deny history rewrites, `.env` reads and edits to the starter kit's files. Never
   work around a denial: ask the owner.
 - **Decisions.** Every real choice gets a `Dn` entry in `.worklog/README.md`, in the same commit as
   the first work that carries it out, or earlier. Every commit that carries it out ends with a
   `Decision: Dn` trailer. Keep entries to about 12 lines, because the log must stay under 200.
-- **Commits.** Conventional commits (`docs/conventions.md`). No AI attribution, no `Co-Authored-By`.
+- **Commits.** Conventional commits (`docs/conventions.md`). No AI attribution, no `Co-authored-by`.
   Do not push without the owner's approval.
 - **Model split.** The PRD, specs, plan and reviews come from the strongest model. Each slice of the
-  build plan is implemented by Sonnet in a fresh session (`/slice`). If the spec is ambiguous or
-  wrong, stop and flag it; do not guess, and do not change the spec silently.
+  build plan is implemented by Sonnet with fresh context: a subagent the planning session launches,
+  or a new session running `/slice`. If the spec is ambiguous or wrong, stop and flag it; do not
+  guess, and do not change the spec silently.
 - **Layering.** `cli → service → {domain, catalog, evidence, examiner, store}`; the full import
   table is architecture spec §2.
   - `domain` is pure: no third-party imports, no IO, no clock (pass `today`).
@@ -77,7 +83,7 @@ in `docs/`.
   visibly and never crash. Only `examiner/service.py` may catch blindly, at its boundary.
 - **Tests.** pytest, no network. The LLM is faked with `FunctionModel` and git uses temporary repos.
   A bug fix starts with a failing test.
-- **Modules stay small**: one responsibility, about 200 lines at most.
+- **Modules stay small**: one responsibility, 200 lines at most, tests included.
 - **This file holds rules, not descriptions of units.** What a module or function does goes in its
   docstring. Edit this file only when a rule changes.
 
