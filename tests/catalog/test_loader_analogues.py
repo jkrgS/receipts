@@ -67,7 +67,7 @@ def make_analogue_toml(*lines: str) -> str:
 )
 def test_build_catalog_rejects_transfer(graph: SkillGraph, transfer: str, message: str) -> None:
     with pytest.raises(CatalogError) as caught:
-        build_catalog(graph, "", transfer, "v1")
+        build_catalog(graph, "", transfer, {}, "v1")
 
     assert message in caught.value.message
     assert caught.value.hint is None
@@ -78,4 +78,4 @@ def test_a_pair_may_run_both_ways(graph: SkillGraph) -> None:
         'from = "PostgreSQL"', 'to = "MySQL"'
     )
 
-    assert len(build_catalog(graph, "", transfer, "v1").analogues) == 2
+    assert len(build_catalog(graph, "", transfer, {}, "v1").analogues) == 2

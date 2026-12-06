@@ -134,7 +134,7 @@ TARGETS = '[goal.targets]\n"Python" = 3\n'
 )
 def test_build_catalog_rejects_roles(graph: SkillGraph, roles: str, message: str) -> None:
     with pytest.raises(CatalogError) as caught:
-        build_catalog(graph, roles, "", "v1")
+        build_catalog(graph, roles, "", {}, "v1")
 
     assert message in caught.value.message
     assert caught.value.hint is None
@@ -144,7 +144,7 @@ def test_a_validation_error_in_roles_names_every_field_at_fault(graph: SkillGrap
     roles = make_roles_toml('[goal.targets]\n"Python" = 9\n"Docker" = 0', key="Bad_Key")
 
     with pytest.raises(CatalogError) as caught:
-        build_catalog(graph, roles, "", "v1")
+        build_catalog(graph, roles, "", {}, "v1")
 
     message = caught.value.message
     assert all(

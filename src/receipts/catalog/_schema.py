@@ -67,7 +67,36 @@ class TransferFile(_Model):
     analogue: tuple[AnalogueEntry, ...] = ()
 
 
+class RequirementEntry(_Model):
+    """One detector that a step's proof needs."""
+
+    detector: str = Field(pattern=r"^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$")
+    min_hits: int = Field(default=1, ge=1)
+    symbol: Text | None = None
+
+
+class StepEntry(_Model):
+    """One `[[step]]` of a steps file."""
+
+    level: Level
+    key: str = Field(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")
+    title: Text
+    objective: Text
+    task: Text
+    minutes: int = Field(ge=10)
+    rubric: tuple[Text, ...] = Field(min_length=3, max_length=3)
+    proof: tuple[RequirementEntry, ...] = Field(min_length=1)
+
+
+class StepsFile(_Model):
+    """steps/<skill-slug>.toml."""
+
+    skill: str
+    step: tuple[StepEntry, ...] = Field(min_length=1)
+
+
 SKILL_ROWS = TypeAdapter(tuple[SkillRow, ...])
 EDGES = TypeAdapter(EdgesFile)
 ROLES = TypeAdapter(RolesFile)
 TRANSFER = TypeAdapter(TransferFile)
+STEPS = TypeAdapter(StepsFile)

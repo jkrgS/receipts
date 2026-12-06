@@ -9,6 +9,7 @@ from importlib.resources import files
 
 from receipts.catalog._read import CatalogError, find_skill, read_file, require_unique
 from receipts.catalog._schema import EDGES, ROLES, SKILL_ROWS, TRANSFER
+from receipts.catalog._steps import build_steps
 from receipts.catalog._version import hash_toml_files
 from receipts.domain.catalog import Analogue, Catalog, GoalTemplate
 from receipts.domain.profile import GoalKind
@@ -132,11 +133,20 @@ def _build_analogues(by_name: Mapping[str, Skill], transfer_toml: str) -> tuple[
     return tuple(analogues)
 
 
-def build_catalog(graph: SkillGraph, roles_toml: str, transfer_toml: str, version: str) -> Catalog:
-    """Validate roles.toml and transfer.toml against the graph, and build the catalog."""
+def build_catalog(
+    graph: SkillGraph,
+    roles_toml: str,
+    transfer_toml: str,
+    steps_toml: Mapping[str, str],
+    version: str,
+) -> Catalog:
+    """Validate roles.toml, transfer.toml and the step files against the graph, and build."""
     by_name = {skill.name: skill for skill in graph}
     return Catalog(
-        version, _build_goals(graph, by_name, roles_toml), _build_analogues(by_name, transfer_toml)
+        version,
+        _build_goals(graph, by_name, roles_toml),
+        _build_analogues(by_name, transfer_toml),
+        build_steps(by_name, steps_toml),
     )
 
 
@@ -158,5 +168,6 @@ def load_catalog() -> Catalog:
         load_graph(),
         (directory / "roles.toml").read_text(encoding="utf-8"),
         (directory / "transfer.toml").read_text(encoding="utf-8"),
+        {},
         hash_toml_files(directory),
     )

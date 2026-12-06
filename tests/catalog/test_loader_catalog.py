@@ -1,7 +1,8 @@
 from receipts.catalog.loader import build_catalog
-from receipts.domain.catalog import Analogue, GoalTemplate
+from receipts.domain.catalog import Analogue, GoalTemplate, Requirement, StepTemplate
 from receipts.domain.profile import GoalKind
 from receipts.domain.skills import SkillGraph
+from tests.catalog.steps import FILE, STEP, edit_step
 
 ROLES = """
 [[goal]]
@@ -40,7 +41,7 @@ note = "SQL carries over."
 
 
 def test_build_catalog_turns_roles_and_transfer_into_domain_types(graph: SkillGraph) -> None:
-    catalog = build_catalog(graph, ROLES, TRANSFER, "v1")
+    catalog = build_catalog(graph, ROLES, TRANSFER, {}, "v1")
 
     ids = {name: graph.resolve(name).id for name in ("Python", "FastAPI", "Docker", "RAG")}
     assert catalog.version == "v1"
@@ -69,6 +70,44 @@ def test_build_catalog_turns_roles_and_transfer_into_domain_types(graph: SkillGr
 
 
 def test_empty_files_give_an_empty_catalog(graph: SkillGraph) -> None:
-    catalog = build_catalog(graph, "", "", "v1")
+    catalog = build_catalog(graph, "", "", {}, "v1")
 
     assert (catalog.goals, catalog.analogues) == ((), ())
+
+
+def test_build_catalog_groups_curated_steps_by_skill_and_level_in_file_order(
+    graph: SkillGraph,
+) -> None:
+    second = STEP.replace("depends-and-routers", "second").replace("Dependencies and", "Second")
+    other_level = edit_step("level = 3", "level = 1")
+    steps = {"fastapi.toml": FILE + second, "python.toml": other_level.replace("FastAPI", "Python")}
+
+    catalog = build_catalog(graph, "", "", steps, "v1")
+
+    fastapi, python = graph.resolve("FastAPI").id, graph.resolve("Python").id
+    assert list(catalog.steps) == [(fastapi, 3), (python, 1)]
+    assert [template.key for template in catalog.steps[fastapi, 3]] == [
+        "depends-and-routers",
+        "second",
+    ]
+    assert catalog.steps[python, 1][0].skill_id == python
+
+
+def test_build_catalog_turns_a_step_into_a_curated_template(graph: SkillGraph) -> None:
+    catalog = build_catalog(graph, "", "", {"fastapi.toml": FILE}, "v1")
+
+    fastapi = graph.resolve("FastAPI").id
+    assert catalog.steps[fastapi, 3] == (
+        StepTemplate(
+            fastapi,
+            3,
+            "depends-and-routers",
+            "Dependencies and routers",
+            "Share resources across routes with dependency injection.",
+            "Add a dependency and use it in two routes.",
+            75,
+            ("A dependency is injected", "The dependency cleans up", "Routes live in a router"),
+            (Requirement("fastapi.depends", 2), Requirement("fastapi.router", 1, None)),
+            curated=True,
+        ),
+    )
