@@ -1,0 +1,423 @@
+---
+status: ready
+date: 2026-12-06
+prd: ../prds/receipts.prd.md
+siblings: ./2026-12-06-receipts-architecture.md
+---
+
+# receipts: skill graph, gap and path
+
+Everything here is pure `domain/` code plus the packaged data in `catalog/`. No IO beyond reading
+package resources, no clock (callers pass `today`).
+
+## 1. Skill graph (`domain/skills.py`, `catalog/loader.py`)
+
+`skills.json` holds 100 skills, each `{id, name, parent_id}`. Some parents appear after their
+children: Jira comes before Project Management, and Microsoft Power Platform before MS 365.
+
+```python
+@dataclass(frozen=True, slots=True)
+class Skill:
+    id: int; name: str; slug: str; parent_id: int | None
+
+@dataclass(frozen=True, slots=True)
+class Prerequisite:
+    skill_id: int; why: str          # "Python is the foundation of FastAPI" | the extra edge's `why`
+
+class SkillGraph:
+    def __init__(self, skills: Iterable[Skill], builds_on: Collection[int],
+                 extra: Mapping[int, Sequence[Prerequisite]], aliases: Mapping[str, int]) -> None
+    def __getitem__(self, skill_id: int) -> Skill
+    def __iter__(self) -> Iterator[Skill]
+    def prerequisites(self, skill_id: int) -> tuple[Prerequisite, ...]  # parent if in builds_on, then extras
+    def resolve(self, text: str) -> Skill                               # raises UnknownSkill
+```
+
+- `slug(name)`: special cases first: `{"C#": "csharp", "C++": "cpp", ".NET": "dotnet",
+  ".NET Core": "dotnet-core"}`. Otherwise
+  `re.sub(r"[^a-z0-9]+", "-", name.lower().replace(".js", "js").replace(".", "")).strip("-")`.
+  Examples: `Node.js` → `nodejs`, `AWS S3` → `aws-s3`, `REST API` → `rest-api`. A test asserts all
+  100 slugs are unique.
+- `resolve(text)` tries, in order: digits as an id, then the slug, then the name case-insensitively,
+  then the alias table. On a miss it raises
+  `UnknownSkill(text, suggestions=difflib.get_close_matches(text.lower(), names_and_slugs, n=3, cutoff=0.6))`.
+- The loader validates:
+  - ids are unique;
+  - every `parent_id` exists;
+  - prerequisites have no cycle (`graphlib.TopologicalSorter(...).prepare()`, which raises
+    `CycleError`).
+
+  A violation raises `CatalogError`.
+
+## 2. Catalog overlay (`data/catalog/*.toml`, validated with Pydantic in `catalog/loader.py`)
+
+**`edges.toml`.** A parent in `skills.json` is either a foundation you learn first or just a filing
+category. Only the skills listed in `builds_on` treat their parent as a prerequisite:
+
+```toml
+builds_on = ["PostgreSQL", "MySQL", "SQLite", "Oracle", "MSSQL", "TypeScript", "Node.js", "React.js",
+  "Vue.js", "React Native", "jQuery", "Jest", "Cypress", "Angular", "Next.js", "Express.js", "Nest.js",
+  "FastAPI", "Django", "Pandas", "NumPy", "Flask", "LangChain", "AWS S3", "AWS Lambda", "Azure DevOps",
+  "Spring Boot", "Laravel", "WordPress", "Bootstrap", "Tailwind", "Flutter"]
+
+[[extra]]                      # prerequisites the graph does not encode
+skill = "Next.js"
+requires = "React.js"
+why = "Next.js is a React framework."
+# also: React Native→React.js, Nest.js→TypeScript, Kubernetes→Docker, GitHub Actions→Git,
+#       GitLab→Git, Azure DevOps→Git, RAG→AI Engineering
+
+[aliases]                      # lowercase key → skill name
+pytest = "Automation Testing"
+postgres = "PostgreSQL"
+js = "JavaScript"
+ts = "TypeScript"
+node = "Node.js"
+react = "React.js"
+vue = "Vue.js"
+next = "Next.js"
+express = "Express.js"
+nest = "Nest.js"
+go = "Golang"
+k8s = "Kubernetes"
+gha = "GitHub Actions"
+llm = "AI Engineering"
+```
+
+So DevOps → Kubernetes, QA → Postman, API → REST API, Android → Kotlin, .NET → C# and similar links
+are filing categories, not prerequisites.
+
+**`roles.toml`.** Goal templates, keyed by kind:
+
+```toml
+[[goal]]
+key = "python-backend"
+kind = "role"                   # role | project
+title = "Python backend engineer"
+aliases = ["python backend", "backend python", "fastapi developer"]
+targets = { "Python" = 3, "FastAPI" = 3, "REST API" = 3, "SQL" = 2, "PostgreSQL" = 2,
+            "Automation Testing" = 2, "Docker" = 2, "Git" = 2, "GitHub Actions" = 1, "JWT" = 1, "Redis" = 1 }
+```
+
+The v1 set:
+
+| Key | Kind | Title |
+|---|---|---|
+| `python-backend` | role | Python backend engineer |
+| `ai-engineer-python` | role | AI engineer (Python): Python 3, AI Engineering 3, OpenAI API 2, Prompt Engineering 2, RAG 2, LangChain 1, FastAPI 2, Docker 1, Git 2 |
+| `data-engineer` | role | Data engineer: Python 3, SQL 3, PostgreSQL 2, Pandas 3, Data Engineering 2, Docker 2, AWS 1, Git 2 |
+| `typescript-fullstack` | role | Full-stack TypeScript: TypeScript 3, React.js 3, Node.js 3, Next.js 2, REST API 2, PostgreSQL 2, Jest 2, Docker 1, Git 2 |
+| `platform-engineer` | role | Platform engineer: Linux 3, Bash 2, Docker 3, Kubernetes 2, Terraform 2, GitHub Actions 3, AWS 2, Grafana 1, Git 3 |
+| `rag-chatbot` | project | A RAG chatbot over your docs: Python 2, AI Engineering 2, RAG 3, OpenAI API 2, FastAPI 2, Docker 1 |
+| `rest-api-service` | project | A REST API with auth and a database: REST API 3, FastAPI 2, Python 2, SQL 2, PostgreSQL 2, JWT 2, Automation Testing 2, Docker 1 |
+
+A stack goal needs no template. `stack:<skill>` (or a bare skill name) gives the goal
+`{skill: 3}` with the title "New stack: <name>", and prerequisites are added by the gap (§4).
+
+**`transfer.toml`.** Analogues between stacks:
+
+```toml
+[[analogue]]
+from = "Express.js"
+to = "FastAPI"
+discount = 0.35
+note = "Routing and middleware map directly; FastAPI adds type-driven validation and dependency injection."
+```
+
+The v1 pairs (with discount):
+
+| From | To | Discount |
+|---|---|---|
+| Express.js | FastAPI | 0.35 |
+| Express.js | Flask | 0.40 |
+| Express.js | Nest.js | 0.35 |
+| Jest | Automation Testing | 0.40 |
+| TypeScript | Python | 0.25 |
+| JavaScript | Python | 0.20 |
+| MySQL | PostgreSQL | 0.50 |
+| PostgreSQL | MySQL | 0.50 |
+| SQLite | PostgreSQL | 0.30 |
+| Flask | FastAPI | 0.45 |
+| Django | FastAPI | 0.30 |
+| Laravel | Django | 0.35 |
+| React.js | Vue.js | 0.40 |
+| Vue.js | React.js | 0.35 |
+| Angular | React.js | 0.25 |
+| Java | Kotlin | 0.45 |
+| C# | Java | 0.40 |
+| Java | C# | 0.40 |
+| Jenkins | GitHub Actions | 0.35 |
+| GitLab | GitHub Actions | 0.40 |
+| AWS | Azure | 0.35 |
+| AWS | Google Cloud | 0.35 |
+| Cypress | Playwright | 0.50 |
+| Selenium | Playwright | 0.40 |
+
+**`steps/<skill-slug>.toml`.** Curated step templates:
+
+```toml
+skill = "FastAPI"
+
+[[step]]
+level = 3
+key = "depends-and-routers"
+title = "Dependencies and routers"
+objective = "Share resources across routes with dependency injection, and split the app with routers."
+task = "Add a get_session dependency that yields a database session, use it in two routes through Depends, and move those routes into an APIRouter that the app includes."
+minutes = 75
+rubric = [
+  "A dependency is injected with Depends in at least two route signatures",
+  "The dependency cleans up after the request (yield or a context manager)",
+  "Routes live in an APIRouter that the app includes",
+]
+proof = [
+  { detector = "fastapi.depends", min_hits = 2 },
+  { detector = "fastapi.router", min_hits = 1 },
+]
+```
+
+The curated v1 set is in the table below. Every other (skill, level) pair falls back to
+`generic_steps` (§5). `proof` uses detector ids from the evidence spec §3. `min_hits` defaults to 1.
+
+| Skill | L | Key | Title | Proof | Min |
+|---|---|---|---|---|---|
+| Python | 1 | typed-functions | Typed functions and modules | python.typed_functions ×3 | 45 |
+| Python | 2 | data-and-errors | Model data: dataclasses, comprehensions, exceptions | python.dataclass, python.comprehension ×2, python.custom_exception | 60 |
+| Python | 3 | idiomatic-flow | Generators, context managers, pattern matching | python.generator, python.context_manager, python.pattern_matching | 75 |
+| FastAPI | 1 | first-endpoints | First endpoints | fastapi.app, fastapi.route ×2 | 45 |
+| FastAPI | 2 | validated-input | Validate input with Pydantic models | fastapi.request_model, fastapi.http_exception | 60 |
+| FastAPI | 3 | depends-and-routers | Dependencies and routers | fastapi.depends ×2, fastapi.router | 75 |
+| REST API | 1 | resource-routes | Resource routes with the right verbs | rest.verbs | 40 |
+| REST API | 2 | status-and-errors | Status codes and error bodies | rest.status_codes ×2 | 45 |
+| REST API | 3 | pagination | Pagination and filtering | rest.pagination | 60 |
+| Automation Testing | 1 | first-tests | Your first pytest tests | pytest.test_function ×3 | 40 |
+| Automation Testing | 2 | fixtures-parametrize | Fixtures and parametrize | pytest.fixture, pytest.parametrize | 50 |
+| Automation Testing | 3 | api-tests | Test the API end to end | fastapi.test_client, pytest.mock | 60 |
+| SQL | 1 | schema-and-queries | Create and query a schema | sql.schema, sql.parameterized_query | 45 |
+| SQL | 2 | joins-transactions | Joins and transactions | sql.join, sql.transaction | 60 |
+| SQLite | 1 | sqlite3 | Persist with sqlite3 | sqlite.connect, sql.parameterized_query | 40 |
+| PostgreSQL | 1 | connect | Run Postgres and connect | postgresql.driver | 45 |
+| PostgreSQL | 2 | migrations-indexes | Migrations and indexes | sql.index, postgresql.migration | 60 |
+| Docker | 1 | containerize | Containerize the app | docker.dockerfile | 40 |
+| Docker | 2 | slim-and-compose | Slim, safe images and compose | docker.multistage, docker.non_root, docker.compose | 60 |
+| Git | 1 | commit-messages | Commit messages that explain | git.conventional_commit ×5 | 20 |
+| Git | 2 | repo-hygiene | Ignore files and keep history readable | git.gitignore, git.conventional_commit ×15 | 30 |
+| GitHub Actions | 1 | ci | CI on every push | github_actions.workflow | 40 |
+| GitHub Actions | 2 | matrix-cache | Matrix builds and caching | github_actions.matrix_or_cache | 45 |
+| JWT | 1 | tokens | Issue and verify tokens | jwt.encode_decode ×2 | 45 |
+| Redis | 1 | cache | Cache with Redis | redis.client | 40 |
+| AI Engineering | 1 | llm-call | Call an LLM from code | ai.llm_call | 40 |
+| AI Engineering | 2 | structured-output | Structured output and failure handling | ai.structured_output, ai.failure_handling | 60 |
+| OpenAI API | 1 | openai-call | Call the OpenAI API | ai.openai_call | 30 |
+| RAG | 1 | retrieve-generate | Retrieve, then generate | rag.retrieval | 60 |
+| Pandas | 1 | dataframes | Load and shape a DataFrame | pandas.dataframe | 40 |
+| Pandas | 2 | groupby-merge | Group, aggregate and merge | pandas.groupby, pandas.merge | 50 |
+
+Every curated step gets real prose for `objective`, `task` (concrete and buildable in its minutes)
+and a 3-item `rubric`, in the style of the FastAPI example.
+
+## 3. Profile and goal (`domain/profile.py`)
+
+```python
+LEVEL_NAMES = {1: "Basics", 2: "Working", 3: "Practitioner", 4: "Advanced", 5: "Expert"}
+class GoalKind(StrEnum): ROLE, PROJECT, STACK
+
+@dataclass(frozen=True, slots=True)
+class Goal:
+    kind: GoalKind; key: str; title: str; targets: Mapping[int, int]   # skill_id → level
+
+@dataclass(frozen=True, slots=True)
+class SkillLevel:
+    skill_id: int; level: int; years: float
+
+@dataclass(frozen=True, slots=True)
+class Profile:
+    id: int; handle: str; experience_years: float; daily_minutes: int
+    skills: Mapping[int, SkillLevel]; goal: Goal | None
+    def level(self, skill_id: int) -> int: ...   # 0 when absent
+```
+
+`Catalog.goal(text, graph) -> Goal` resolves a goal in this order:
+
+1. `stack:<skill>`, or text that resolves to a skill, gives a stack goal.
+2. An exact `key`, or a case-insensitive match on `aliases` or `title`.
+3. Otherwise it raises `UnknownGoal(text, suggestions)`. E7 later adds the LLM interpreter here.
+
+## 4. Gap (`domain/gap.py`)
+
+```python
+@dataclass(frozen=True, slots=True)
+class GapOverrides:
+    added: Mapping[int, int]            # skill_id → target level
+    removed: frozenset[int]
+
+@dataclass(frozen=True, slots=True)
+class Transfer:
+    from_skill: int; from_level: int; discount: float; note: str
+
+class Reason(StrEnum): GOAL, PREREQUISITE, ADDED
+
+@dataclass(frozen=True, slots=True)
+class GapItem:
+    skill_id: int; current: int; target: int; reason: Reason
+    required_by: tuple[int, ...]        # for prerequisites; empty otherwise
+    transfer: Transfer | None
+
+@dataclass(frozen=True, slots=True)
+class Gap:
+    goal: Goal; items: tuple[GapItem, ...]; covered: tuple[int, ...]
+    removed: tuple[int, ...]; warnings: tuple[str, ...]
+
+def compute_gap(profile: Profile, goal: Goal, graph: SkillGraph, catalog: Catalog,
+                overrides: GapOverrides) -> Gap
+```
+
+1. **Targets.** Start from `goal.targets` (reason GOAL). Each `added` skill becomes
+   `max(existing, level)` with reason ADDED unless it already has GOAL. Drop everything in
+   `removed`.
+2. **Prerequisite closure.** Run a breadth-first pass over the targets. For each skill `s` with
+   target `t` and each `p` in `graph.prerequisites(s)`:
+   - The prerequisite's target is `need = min(2, t)`. Set `targets[p] = max(targets.get(p, 0), need)`
+     with reason PREREQUISITE, unless `p` already has GOAL or ADDED.
+   - Append `s` to `required_by[p]`.
+   - If `p` was removed, keep it out and add the warning
+     `"You removed {p}, which {s} builds on."`.
+3. **Items.** For each target with `t > profile.level(s)`, emit a `GapItem` with the best transfer.
+   Targets with `t <= level` go to `covered`.
+4. **Best transfer.** The candidates are the analogues with `to == s` whose `from` skill is at
+   level 3 or more in the profile. The effective discount is
+   `min(0.6, base × {3: 1.0, 4: 1.15, 5: 1.3}[from_level])`. Take the highest; ties go to the
+   lower skill name. The discount applies only to steps at levels 1 and 2: fundamentals transfer,
+   depth doesn't.
+5. **Order of items.** GOAL first, then ADDED, then PREREQUISITE. Within each, target level
+   descending, then name.
+
+## 5. Path (`domain/path.py`, `catalog/generic.py`)
+
+```python
+@dataclass(frozen=True, slots=True)
+class Requirement:
+    detector: str; min_hits: int = 1; symbol: str | None = None   # symbol filters hits (notes)
+
+@dataclass(frozen=True, slots=True)
+class StepTemplate:
+    skill_id: int; level: int; key: str; title: str; objective: str; task: str
+    minutes: int; rubric: tuple[str, ...]; proof: tuple[Requirement, ...]; curated: bool
+
+@dataclass(frozen=True, slots=True)
+class Step:
+    key: str                     # "<skill-slug>:<level>:<template key>"
+    template: StepTemplate
+    minutes: int                 # after transfer
+    transfer: Transfer | None    # set when it reduced minutes
+    depends_on: tuple[str, ...]
+
+@dataclass(frozen=True, slots=True)
+class LearningPath:
+    goal: Goal; steps: tuple[Step, ...]
+    @property
+    def total_minutes(self) -> int: ...
+
+def plan_path(gap: Gap, graph: SkillGraph, catalog: Catalog) -> LearningPath
+```
+
+**Generic steps.** These cover any (skill, level) without a curated template:
+
+- `key = f"practice-l{level}"`
+- `title = f"{name}: {LEVEL_NAMES[level]} practice"`
+- `objective = f"Reach {LEVEL_NAMES[level]} level in {name}."`
+- `task`: "Build a small exercise that uses {name} and commit it. Then write
+  `learning/{slug}/level-{level}.md` (at least 120 words): what you built, two {name} concepts it
+  uses, and one thing that surprised you."
+- `minutes = {1: 60, 2: 90, 3: 120, 4: 180, 5: 240}[level]`
+- `proof = (Requirement("notes.level_note", 1, f"{slug}/level-{level}"),)`
+- rubric: "Describes something concrete that was built"; "Names at least two {name} concepts
+  correctly"; "Reflects on a difficulty or a surprise".
+
+**Steps.** For each gap item `(s, c, t)` and each level `c+1 … t`, take the catalog's templates for
+that skill and level (curated, in file order), or the generic one. The minutes are
+`max(10, round(template.minutes × (1 − discount)))` when a transfer exists and the level is 1 or 2.
+
+**Dependencies:**
+
+- Within a skill: the first step of level `L` depends on the last step of level `L−1`. Steps at the
+  same level depend on the previous one.
+- Across skills: for each prerequisite `p` of `s` that has steps in this path, every step of
+  `(s, L)` depends on the last step of `p` at level `min(L, target_p)`. The rule is "a skill never
+  outruns its foundation". The dependency is skipped if `p` already covers that level.
+
+**Order: core first, in waves.**
+
+- `wave(step) = level + (3 − min(target_of_skill, 3))`. A core skill (target 3 or more) starts in
+  wave 1, a supporting skill (target 2) one wave later, and an extra (target 1) two waves later.
+- Run `graphlib.TopologicalSorter` with `prepare()`, `get_ready()` and `done()`. Ready steps sit in
+  a heap keyed by `(wave, level, reason_rank, -target, skill name, template index)`, where
+  `reason_rank` is 0 for GOAL and ADDED and 1 for PREREQUISITE.
+- The order is deterministic. A golden test pins Maya's path.
+
+**Maya's golden path** (goal `python-backend`; profile TypeScript 4, JavaScript 4, Node.js 4,
+Express.js 4, Jest 3, React.js 3, MySQL 3, SQL 2, Git 3, Docker 1):
+
+| # | Step | Transfer |
+|---|---|---|
+| 1 | Python 1 | TypeScript L4: −29% |
+| 2 | FastAPI 1 | Express.js L4: −40% |
+| 3 | REST API 1 | |
+| 4 | Automation Testing 1 | Jest L3: −40% |
+| 5 | PostgreSQL 1 | MySQL L3: −50% |
+| 6 | Python 2 | TypeScript: −29% |
+| 7 | FastAPI 2 | Express.js: −40% |
+| 8 | REST API 2 | |
+| 9 | GitHub Actions 1 | |
+| 10 | JWT 1 | |
+| 11 | Redis 1 | |
+| 12 | Automation Testing 2 | Jest: −40% |
+| 13 | Docker 2 | |
+| 14 | PostgreSQL 2 | MySQL: −50% |
+| 15 | Python 3 | |
+| 16 | FastAPI 3 | |
+| 17 | REST API 3 | |
+
+SQL and Git are covered. If the implementation disagrees with this order, the implementer stops and
+flags it; the rule doesn't bend to fit the code.
+
+## 6. Progress and change (`domain/progress.py`)
+
+```python
+class Proof(StrEnum): CLAIMED, EVIDENCED, EXAMINED, DEFENDED, REJECTED
+class StepState(StrEnum): TODO, NEXT, DONE, SKIPPED
+
+@dataclass(frozen=True, slots=True)
+class StepProgress:
+    step: Step; state: StepState; proof: Proof | None; exam_pending: bool; note: str | None
+
+@dataclass(frozen=True, slots=True)
+class Progress:
+    steps: tuple[StepProgress, ...]; next: StepProgress | None
+    by_proof: Mapping[Proof, int]; done_minutes: int; remaining_minutes: int; eta: date | None
+    proven_levels: Mapping[int, int]             # skill_id → highest level with every step ≥ evidenced
+
+def progress(path: LearningPath, receipts: Mapping[str, ReceiptView], daily_minutes: int, today: date) -> Progress
+def path_diff(old: LearningPath | None, new: LearningPath, receipts: Mapping[str, ReceiptView]) -> PathDiff
+def eta(remaining_minutes: int, daily_minutes: int, today: date) -> date | None
+def sessions(minutes: int, daily_minutes: int) -> int                # ceil
+```
+
+`ReceiptView` is a small protocol or dataclass with `proof`, `exam_pending`, `skipped_reason` and
+`note`. It keeps `domain` free of `store`.
+
+- **State.** A step is DONE when its receipt's proof is claimed, evidenced, examined or defended. It
+  is SKIPPED when the receipt has a `skipped_reason`. REJECTED reopens it: the state is TODO with a
+  note.
+- **Next.** NEXT is the first TODO step, in path order, whose dependencies are all DONE or SKIPPED.
+- **ETA.** `eta = today + ceil(remaining / daily_minutes) days`, or `None` when nothing remains.
+  There is no calendar to break: missing a day only moves the ETA. `status` prints how far it moved
+  since the last check, using the previous ETA stored in `settings`.
+- **Path diff.** `PathDiff(added, removed, kept, carried)` matches steps by `key`. `carried` lists
+  the added or kept steps that are already DONE through an existing receipt. That line answers
+  "what happens if the path changes".
+- **Replanning.** The service computes
+  `fingerprint = sha256(json.dumps([goal.key, targets, overrides, profile levels, catalog version], sort_keys=True))`.
+  When it differs from the current path's fingerprint, `path`, `next`, `status` and `verify` save a
+  new revision with a reason ("goal changed to …", "added Redis", "Python level set to 2") and
+  print the diff once.

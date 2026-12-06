@@ -54,4 +54,85 @@ git log --oneline -- .worklog/README.md
 - **Commits:**
 - **Looking back:**
 
+### D3. A CLI that runs in the learner's repo, plus a post-commit hook
+
+- **When:** day 3
+- **Area:** interface
+- **Context:** the evidence lives in the learner's git repo, so the tool has to read it there.
+- **Options considered:** a web UI (FastAPI + Jinja2 + HTMX); a CLI plus a JSON API; a CLI plus a
+  git hook.
+- **Choice:** a Typer + Rich CLI and a post-commit hook that issues receipts as you commit.
+- **Why:** a receipt appearing the moment you commit is the strongest demo moment. Typer + Rich is
+  idiomatic Python and the smallest surface to keep clean. Trade-off: less visual than a web UI;
+  Rich tables and panels carry the video.
+- **Agent's role:** the agent laid out the three options with their costs; I chose this one.
+- **Commits:**
+- **Looking back:**
+
+### D4. Python 3.13 with uv, ruff, mypy --strict and pytest; standard library first
+
+- **When:** day 3
+- **Area:** tooling
+- **Context:** judges score how idiomatic the Python is, and I come from TypeScript.
+- **Options considered:** Poetry with black, flake8 and pyright; plain pip and venv; uv with ruff
+  and mypy in strict mode.
+- **Choice:** uv (project, lock, scripts), ruff (format and lint), mypy `--strict`, pytest. The
+  standard library covers ordering (`graphlib`), parsing (`ast`, `tomllib`) and storage (`sqlite3`).
+- **Why:** these are current Python defaults, they make one fast toolchain, and strict typing
+  catches agent mistakes early, the way `tsc` does for me. Fewer dependencies means less to
+  justify.
+- **Agent's role:** proposed by the agent; I accepted it as part of the spec.
+- **Commits:**
+- **Looking back:**
+
+### D5. Keep skills.json unchanged and curate an overlay
+
+- **When:** day 3
+- **Area:** data
+- **Context:** the graph's parent links mean two things. Some are "learn this first" (Python →
+  FastAPI) and some are only "filed under" (DevOps → Kubernetes). The graph also has no goals, no
+  levels and no prerequisites across branches (Next.js needs React).
+- **Options considered:** edit skills.json; let the LLM infer prerequisites at runtime; a curated
+  TOML overlay beside an unchanged copy.
+- **Choice:** the overlay: which parent links are prerequisites, eight extra edges, goal templates,
+  transfer pairs and step templates. A test keeps skills.json byte-identical.
+- **Why:** the graph stays the source of truth, as the brief asks. The overlay is reviewable data,
+  deterministic and testable, and planning needs no LLM. Trade-off: curated depth for about 20
+  skills; the rest get generic steps.
+- **Agent's role:** the agent found the two meanings of the parent links while reading the graph
+  and proposed the overlay.
+- **Commits:**
+- **Looking back:**
+
+### D6. SQLite through the standard library
+
+- **When:** day 3
+- **Area:** data
+- **Context:** profiles, paths, hits and receipts must survive between runs on one machine.
+- **Options considered:** SQLAlchemy or SQLModel with Alembic; JSON files; stdlib `sqlite3` with
+  `PRAGMA user_version` migrations.
+- **Choice:** stdlib `sqlite3`, a typed `Store` class, and migrations as ordered SQL scripts.
+- **Why:** a local single-user tool with nine tables doesn't need an ORM. It adds no dependency and
+  gives transactions and constraints for free. Trade-off: hand-written SQL and row mapping.
+- **Agent's role:** proposed by the agent in the architecture spec.
+- **Commits:**
+- **Looking back:**
+
+### D7. pydantic-ai with typed, grounded output; the LLM is optional
+
+- **When:** day 3
+- **Area:** agent feature
+- **Context:** the examiner's verdicts must be trustworthy, and it must fail safely; judges score
+  what happens when an LLM call fails.
+- **Options considered:** the raw Anthropic SDK with hand-parsed JSON; LangChain; pydantic-ai.
+- **Choice:** pydantic-ai agents with Pydantic output models. An output validator rejects citations
+  that aren't in the evidence. Sonnet 5.5 falls back to Haiku 5.5, with request and run timeouts
+  and usage limits. Any failure leaves the receipt evidenced and queues the exam.
+- **Why:** typed outputs and validators are idiomatic Python and testable with `FunctionModel`.
+  Grounding stops invented praise. Trade-off: one more dependency, pinned.
+- **Agent's role:** the agent checked the current pydantic-ai docs (fallback, timeouts, testing)
+  before writing the spec.
+- **Commits:**
+- **Looking back:**
+
 ## Anything else
