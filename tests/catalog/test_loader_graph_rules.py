@@ -94,6 +94,20 @@ from tests.catalog.graphs import EDGES, SKILLS, build_skills_json
         ),
         pytest.param(
             SKILLS,
+            'builds_on = ["FastAPI"]\n'
+            'extra = [{ skill = "FastAPI", requires = "Python", why = "x" }]',
+            "edges.toml: extra: 'FastAPI' already requires 'Python'",
+            id="extra-repeats-the-builds-on-parent",
+        ),
+        pytest.param(
+            SKILLS,
+            'extra = [{ skill = "Docker", requires = "Python", why = "x" },'
+            ' { skill = "Docker", requires = "Python", why = "y" }]',
+            "edges.toml: extra: 'Docker' already requires 'Python'",
+            id="extra-repeated-twice",
+        ),
+        pytest.param(
+            SKILLS,
             '[aliases]\nJS = "Python"',
             "edges.toml: alias 'JS' must be lowercase",
             id="alias-uppercase",

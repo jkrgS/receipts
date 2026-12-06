@@ -45,10 +45,16 @@ def build_graph(skills_json: str, edges_toml: str) -> SkillGraph:
         if skill.parent_id is None:
             raise CatalogError(f"edges.toml: builds_on: '{skill.name}' has no parent")
 
+    requires = {skill.id: {skill.parent_id} for skill in builds_on}
     extra: dict[int, list[Prerequisite]] = {}
     for edge in edges.extra:
         skill = find_skill("edges.toml", "extra", by_name, edge.skill)
         required = find_skill("edges.toml", "extra", by_name, edge.requires)
+        if required.id in requires.setdefault(skill.id, set()):
+            raise CatalogError(
+                f"edges.toml: extra: '{skill.name}' already requires '{required.name}'"
+            )
+        requires[skill.id].add(required.id)
         extra.setdefault(skill.id, []).append(Prerequisite(required.id, edge.why))
 
     taken = {skill.slug for skill in skills} | {skill.name.casefold() for skill in skills}
