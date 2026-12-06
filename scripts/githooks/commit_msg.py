@@ -159,7 +159,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     match sys.argv[1:] if argv is None else list(argv):
         case ["--range", revs]:
             return _check_range(revs)
-        case [message_file]:
+        case [message_file] if not message_file.startswith("-"):
             return _check_hook(Path(message_file))
         case _:
             print("usage: commit_msg.py MSG_FILE | --range REVS", file=sys.stderr)

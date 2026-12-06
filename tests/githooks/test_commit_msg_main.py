@@ -115,6 +115,11 @@ def test_range_mode_fails_when_git_cannot_list_the_range(
     assert capsys.readouterr().err.startswith("commit-msg: git rev-list failed")
 
 
-def test_wrong_arguments_print_the_usage(capsys: pytest.CaptureFixture[str]) -> None:
-    assert main([]) == 2
+@pytest.mark.parametrize(
+    "argv", [[], ["--range"], ["--bogus"], ["a", "b"], ["--range", "HEAD", "extra"]]
+)
+def test_wrong_arguments_print_the_usage(
+    argv: list[str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(argv) == 2
     assert capsys.readouterr().err == "usage: commit_msg.py MSG_FILE | --range REVS\n"
