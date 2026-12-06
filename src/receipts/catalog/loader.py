@@ -1,16 +1,15 @@
 """Reads the packaged data, validates it, and builds the domain's graph and catalog."""
 
 import functools
-import hashlib
 import tomllib
-from collections.abc import Hashable, Iterable, Iterator, Mapping
+from collections.abc import Hashable, Iterable, Mapping
 from graphlib import CycleError, TopologicalSorter
 from importlib.resources import files
-from importlib.resources.abc import Traversable
 
 from pydantic import TypeAdapter, ValidationError
 
 from receipts.catalog._schema import EDGES, ROLES, SKILL_ROWS, TRANSFER
+from receipts.catalog._version import hash_toml_files
 from receipts.domain.catalog import Analogue, Catalog, GoalTemplate
 from receipts.domain.profile import GoalKind
 from receipts.domain.skills import Prerequisite, Skill, SkillGraph, UnknownSkillError, slug
@@ -170,21 +169,6 @@ def build_catalog(graph: SkillGraph, roles_toml: str, transfer_toml: str, versio
     )
 
 
-def _toml_files(directory: Traversable, prefix: str = "") -> Iterator[tuple[str, Traversable]]:
-    for entry in directory.iterdir():
-        if entry.is_dir():
-            yield from _toml_files(entry, f"{prefix}{entry.name}/")
-        elif entry.name.endswith(".toml"):
-            yield f"{prefix}{entry.name}", entry
-
-
-def _hash_toml_files(directory: Traversable) -> str:
-    digest = hashlib.sha256()
-    for path, entry in sorted(_toml_files(directory), key=lambda item: item[0]):
-        digest.update(path.encode() + b"\0" + entry.read_bytes() + b"\0")
-    return digest.hexdigest()
-
-
 @functools.cache
 def load_graph() -> SkillGraph:
     """Build the packaged skill graph once."""
@@ -203,5 +187,5 @@ def load_catalog() -> Catalog:
         load_graph(),
         (directory / "roles.toml").read_text("utf-8"),
         (directory / "transfer.toml").read_text("utf-8"),
-        _hash_toml_files(directory),
+        hash_toml_files(directory),
     )

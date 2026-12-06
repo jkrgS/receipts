@@ -5,7 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from receipts.catalog.loader import _hash_toml_files, load_catalog, load_graph
+from receipts.catalog._version import hash_toml_files
+from receipts.catalog.loader import load_catalog, load_graph
 from receipts.domain.catalog import Catalog
 from receipts.domain.profile import GoalKind
 from receipts.domain.skills import SkillGraph
@@ -204,4 +205,4 @@ def test_the_version_recurses_into_folders_and_skips_other_files(tmp_path: Path)
     (tmp_path / "steps" / "notes.txt").write_bytes(b"ignored")
     expected = hashlib.sha256(b"roles.toml\0a = 1\n\0steps/python.toml\0b = 2\n\0").hexdigest()
 
-    assert _hash_toml_files(tmp_path) == expected
+    assert hash_toml_files(tmp_path) == expected
