@@ -25,10 +25,7 @@ def _is_closing_fence(stripped: str, fence: str) -> bool:
 
 
 def find_wide_lines(path: str, text: str) -> list[str]:
-    """Return `<path>:<line> (<width>)` for every prose line wider than MAX_WIDTH.
-
-    The starter kit's files are exempt whole, and so are the forms the conventions list.
-    """
+    """Return `<path>:<line> (<width>)` for over-wide prose; starter kit and listed forms exempt."""
     if path.startswith(STARTER_KIT):
         return []
     lines = text.splitlines()
