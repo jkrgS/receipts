@@ -2,15 +2,9 @@ import pytest
 
 from receipts.domain.catalog import Catalog, Requirement, StepTemplate, generic_step
 from receipts.domain.skills import Skill
+from tests.domain.paths import make_template
 
 NODE = Skill(11, "Node.js", "nodejs", None)
-
-
-def make_template(skill: Skill, level: int, key: str) -> StepTemplate:
-    """Build a curated template with placeholder text."""
-    return StepTemplate(
-        skill.id, level, key, key.title(), "Do it.", "Build it.", 30, ("a", "b", "c"), (), True
-    )
 
 
 def test_a_requirement_needs_one_hit_of_any_symbol_by_default() -> None:
