@@ -1,10 +1,7 @@
-import re
-
-import pytest
-
 from receipts.domain.catalog import Catalog
 from receipts.domain.profile import GoalKind
 from receipts.domain.skills import SkillGraph
+from tests.catalog.prose import is_one_sentence
 
 GOALS = [
     ("python-backend", GoalKind.ROLE, "Python backend engineer"),
@@ -86,30 +83,6 @@ def test_the_packaged_analogues_are_the_v1_pairs_in_file_order(
     ]
 
     assert pairs == PAIRS
-
-
-def is_one_sentence(note: str) -> bool:
-    """True when the note ends with a period and no earlier .!? is followed by whitespace."""
-    return note.endswith(".") and re.search(r"[.!?]\s", note) is None
-
-
-@pytest.mark.parametrize(
-    ("note", "expected"),
-    [
-        pytest.param("Carries over; adds .NET and Node.js tooling.", True, id="dots-in-names"),
-        pytest.param("Carries over; adds more.", True, id="plain-sentence"),
-        pytest.param("Carries over. Adds more.", False, id="two-sentences"),
-        pytest.param("Carries over! Adds more.", False, id="exclamation-then-sentence"),
-        pytest.param("Does it carry over? Yes.", False, id="question-then-sentence"),
-        pytest.param("Carries over.\nAdds more.", False, id="newline-between-sentences"),
-        pytest.param("Carries over; adds more", False, id="no-final-period"),
-        pytest.param("Carries over; adds more!", False, id="exclamation-final"),
-    ],
-)
-def test_is_one_sentence_reads_dots_inside_names_as_part_of_the_sentence(
-    note: str, expected: bool
-) -> None:
-    assert is_one_sentence(note) is expected
 
 
 def test_every_packaged_note_is_one_sentence_under_140_characters(catalog: Catalog) -> None:
