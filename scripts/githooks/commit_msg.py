@@ -109,14 +109,14 @@ def check_message(message: str, worklog: str) -> list[str]:
     return problems
 
 
-def _run_git(*args: str) -> subprocess.CompletedProcess[str]:
-    """Run git and capture its output; callers read the return code."""
-    return subprocess.run(["git", *args], capture_output=True, encoding="utf-8", check=False)
+def _run_git(*args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
+    """Run git and capture its output; raise when it fails, unless the caller reads the code."""
+    return subprocess.run(["git", *args], capture_output=True, encoding="utf-8", check=check)
 
 
 def _show(spec: str) -> str:
     """Return a file's text from git, or an empty string when it doesn't exist."""
-    shown = _run_git("show", spec)
+    shown = _run_git("show", spec, check=False)
     return shown.stdout if shown.returncode == 0 else ""
 
 
@@ -136,7 +136,7 @@ def _check_hook(message_file: Path) -> int:
 
 
 def _check_range(revs: str) -> int:
-    listed = _run_git("rev-list", "--no-merges", "--reverse", revs)
+    listed = _run_git("rev-list", "--no-merges", "--reverse", revs, check=False)
     if listed.returncode != 0:
         _report([f"git rev-list failed: {listed.stderr.strip()}"])
         return 1
