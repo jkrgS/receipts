@@ -164,10 +164,15 @@ def load_graph() -> SkillGraph:
 def load_catalog() -> Catalog:
     """Build the packaged catalog once, versioned by a hash of every TOML file."""
     directory = files("receipts") / "data" / "catalog"
+    steps = {
+        entry.name: entry.read_text(encoding="utf-8")
+        for entry in (directory / "steps").iterdir()
+        if entry.name.endswith(".toml")
+    }
     return build_catalog(
         load_graph(),
         (directory / "roles.toml").read_text(encoding="utf-8"),
         (directory / "transfer.toml").read_text(encoding="utf-8"),
-        {},
+        steps,
         hash_toml_files(directory),
     )

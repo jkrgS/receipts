@@ -1,0 +1,53 @@
+skill = "Python"
+
+[[step]]
+level = 1
+key = "typed-functions"
+title = "Typed functions and modules"
+objective = "Write small functions with complete type annotations and group them into a module."
+task = "Write a module with at least three functions whose parameters and return values are all annotated, and commit it. Import one of them from a second module to show how modules fit together."
+minutes = 45
+rubric = [
+  "At least three functions annotate every parameter and the return value",
+  "Annotations use accurate types such as list[str] or int | None, not just object",
+  "Each function is small, does one thing and has a name that says what it does",
+]
+proof = [
+  { detector = "python.typed_functions", min_hits = 3 },
+]
+
+[[step]]
+level = 2
+key = "data-and-errors"
+title = "Model data: dataclasses, comprehensions, exceptions"
+objective = "Model data with dataclasses, build collections with comprehensions, and signal problems with your own exception."
+task = "Model a small domain such as orders or tasks with a dataclass, and build lists or dicts from it with at least two comprehensions. Define a custom exception class whose name ends in Error, raise it for invalid data, and commit the module."
+minutes = 60
+rubric = [
+  "A dataclass holds the data in annotated fields",
+  "Comprehensions replace loops that only build a list, a set or a dict",
+  "A custom exception subclasses Exception and is raised for a real failure case",
+]
+proof = [
+  { detector = "python.dataclass" },
+  { detector = "python.comprehension", min_hits = 2 },
+  { detector = "python.custom_exception" },
+]
+
+[[step]]
+level = 3
+key = "idiomatic-flow"
+title = "Generators, context managers, pattern matching"
+objective = "Stream values with a generator, manage a resource with a context manager, and branch with pattern matching."
+task = "Write a generator function that yields values one at a time, and a context manager that sets up and cleans up a resource, either a class with __enter__ and __exit__ or a function decorated with contextmanager. Add a match statement with at least two cases, use all three in one small program, and commit it."
+minutes = 75
+rubric = [
+  "A generator function yields values lazily instead of building a full list",
+  "A context manager releases its resource even when the body raises",
+  "A match statement handles at least two cases with patterns, not just equality checks",
+]
+proof = [
+  { detector = "python.generator" },
+  { detector = "python.context_manager" },
+  { detector = "python.pattern_matching" },
+]

@@ -1,0 +1,34 @@
+skill = "PostgreSQL"
+
+[[step]]
+level = 1
+key = "connect"
+title = "Run Postgres and connect"
+objective = "Run PostgreSQL locally and connect to it from code."
+task = "Start PostgreSQL, for example with a compose file that uses the postgres image, and connect to it from Python with a driver such as psycopg. Run one query, read the connection URL from an environment variable, and commit the code."
+minutes = 45
+rubric = [
+  "The code connects through a PostgreSQL driver such as psycopg or asyncpg",
+  "The connection settings come from the environment, not from committed credentials",
+  "At least one query runs through the connection and its result is used",
+]
+proof = [
+  { detector = "postgresql.driver" },
+]
+
+[[step]]
+level = 2
+key = "migrations-indexes"
+title = "Migrations and indexes"
+objective = "Change a schema through versioned migrations and speed up a query with an index."
+task = "Add a migration file under a migrations or alembic/versions folder that creates a table. Add a second migration with a CREATE INDEX statement for a column you filter on, and commit both."
+minutes = 60
+rubric = [
+  "Each schema change lives in its own numbered or timestamped migration file",
+  "An index covers a column that queries filter or join on",
+  "The migrations can be applied in order to an empty database",
+]
+proof = [
+  { detector = "sql.index" },
+  { detector = "postgresql.migration" },
+]

@@ -1,0 +1,17 @@
+skill = "Redis"
+
+[[step]]
+level = 1
+key = "cache"
+title = "Cache with Redis"
+objective = "Cache an expensive result in Redis with an expiry."
+task = "Create a Redis client with Redis or redis.from_url, and cache the result of a slow function under a key with an expiry time. Return the cached value on the second call, and commit the code."
+minutes = 40
+rubric = [
+  "A Redis client connects using settings from configuration",
+  "A cached value is stored under a clear key with an expiry",
+  "The code reads the cache first and computes only on a miss",
+]
+proof = [
+  { detector = "redis.client" },
+]

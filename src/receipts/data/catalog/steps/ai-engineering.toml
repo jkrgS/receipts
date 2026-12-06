@@ -1,0 +1,34 @@
+skill = "AI Engineering"
+
+[[step]]
+level = 1
+key = "llm-call"
+title = "Call an LLM from code"
+objective = "Send a prompt to a language model from code and use the reply."
+task = "Write a function that sends a prompt to a language model and returns the reply text, using the anthropic or openai SDK, or a pydantic_ai Agent. Read the API key from the environment and commit the code."
+minutes = 40
+rubric = [
+  "The function sends a prompt through an SDK call and returns the reply text",
+  "The API key comes from the environment and is never in the source",
+  "The prompt separates the instruction from the input it works on",
+]
+proof = [
+  { detector = "ai.llm_call" },
+]
+
+[[step]]
+level = 2
+key = "structured-output"
+title = "Structured output and failure handling"
+objective = "Get typed output from a model and handle the ways a call can fail."
+task = "Make the model return a validated object: pass output_type to a pydantic_ai Agent, or response_format to an OpenAI call. Wrap the call in a try block that handles an exception of the SDK or of pydantic_ai, so the program degrades instead of crashing, and commit it."
+minutes = 60
+rubric = [
+  "The output has a declared type that the code validates",
+  "A try block catches an exception of the SDK or of pydantic_ai, not a bare except",
+  "The failure path returns a safe value or reports the problem to the caller",
+]
+proof = [
+  { detector = "ai.structured_output" },
+  { detector = "ai.failure_handling" },
+]

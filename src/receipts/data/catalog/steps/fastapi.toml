@@ -1,0 +1,52 @@
+skill = "FastAPI"
+
+[[step]]
+level = 1
+key = "first-endpoints"
+title = "First endpoints"
+objective = "Create a FastAPI app and serve two routes that return JSON."
+task = "Create a FastAPI app and add at least two route functions with decorators such as app.get and app.post. Run it locally, call both routes, and commit the code."
+minutes = 45
+rubric = [
+  "A FastAPI application object is created",
+  "At least two routes are registered with HTTP method decorators",
+  "Route functions return values that FastAPI can serialize to JSON",
+]
+proof = [
+  { detector = "fastapi.app" },
+  { detector = "fastapi.route", min_hits = 2 },
+]
+
+[[step]]
+level = 2
+key = "validated-input"
+title = "Validate input with Pydantic models"
+objective = "Validate request bodies with Pydantic models and reject bad requests with clear errors."
+task = "Define a model that extends BaseModel with at least two typed fields, and use it as the body parameter of a route. In that route, raise HTTPException with a status_code when the data breaks a business rule, and commit the code."
+minutes = 60
+rubric = [
+  "A BaseModel subclass with typed fields is the annotation of a route parameter",
+  "The route raises HTTPException with an explicit status_code for a rule the model cannot express",
+  "Field types or constraints reject malformed input instead of checking it by hand",
+]
+proof = [
+  { detector = "fastapi.request_model" },
+  { detector = "fastapi.http_exception" },
+]
+
+[[step]]
+level = 3
+key = "depends-and-routers"
+title = "Dependencies and routers"
+objective = "Share resources across routes with dependency injection, and split the app with routers."
+task = "Add a get_session dependency that yields a database session, use it in two routes through Depends, and move those routes into an APIRouter that the app includes."
+minutes = 75
+rubric = [
+  "A dependency is injected with Depends in at least two route signatures",
+  "The dependency cleans up after the request (yield or a context manager)",
+  "Routes live in an APIRouter that the app includes",
+]
+proof = [
+  { detector = "fastapi.depends", min_hits = 2 },
+  { detector = "fastapi.router", min_hits = 1 },
+]

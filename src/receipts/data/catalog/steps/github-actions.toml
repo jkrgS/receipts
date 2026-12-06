@@ -1,0 +1,33 @@
+skill = "GitHub Actions"
+
+[[step]]
+level = 1
+key = "ci"
+title = "CI on every push"
+objective = "Run your tests automatically on every push with a workflow."
+task = "Add a workflow file under .github/workflows with an on key that triggers on push and pull_request, and a jobs key with one job that checks out the code, installs dependencies and runs the tests. Commit it."
+minutes = 40
+rubric = [
+  "The workflow triggers on push and on pull requests",
+  "A job checks out the code and sets up the language runtime",
+  "A step runs the test suite, so a failing test fails the job",
+]
+proof = [
+  { detector = "github_actions.workflow" },
+]
+
+[[step]]
+level = 2
+key = "matrix-cache"
+title = "Matrix builds and caching"
+objective = "Test several versions in parallel with a matrix and speed up runs with a cache."
+task = "Extend the workflow with a matrix over at least two language versions. Add dependency caching, through actions/cache or the cache option of a setup action, and commit the change."
+minutes = 45
+rubric = [
+  "A strategy matrix runs the job for at least two versions",
+  "The setup step uses the matrix value",
+  "Dependency caching is configured so repeat runs skip downloads",
+]
+proof = [
+  { detector = "github_actions.matrix_or_cache" },
+]

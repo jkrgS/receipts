@@ -1,0 +1,18 @@
+skill = "SQLite"
+
+[[step]]
+level = 1
+key = "sqlite3"
+title = "Persist with sqlite3"
+objective = "Persist data in a SQLite file with the standard library."
+task = "Use sqlite3.connect to open a database file, create a table, and store and read back at least one row with a parameterized query. Commit the code."
+minutes = 40
+rubric = [
+  "The code opens a database with sqlite3.connect and closes or manages the connection",
+  "Rows are written and read back with parameterized queries",
+  "Data survives between runs because it lives in a file, not only in memory",
+]
+proof = [
+  { detector = "sqlite.connect" },
+  { detector = "sql.parameterized_query" },
+]

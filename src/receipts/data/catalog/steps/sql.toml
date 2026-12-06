@@ -1,0 +1,35 @@
+skill = "SQL"
+
+[[step]]
+level = 1
+key = "schema-and-queries"
+title = "Create and query a schema"
+objective = "Create a schema with SQL and query it safely with parameters."
+task = "Write a CREATE TABLE statement, in a .sql file or in a string that you pass to execute, for a small table with a primary key. Then run a SELECT or INSERT written as a plain string constant with placeholders, never an f-string, pass the values as parameters, and commit the code."
+minutes = 45
+rubric = [
+  "The table has a primary key and column types that fit the data",
+  "Values reach the database as parameters bound to placeholders",
+  "The code creates the table before it queries it",
+]
+proof = [
+  { detector = "sql.schema" },
+  { detector = "sql.parameterized_query" },
+]
+
+[[step]]
+level = 2
+key = "joins-transactions"
+title = "Joins and transactions"
+objective = "Combine tables with joins and keep related changes together in a transaction."
+task = "Write a query that uses JOIN across two related tables. Write code that changes two rows inside one transaction, using a with block on the connection or a commit call, and commit both."
+minutes = 60
+rubric = [
+  "A JOIN connects two tables through a foreign key",
+  "The join condition is explicit and the query selects only the columns it needs",
+  "Related changes happen in one transaction, so a failure leaves none of them applied",
+]
+proof = [
+  { detector = "sql.join" },
+  { detector = "sql.transaction" },
+]

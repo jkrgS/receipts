@@ -1,0 +1,17 @@
+skill = "RAG"
+
+[[step]]
+level = 1
+key = "retrieve-generate"
+title = "Retrieve, then generate"
+objective = "Answer a question from your own documents by retrieving passages first and then generating."
+task = "Split a few documents into chunks, embed them into a vector store such as chromadb, and write a function whose name contains retrieve that finds the closest chunks for a question. Pass those chunks to an LLM call as context and commit the code."
+minutes = 60
+rubric = [
+  "Documents are split into chunks and embedded into a vector store",
+  "A retrieval function returns the chunks closest to the question",
+  "The generation prompt contains the retrieved chunks as context for the answer",
+]
+proof = [
+  { detector = "rag.retrieval" },
+]

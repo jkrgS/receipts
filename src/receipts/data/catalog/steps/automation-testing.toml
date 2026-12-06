@@ -1,0 +1,51 @@
+skill = "Automation Testing"
+
+[[step]]
+level = 1
+key = "first-tests"
+title = "Your first pytest tests"
+objective = "Write pytest tests that run your code and assert on the result."
+task = "Write at least three test functions named test_something in a test_*.py file, each with an assert statement that checks the result of calling your code. Run them with pytest and commit them."
+minutes = 40
+rubric = [
+  "Each test name starts with test_ and describes the behavior it checks",
+  "Each test calls the code under test and asserts on its result",
+  "The tests cover a failing or edge case as well as the happy path",
+]
+proof = [
+  { detector = "pytest.test_function", min_hits = 3 },
+]
+
+[[step]]
+level = 2
+key = "fixtures-parametrize"
+title = "Fixtures and parametrize"
+objective = "Share setup with fixtures and run one test over many inputs with parametrize."
+task = "Write a fixture with the pytest fixture decorator that builds a shared object, and use it in a test. Write a second test with pytest.mark.parametrize that runs at least three input cases, and commit both."
+minutes = 50
+rubric = [
+  "A fixture builds shared setup, and tests receive it as an argument",
+  "A parametrize decorator feeds at least three cases into one test",
+  "The cases cover normal and edge inputs instead of copying the test body",
+]
+proof = [
+  { detector = "pytest.fixture" },
+  { detector = "pytest.parametrize" },
+]
+
+[[step]]
+level = 3
+key = "api-tests"
+title = "Test the API end to end"
+objective = "Test your API end to end through a client, and replace outside dependencies with fakes."
+task = "Write at least one test that calls your FastAPI app through TestClient and asserts on the status code and the body. In a test that takes monkeypatch, replace one outside dependency with a fake, and commit the tests."
+minutes = 60
+rubric = [
+  "TestClient sends a request to the app and the test asserts on the status code",
+  "The test also checks the response body, not only the status",
+  "An outside dependency is replaced through monkeypatch or a mock so the test stays local",
+]
+proof = [
+  { detector = "fastapi.test_client" },
+  { detector = "pytest.mock" },
+]
