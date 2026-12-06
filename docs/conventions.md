@@ -56,6 +56,9 @@ about 12 lines: the whole log must stay under 200 lines.
 - No network: `pydantic_ai.models.ALLOW_MODEL_REQUESTS = False`, and the LLM is replaced with
   `FunctionModel`.
 - Git behaviour is tested against real temporary repos, never mocked.
+- CLI output is compared as plain text: `Text.from_ansi(result.output).plain`. Typer forces color
+  when `GITHUB_ACTIONS`, `FORCE_COLOR` or `PY_COLORS` is set, so raw output differs in CI. To see
+  the suite as CI does, run `GITHUB_ACTIONS=true uv run pytest`.
 - A bug fix starts with a test that fails.
 
 ## Data files
