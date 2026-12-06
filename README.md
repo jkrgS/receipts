@@ -26,7 +26,8 @@ uv sync
 uv run receipts --version
 ```
 
-The four checks that CI runs:
+CI runs these four checks. It then applies the commit rules to every commit of the push, with the
+same script that the `commit-msg` hook runs locally.
 
 ```bash
 uv run ruff format --check .
