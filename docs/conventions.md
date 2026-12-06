@@ -1,0 +1,73 @@
+# Conventions
+
+## Git
+
+- **One branch, `main`.** Commits stay small, and pushes follow each slice once the owner approves.
+- **History is never rewritten.** That means no rebase, squash, amend, force-push, `filter-branch`
+  or `filter-repo`. This is a hackathon rule: judges trace decisions through the history.
+  `.githooks/pre-push` (from S1) rejects non-fast-forward pushes, and the agent permissions
+  (`opencode.jsonc`, `.claude/settings.json`) deny the commands themselves.
+- **Conventional commits:** `type(scope): subject`. The subject is imperative and at most 72
+  characters.
+  - Types: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `ci`, `build`, `perf`.
+  - Scopes: `cli`, `service`, `domain`, `catalog`, `evidence`, `examiner`, `store`, `data`, `agent`,
+    `ci`, `deps`, `docs`, `specs`, `plan`, `worklog`.
+- **Decision trailers.** A commit that carries out a decision ends with one `Decision: Dn` line per
+  decision. `Dn` must already exist in `.worklog/README.md` in that same commit: log it first or
+  together, never after. `.githooks/commit-msg` checks this.
+- **No AI attribution and no `Co-Authored-By` trailers.** How agents were used is recorded in the
+  work log's "Agent's role" field.
+- **Identity.** This repo commits with the GitHub noreply address, set in the local git config.
+- **Hooks.** After cloning, run `git config core.hooksPath .githooks` once (the hooks arrive in S1).
+
+## Work log entry
+
+The `decision` skill writes this block into `.worklog/README.md` for each decision. Keep it to
+about 12 lines: the whole log must stay under 200 lines.
+
+```markdown
+### Dn. Imperative title
+
+- **When:** day N · **Area:** …
+- **Context:** the problem, in one or two sentences.
+- **Options considered:** at least two.
+- **Choice:** what we went with.
+- **Why:** the reasons and the trade-off accepted.
+- **Agent's role:** what the agent did; where the owner steered or overruled it.
+- **Commits:** filled in after pushing.
+- **Looking back:** filled in on day 5.
+```
+
+## Code style
+
+- Ruff does the formatting (line length 100) and the lint rule set in `pyproject.toml`.
+- mypy runs in strict mode. A `# type: ignore[code]` always carries a reason.
+- Naming: modules and functions in `snake_case`, functions start with a verb, types in
+  `PascalCase`, constants in `UPPER_CASE`.
+- Docstrings are one line on public functions and classes, and say what they do, not how. Comments
+  only explain a non-obvious why.
+- Prefer a frozen dataclass over a dict, an enum over string flags, and early returns over nesting.
+- Keep modules to one responsibility, about 200 lines at most. Split before growing.
+
+## Tests
+
+- `tests/` mirrors `src/receipts/`. Name files `test_<unit>.py`. Put tables of cases in
+  `pytest.mark.parametrize`. Shared fixtures live in `tests/conftest.py`.
+- No network: `pydantic_ai.models.ALLOW_MODEL_REQUESTS = False`, and the LLM is replaced with
+  `FunctionModel`.
+- Git behaviour is tested against real temporary repos, never mocked.
+- A bug fix starts with a test that fails.
+
+## Data files
+
+- The catalog is TOML in `src/receipts/data/catalog/`. Skills are named exactly as in
+  `skills.json`, and there is one step file per skill slug.
+- `src/receipts/data/skills.json` never changes. A test keeps it identical to `/skills.json`.
+
+## Privacy
+
+- Never store or log a secret, an email address or an absolute home path.
+- Excerpts are redacted before they are stored or sent.
+- `receipts.log` records failure reasons, not prompts or code.
+- Examples, fixtures and the demo use the fictional persona Maya, never real people or other
+  codebases.

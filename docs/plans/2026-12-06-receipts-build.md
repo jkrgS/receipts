@@ -1,0 +1,189 @@
+---
+status: in-progress
+date: 2026-12-06
+prd: ../prds/receipts.prd.md
+specs: ../specs/
+---
+
+# receipts: build plan
+
+**Goal:** ship receipts by **Wed 9 Dec 09:00 CET**: the five core capabilities on video, the
+examiner with visible failure handling, and as many extensions as fit. **Today is day 3
+(Sun 6 Dec).** Day 4 is Mon 7 Dec, and day 5 is Tue 8 Dec.
+
+## Constraints
+
+- These are hackathon rules, so they are hard:
+  - never rewrite history;
+  - no secrets, personal data or another codebase's content in the repo or the logs;
+  - every decision is logged before or with its first commit, and tagged with `Decision: Dn`;
+  - Python only.
+- The work log must stay **under 200 lines**. It holds 140 lines after D8, so new entries stay at
+  about 12 lines, and each "Commits" and "Looking back" fits on one line.
+- Every command must work without an LLM key.
+- **Model split** (the owner's standing rule): the PRD, specs, plan and reviews come from the
+  strongest model (Opus 5.5). Each slice is built by Sonnet 5.5 in a **fresh session**. When a spec
+  is ambiguous, the session stops and flags it instead of guessing.
+
+## How a slice is run
+
+1. Start a new opencode session in the repo, set its model to Claude Sonnet 5.5, and run
+   `/slice <n> [notes]` (`.opencode/commands/slice.md`). The command itself always runs on Sonnet
+   5.5; the session's model keeps the follow-up fixes on Sonnet too. It reads `AGENTS.md`, the
+   conventions, the slice and its spec sections, and builds test-first. It runs the `check` skill
+   before each commit, ticks the slice's boxes and reports. It never pushes.
+2. In the same session, run `/review` with the range the report names. The read-only Opus reviewer
+   (`.opencode/agents/reviewer.md`) checks the range in a child session against the specs, the
+   Python idioms and the hackathon rules, runs the gates, and sends back findings by severity. The
+   slice session fixes them in new commits.
+3. The owner reads the report and pushes; every push asks first. CI must be green before the next
+   slice starts. The next commit fills in the work log's "Commits" lines.
+
+## Slices
+
+### S0 Ground (day 3)
+
+- [x] Repo, starter kit committed unchanged, challenge brief under `docs/challenge/`
+- [x] PRD, four specs, this plan, conventions, `AGENTS.md` (with `CLAUDE.md` linked to it); work
+  log D1–D8
+- [x] Agent setup: `opencode.jsonc` (permissions, the project's ruff as formatter); `/slice`,
+  `/review`, `/check` and `/decision`; the reviewer agent; the `check` and `decision` skills;
+  `.claude/settings.json` for Claude Code
+- [ ] Private GitHub repo `jkrgS/receipts`, pushed; decision commits linked in the work log
+
+### S1 Scaffold and git hooks (day 3 evening, about 2 h). `Decision: D4`, `Decision: D8`
+
+Specs: architecture §1, §3, §4, §7 and §8.
+
+- [ ] `uv init --package` layout: `pyproject.toml` (dependencies, ruff, mypy, pytest config as in
+  §8); `.python-version` set to `3.13`; `uv.lock`
+- [ ] `src/receipts/{__init__,__main__,settings,errors}.py`; `cli/__init__.py` with `app` and
+  `--version`; `tests/test_cli.py` (version) and `tests/test_settings.py`
+- [ ] `tests/test_architecture.py` (layering, §2), passing with the empty packages
+- [ ] Git hooks. `.githooks/commit-msg` and `.githooks/pre-push` are two-line `sh` shims that run
+  `exec uv run --script scripts/githooks/<name>.py "$@"`. The scripts are PEP 723 scripts (Python
+  3.13, standard library only), typed and tested like the rest:
+  - `commit_msg.py`: the subject is a conventional commit with a type and scope from
+    `docs/conventions.md`; every `Decision: Dn` trailer has a `### Dn.` heading in the staged
+    `.worklog/README.md` (`git show :.worklog/README.md`); no `Co-authored-by` trailer. With
+    `--range A..B` it checks commits that are already made, for CI.
+  - `pre_push.py`: rejects a push that isn't a fast-forward of the remote ref
+    (`git merge-base --is-ancestor`), and any deletion of a remote ref.
+- [ ] `.github/workflows/ci.yml`: `uv sync --locked`, `ruff format --check`, `ruff check`, `mypy`,
+  `pytest`, and `commit_msg.py --range` over the pushed commits
+- [ ] README "Run it locally" made real; `git config core.hooksPath .githooks` documented
+- [ ] Done when:
+  - `uv run receipts --version`, `ruff format --check`, `ruff check`, `mypy` and `pytest` pass;
+  - CI is green on GitHub;
+  - a test commit with `Decision: D99` is rejected locally.
+
+### S2 Graph, catalog, gap (day 4 morning, about 2.5 h). `Decision: D5`
+
+Specs: planning §1–4.
+
+- [ ] `data/skills.json` (copy) and the test that it equals `/skills.json`
+- [ ] `domain/skills.py` (`slug`, `SkillGraph`, `resolve`) with tests: 100 unique slugs, forward
+  references, aliases, suggestions
+- [ ] `data/catalog/edges.toml`, `roles.toml` and `transfer.toml`; `catalog/loader.py` with
+  Pydantic validation and `functools.cache`
+- [ ] `domain/profile.py`, `domain/gap.py`, `Catalog.goal()` with tests: Maya's gap, overrides, a
+  warning when a removed skill is a prerequisite, transfer selection, stack goals
+
+### S3 Path and progress (day 4 midday, about 2.5 h). `Decision: D2`, `Decision: D5`
+
+Specs: planning §5–6.
+
+- [ ] `data/catalog/steps/*.toml`: all 31 curated steps with real objective, task and rubric
+- [ ] `catalog/generic.py`; `domain/path.py` with `plan_path` (waves, `TopologicalSorter`, heap)
+- [ ] **Golden test**: Maya's 17-step order and minutes exactly as in planning §5
+- [ ] `domain/progress.py` (`progress`, `path_diff`, `eta`, `sessions`) with tests: rejected
+  reopens a step, skipped counts as done, carried steps
+
+### S4 Store and the CLI for profile, gap and path (day 4 afternoon, about 3 h). `Decision: D3`, `Decision: D6`
+
+Specs: architecture §5–6; planning §6 (fingerprint).
+
+- [ ] `store/db.py` (migrations), `store/store.py` with tests on a temporary database
+- [ ] `service/profiles.py` and `service/planning.py` (fingerprint, auto-replan, diff)
+- [ ] `cli/`: `init`, `profile …`, `goals`, `link`, `gap`, `path`; `render.py` tables
+- [ ] CliRunner flow test: init Maya → gap with `--add Kubernetes --remove "GitHub Actions"` →
+  path → goal change → diff
+- [ ] **Checkpoint:** capabilities 1–3 shown in the terminal. Push.
+
+### S5 Evidence and receipts (day 4 evening, about 3.5 h). `Decision: D1`, `Decision: D2`
+
+Specs: evidence §1–6.
+
+- [ ] `evidence/git.py` with temporary-repo tests: added lines, a root commit, binary files,
+  quoted paths, renames, a cursor that is no longer an ancestor
+- [ ] The detector framework and every v1 detector, each with a positive and a negative case
+- [ ] `evidence/redact.py` and `evidence/match.py` with tests
+- [ ] `service/verifying.py`; CLI commands `verify`, `next`, `status`, `receipt`, `claim`, `skip`
+- [ ] Flow test: commit the FastAPI files in a temporary repo → `verify` issues the receipt →
+  `next` moves on
+- [ ] **Checkpoint:** capabilities 1–4 work with no LLM. Push.
+
+### S6 Examiner (day 5 morning, about 3 h). `Decision: D7`
+
+Specs: examiner §1–6 and §9.
+
+- [ ] `examiner/schema.py`, `agents.py`, `grounding.py`, `guard.py`, `faults.py`, `service.py`
+- [ ] `service/examining.py`; `verify` examines inline; `receipts exam [--pending]`; the CLI shows
+  the verdict, the citations, the micro-task, and "answered by … after … failed"
+- [ ] Every test in examiner §9
+- [ ] A manual run against the real API with the demo commits; adjust the prompt if verdicts are
+  off, and log the change as a decision
+- [ ] **Checkpoint:** all five capabilities work. Push.
+
+### S7 Extensions (day 5 afternoon). Log a new decision whenever a real choice comes up
+
+- [ ] E1 post-commit hook (evidence §7)
+- [ ] E2 `receipts defend` (examiner §7)
+- [ ] E3 `receipts demo`: `data/demo/` holds Maya's commits as files plus a `script.toml` of steps,
+  and `--pause` waits for Enter between commits
+- [ ] E4 evals (examiner §8), with the results in the README
+- [ ] E5 `receipts export`
+- [ ] E6 `receipts scan` (only if time allows)
+- [ ] E7 free-text goals (only if time allows)
+
+### S8 Submission (day 5 evening, before Wed 09:00 CET)
+
+- [ ] README: stack, run locally, the five capabilities with their commands, LLM setup, failure
+  demo, evals, extensions
+- [ ] Work log: Commits and Looking back filled in for every decision; About table finished; under
+  200 lines
+- [ ] Session logs in `agent-logs/`: export each session with `opencode session export <id> --sanitize`,
+  then remove what the sanitiser may miss (paths, emails, account ids). **The day-3 planning
+  session read another, private codebase for document conventions: drop those tool calls and their
+  results from the export completely.** Then run the `check` skill: its personal-data and denylist
+  guards cover `agent-logs/`.
+- [ ] Video, 3 minutes or less, screen only (script below); uploaded unlisted
+- [ ] `gh repo edit jkrgS/receipts --visibility public --accept-visibility-change-consequences`,
+  then a ruleset on `main` that blocks force pushes and deletion (free once the repo is public)
+- [ ] Submission form: repo link, stack "Python", video link
+
+## Video script (target 2:50)
+
+| Time | Shows |
+|---|---|
+| 0:00 | Hook: "Learning paths track progress with a checkbox. A checkbox measures intent. receipts measures proof." |
+| 0:15 | `receipts init`: Maya's profile, her skills and the goal "Python backend engineer" (capability 1) |
+| 0:35 | `receipts gap`: missing skills from the graph, transfer from Express and Jest; `--add Kubernetes --remove "GitHub Actions"` (capability 2) |
+| 0:55 | `receipts path`: 17 steps in waves, minutes after transfer, the proof each needs, ETA at 20 min a day (capability 3) |
+| 1:15 | `git commit` → the hook prints a receipt; `receipts verify` shows the examiner's verdict, citations and micro-task (capabilities 4 and 5) |
+| 1:50 | `RECEIPTS_LLM_FAULT=timeout`: the receipt stays evidenced and the exam is queued; then `receipts exam --pending` succeeds |
+| 2:10 | `receipts defend`: a question about her own line, an answer, a grade, the proof becomes defended |
+| 2:25 | Goal changes to AI engineer: the path diff shows progress carried over (capability 4) |
+| 2:40 | Extensions montage: export, evals table, demo command |
+
+## Rulings
+
+Choices made while building, one line each. Real decisions also go in the work log.
+
+1. **S0, day 3:** the agent guardrails planned for S1 moved into S0 (D8). opencode's permissions
+   and formatter replace the Claude hook scripts; S1 keeps the git hooks, which guard every tool.
+2. **S0, day 3:** skills live only in `.claude/skills/`, which opencode and Claude Code both read,
+   so there are no `.agents/` copies. The commands and the reviewer are opencode files; Claude Code
+   gets the permissions and the skills.
+3. **S0, day 3:** `gap --add` without a level targets one level above the profile's, at most 5
+   (architecture spec §6). The demo adds Kubernetes, because Redis is already in the goal.

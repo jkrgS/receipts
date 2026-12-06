@@ -1,13 +1,8 @@
 # Work log
 
-The decisions that shaped receipts, and why. Each decision has an ID (`D1`, `D2`, …), is logged in
-the same commit as the first work that carries it out (or earlier), and every commit that carries it
-out ends with a `Decision: Dn` trailer. To check a link:
-
-```
-git log --grep="Decision: D4" --oneline
-git log --oneline -- .worklog/README.md
-```
+The decisions that shaped receipts, and why. Each `Dn` is logged with or before the first commit
+that carries it out, and each such commit ends with a `Decision: Dn` trailer. To check the links:
+`git log --grep="Decision: D4" --oneline` and `git log --oneline -- .worklog/README.md`.
 
 ## About your build
 
@@ -15,7 +10,7 @@ git log --oneline -- .worklog/README.md
 |---|---|
 | Stack you built in | Python 3.13 |
 | Interface (API, CLI, UI, other) | CLI (Typer + Rich), run inside the learner's repo, plus a git post-commit hook |
-| Coding agent(s) and model(s) | opencode with Claude Opus 5.5 (plans and specs) and Claude Sonnet 5.5 (implementation slices) |
+| Coding agent(s) and model(s) | opencode: Claude Opus 5.5 for the PRD, specs, plan and reviews; Claude Sonnet 5.5 for every implementation slice |
 | LLM used in the agent feature | Claude Sonnet 5.5, falling back to Claude Haiku 5.5, through pydantic-ai |
 | Extensions built, if any | Filled in on day 5 |
 
@@ -23,8 +18,7 @@ git log --oneline -- .worklog/README.md
 
 ### D1. Prove progress with committed code, not checkboxes
 
-- **When:** day 3
-- **Area:** product
+- **When:** day 3 · **Area:** product
 - **Context:** Every learning path ticks steps off by hand. That records intent, not ability, and
   with coding agents "I built it" no longer means "I learned it".
 - **Options considered:** checkbox progress with an LLM quiz per step; self-assessment surveys;
@@ -40,8 +34,7 @@ git log --oneline -- .worklog/README.md
 
 ### D2. Track proof as a ladder, not a done flag
 
-- **When:** day 3
-- **Area:** domain
+- **When:** day 3 · **Area:** domain
 - **Context:** once progress comes from evidence, "done" has degrees. A detector match is weaker
   than code a reviewer has checked, and that is weaker than the learner explaining it.
 - **Options considered:** a done flag; a numeric confidence score; named proof levels.
@@ -56,11 +49,9 @@ git log --oneline -- .worklog/README.md
 
 ### D3. A CLI that runs in the learner's repo, plus a post-commit hook
 
-- **When:** day 3
-- **Area:** interface
+- **When:** day 3 · **Area:** interface
 - **Context:** the evidence lives in the learner's git repo, so the tool has to read it there.
-- **Options considered:** a web UI (FastAPI + Jinja2 + HTMX); a CLI plus a JSON API; a CLI plus a
-  git hook.
+- **Options considered:** a web UI (FastAPI + Jinja2 + HTMX); CLI + JSON API; CLI + git hook.
 - **Choice:** a Typer + Rich CLI and a post-commit hook that issues receipts as you commit.
 - **Why:** a receipt appearing the moment you commit is the strongest demo moment. Typer + Rich is
   idiomatic Python and the smallest surface to keep clean. Trade-off: less visual than a web UI;
@@ -71,24 +62,21 @@ git log --oneline -- .worklog/README.md
 
 ### D4. Python 3.13 with uv, ruff, mypy --strict and pytest; standard library first
 
-- **When:** day 3
-- **Area:** tooling
+- **When:** day 3 · **Area:** tooling
 - **Context:** judges score how idiomatic the Python is, and I come from TypeScript.
 - **Options considered:** Poetry with black, flake8 and pyright; plain pip and venv; uv with ruff
   and mypy in strict mode.
 - **Choice:** uv (project, lock, scripts), ruff (format and lint), mypy `--strict`, pytest. The
   standard library covers ordering (`graphlib`), parsing (`ast`, `tomllib`) and storage (`sqlite3`).
-- **Why:** these are current Python defaults, they make one fast toolchain, and strict typing
-  catches agent mistakes early, the way `tsc` does for me. Fewer dependencies means less to
-  justify.
+- **Why:** current Python defaults in one fast toolchain. Strict typing catches agent mistakes
+  early, the way `tsc` does for me. Fewer dependencies, less to justify.
 - **Agent's role:** proposed by the agent; I accepted it as part of the spec.
 - **Commits:**
 - **Looking back:**
 
 ### D5. Keep skills.json unchanged and curate an overlay
 
-- **When:** day 3
-- **Area:** data
+- **When:** day 3 · **Area:** data
 - **Context:** the graph's parent links mean two things. Some are "learn this first" (Python →
   FastAPI) and some are only "filed under" (DevOps → Kubernetes). The graph also has no goals, no
   levels and no prerequisites across branches (Next.js needs React).
@@ -106,8 +94,7 @@ git log --oneline -- .worklog/README.md
 
 ### D6. SQLite through the standard library
 
-- **When:** day 3
-- **Area:** data
+- **When:** day 3 · **Area:** data
 - **Context:** profiles, paths, hits and receipts must survive between runs on one machine.
 - **Options considered:** SQLAlchemy or SQLModel with Alembic; JSON files; stdlib `sqlite3` with
   `PRAGMA user_version` migrations.
@@ -120,8 +107,7 @@ git log --oneline -- .worklog/README.md
 
 ### D7. pydantic-ai with typed, grounded output; the LLM is optional
 
-- **When:** day 3
-- **Area:** agent feature
+- **When:** day 3 · **Area:** agent feature
 - **Context:** the examiner's verdicts must be trustworthy, and it must fail safely; judges score
   what happens when an LLM call fails.
 - **Options considered:** the raw Anthropic SDK with hand-parsed JSON; LangChain; pydantic-ai.
@@ -132,6 +118,22 @@ git log --oneline -- .worklog/README.md
   Grounding stops invented praise. Trade-off: one more dependency, pinned.
 - **Agent's role:** the agent checked the current pydantic-ai docs (fallback, timeouts, testing)
   before writing the spec.
+- **Commits:**
+- **Looking back:**
+
+### D8. Specs first, then a fresh Sonnet session per slice, guarded by tools
+
+- **When:** day 3 · **Area:** agent setup
+- **Context:** 2.5 days in a stack I don't use at work, and rules that disqualify an entry: another
+  stack, rewritten history, secrets in the repo.
+- **Options considered:** one long session that plans and codes; one model for everything; specs
+  from the strongest model, then each slice built by a cheaper model in a fresh session.
+- **Choice:** the last. Opus 5.5 writes the specs; `/slice N` builds on Sonnet 5.5; `/review` runs a
+  read-only Opus reviewer. Agent permissions and git hooks block history rewrites and check trailers.
+- **Why:** a fresh session reads the spec instead of a long, drifting history, and costs less.
+  Rules that tools enforce don't depend on memory. Trade-off: specs must be exact; day 3 went there.
+- **Agent's role:** the model split is my standing rule. The agent designed the slices, commands and
+  guardrails after checking the opencode docs, and caught five spec gaps before handing over.
 - **Commits:**
 - **Looking back:**
 

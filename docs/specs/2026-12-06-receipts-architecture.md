@@ -233,7 +233,7 @@ Global options: `--profile/-p HANDLE` (default: the active profile), `--home PAT
 | `receipts profile goal set GOAL` / `profile daily N` | Set the goal (role or project key, `stack:<skill>`, or a skill name) or the daily minutes. |
 | `receipts goals` | List goal templates. |
 | `receipts link [PATH] [--all-history]` | Link a practice repo. `--all-history` sets no baseline, so old commits count. |
-| `receipts gap [--add SKILL[:LEVEL]]... [--remove SKILL]... [--reset]` | Show the gap. The flags persist overrides first. |
+| `receipts gap [--add SKILL[:LEVEL]]... [--remove SKILL]... [--reset]` | Show the gap. The flags persist overrides first. LEVEL defaults to one above the profile's level for that skill, at most 5. |
 | `receipts path [--replan]` | Show the current path. A replan happens automatically when the inputs change (planning spec §6); `--replan` forces one. A new revision prints its diff. |
 | `receipts verify [--repo PATH] [--hook] [--no-exam]` | Scan new commits, issue receipts, examine them (per `exam_mode`), and print the report. `--hook` means terse output, background exams and always exit 0. |
 | `receipts next` | The next step: task, proof needed, sessions, and the last micro-task if any. |
