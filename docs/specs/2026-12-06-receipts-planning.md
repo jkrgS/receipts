@@ -60,7 +60,7 @@ class SkillGraph:
   - prerequisites have no cycle: `graphlib.TopologicalSorter(...).prepare()` raises `CycleError`,
     and the message lists the cycle's skill names.
 
-## 2. Catalog overlay (`data/catalog/*.toml`, validated with Pydantic in `catalog/loader.py`)
+## 2. Catalog overlay (`data/catalog/*.toml`, loaded by `catalog/loader.py`)
 
 The loader turns `skills.json` and `edges.toml` into the `SkillGraph`, and the other files into one
 `Catalog`. Both are domain types. The Pydantic models that validate the TOML stay private to the
@@ -102,9 +102,8 @@ def load_catalog() -> Catalog            # uses load_graph()
 Tests reach every `CatalogError` through the builders, with small inputs. The TOML is parsed with
 `tomllib` and validated by Pydantic models with `ConfigDict(extra="forbid", frozen=True)`, kept in
 the private module `catalog/_schema.py`. A `ValidationError` becomes a `CatalogError` that names
-the file and each field path
-at fault. `CatalogError` subclasses `ReceiptsError` and has no hint: packaged data isn't the user's
-to fix.
+the file and each field path at fault. `CatalogError` subclasses `ReceiptsError` and has no hint:
+packaged data isn't the user's to fix.
 
 **Version.** `hashlib.sha256` over every `*.toml` under `data/catalog/`, recursively, in the order
 of each file's POSIX path relative to `data/catalog/`: for each file, that path in UTF-8, a NUL
