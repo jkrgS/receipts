@@ -31,4 +31,5 @@ def test_help_describes_the_tool() -> None:
     result = CliRunner().invoke(app, ["--help"])
 
     assert result.exit_code == 0
+    assert "A learning path that checks its own homework." in result.output
     assert "--version" in result.output
