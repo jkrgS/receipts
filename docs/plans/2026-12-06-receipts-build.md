@@ -85,15 +85,24 @@ history is permanent. The owner turns the hooks on after review.
 
 ### S2 Graph, catalog, gap (day 4 morning, about 2.5 h). `Decision: D5`
 
-Specs: planning §1–4.
+Specs: planning §1–4; architecture §1–3 and §7.
 
-- [ ] `data/skills.json` (copy) and the test that it equals `/skills.json`
-- [ ] `domain/skills.py` (`slug`, `SkillGraph`, `resolve`) with tests: 100 unique slugs, forward
-  references, aliases, suggestions
-- [ ] `data/catalog/edges.toml`, `roles.toml` and `transfer.toml`; `catalog/loader.py` with
-  Pydantic validation and `functools.cache`
-- [ ] `domain/profile.py`, `domain/gap.py`, `Catalog.goal()` with tests: Maya's gap, overrides, a
-  warning when a removed skill is a prerequisite, transfer selection, stack goals
+- [ ] `src/receipts/data/skills.json`, copied with `cp` from `/skills.json` and never retyped, and
+  the test that keeps the two byte-identical
+- [ ] `domain/skills.py` (`slug`, `Skill`, `Prerequisite`, `SkillGraph`, `UnknownSkill`) with
+  tests: the slug examples, 100 unique slugs, forward references, prerequisites and their `why`,
+  every `resolve` path, suggestions, and the error's message and hint
+- [ ] `data/catalog/edges.toml`, `roles.toml` and `transfer.toml` as in §2; `catalog/loader.py`
+  with the two builders, the two cached loaders, the version hash, and one test per `CatalogError`
+  rule
+- [ ] `domain/profile.py`; `domain/catalog.py` with `GoalTemplate`, `Analogue`, `Catalog` (no
+  steps yet) and `UnknownGoal`; `domain/gap.py`; the `graph`, `catalog` and `maya` fixtures
+- [ ] Tests for `Catalog.goal` (stack prefix, skill name, key, title, alias, unknown goal, unknown
+  stack skill) and the gap: Maya's golden gap, the Kubernetes and GitHub Actions overrides, the
+  removed-prerequisite warning, a prerequisite raising a goal's target, transitive prerequisites,
+  and transfer selection (levels 3 to 5, the 0.6 cap, ties, levels below 3)
+- [ ] Done when the four gates pass, also under `GITHUB_ACTIONS=true`, the review approves, and CI
+  is green after the owner pushes
 
 ### S3 Path and progress (day 4 midday, about 2.5 h). `Decision: D2`, `Decision: D5`
 
@@ -217,3 +226,7 @@ Choices made while building, one line each. Real decisions also go in the work l
    run failed one test that only fails under GitHub Actions: Typer forces color when
    `GITHUB_ACTIONS` is set, and the color codes split `--version`, which the container couldn't
    show. `299dd56` compares plain text instead; run #2 passed every step, and CI is the bar again.
+10. **S2, day 3:** before S2, the planner settled the graph, catalog and gap contracts (planning
+    §1–4): the exact resolve and goal rules with their errors, the loader's builders, the full goal
+    and edge data, a work-queue prerequisite closure, Maya's golden gap, and one name order
+    (`casefold`). It also fixed a spec bug: a multi-line inline table, which TOML 1.0 forbids.

@@ -38,16 +38,26 @@ class SkillGraph:
   `re.sub(r"[^a-z0-9]+", "-", name.lower().replace(".js", "js").replace(".", "")).strip("-")`.
   Examples: `Node.js` → `nodejs`, `AWS S3` → `aws-s3`, `REST API` → `rest-api`. A test asserts all
   100 slugs are unique.
-- `resolve(text)` tries, in order: digits as an id, then the slug, then the name case-insensitively,
-  then the alias table. On a miss it raises
-  `UnknownSkill(text, suggestions=difflib.get_close_matches(text.lower(), names_and_slugs, n=3, cutoff=0.6))`.
-- The loader validates:
-  - ids are unique;
-  - every `parent_id` exists;
-  - prerequisites have no cycle (`graphlib.TopologicalSorter(...).prepare()`, which raises
-    `CycleError`).
-
-  A violation raises `CatalogError`.
+- Iterating the graph yields the skills in `skills.json` order. `prerequisites(skill_id)` returns
+  the parent first, when the skill is in `builds_on`, with the `why`
+  `f"{parent.name} is the foundation of {skill.name}."`; then the extra edges in `edges.toml`
+  order, with their own `why`.
+- Names compare with `str.casefold()`, in `resolve` and wherever this spec orders by name.
+- `resolve(text)` strips `text` and casefolds it into `key`. It returns, in order: the skill whose id
+  is `key`, when `key` is all digits; the skill whose slug is `key`; the skill whose casefolded name
+  is `key`; the skill that the alias `key` names. Anything else raises `UnknownSkill`.
+- `UnknownSkill(text: str, suggestions: Sequence[str])` subclasses `ReceiptsError` and keeps both
+  as attributes, `suggestions` as a tuple. `resolve` computes the suggestions as
+  `difflib.get_close_matches(key, candidates, n=3, cutoff=0.6)` over every skill's casefolded name
+  and slug, mapped back to skill names, without duplicates. The message is
+  `f"No skill matches '{text}'."`, and the hint `f"Did you mean {', '.join(suggestions)}?"`, or
+  `"Use a skill name from skills.json, such as Python or REST API."` when there are none.
+- The loader (§2) validates, and raises `CatalogError` naming the file and the entry at fault:
+  - ids, casefolded names and slugs are unique, and every `parent_id` exists;
+  - every name in `edges.toml` is a skill, and every `builds_on` skill has a parent;
+  - alias keys are lowercase, and none equals a skill's slug or casefolded name;
+  - prerequisites have no cycle: `graphlib.TopologicalSorter(...).prepare()` raises `CycleError`,
+    and the message lists the cycle's skill names.
 
 ## 2. Catalog overlay (`data/catalog/*.toml`, validated with Pydantic in `catalog/loader.py`)
 
@@ -66,13 +76,37 @@ class Analogue:                          # from transfer.toml
 
 @dataclass(frozen=True, slots=True)
 class Catalog:
-    version: str                         # sha256 over every data/catalog/**/*.toml, in sorted path order (§6)
-    goals: tuple[GoalTemplate, ...]
-    analogues: tuple[Analogue, ...]
-    steps: Mapping[tuple[int, int], tuple[StepTemplate, ...]]   # (skill_id, level) → curated, in file order
+    version: str                         # see "Version" below; part of the path fingerprint (§6)
+    goals: tuple[GoalTemplate, ...]      # roles.toml order
+    analogues: tuple[Analogue, ...]      # transfer.toml order
+    steps: Mapping[tuple[int, int], tuple[StepTemplate, ...]]   # S3: (skill_id, level) → curated, in file order
     def goal(self, text: str, graph: SkillGraph) -> Goal                       # §3
-    def templates(self, skill: Skill, level: int) -> tuple[StepTemplate, ...]   # curated, else (generic_step(skill, level),)
+    def templates(self, skill: Skill, level: int) -> tuple[StepTemplate, ...]   # S3: curated, else (generic_step(skill, level),)
 ```
+
+S2 builds `Catalog` without `steps` and `templates()`. S3 adds them, together with the step files,
+`Requirement`, `StepTemplate` and `generic_step()`.
+
+`catalog/loader.py` holds two pure builders and two cached loaders:
+
+```python
+def build_graph(skills_json: str, edges_toml: str) -> SkillGraph
+def build_catalog(graph: SkillGraph, roles_toml: str, transfer_toml: str, version: str) -> Catalog
+@functools.cache
+def load_graph() -> SkillGraph           # reads importlib.resources.files("receipts") / "data"
+@functools.cache
+def load_catalog() -> Catalog            # uses load_graph()
+```
+
+Tests reach every `CatalogError` through the builders, with small inputs. The TOML is parsed with
+`tomllib` and validated by Pydantic models with `ConfigDict(extra="forbid", frozen=True)`, private
+to the loader. A `ValidationError` becomes a `CatalogError` that names the file and each field path
+at fault. `CatalogError` subclasses `ReceiptsError` and has no hint: packaged data isn't the user's
+to fix.
+
+**Version.** `hashlib.sha256` over every `*.toml` under `data/catalog/`, recursively, in the order
+of each file's POSIX path relative to `data/catalog/`: for each file, that path in UTF-8, a NUL
+byte, the file's bytes, and a NUL byte. `version` is the hex digest.
 
 **`edges.toml`.** A parent in `skills.json` is either a foundation you learn first or just a filing
 category. Only the skills listed in `builds_on` treat their parent as a prerequisite:
@@ -83,12 +117,16 @@ builds_on = ["PostgreSQL", "MySQL", "SQLite", "Oracle", "MSSQL", "TypeScript", "
   "FastAPI", "Django", "Pandas", "NumPy", "Flask", "LangChain", "AWS S3", "AWS Lambda", "Azure DevOps",
   "Spring Boot", "Laravel", "WordPress", "Bootstrap", "Tailwind", "Flutter"]
 
-[[extra]]                      # prerequisites the graph does not encode
-skill = "Next.js"
-requires = "React.js"
-why = "Next.js is a React framework."
-# also: React Native→React.js, Nest.js→TypeScript, Kubernetes→Docker, GitHub Actions→Git,
-#       GitLab→Git, Azure DevOps→Git, RAG→AI Engineering
+extra = [                      # prerequisites the graph does not encode
+  { skill = "Next.js", requires = "React.js", why = "Next.js is a React framework." },
+  { skill = "React Native", requires = "React.js", why = "React Native builds apps from React components and hooks." },
+  { skill = "Nest.js", requires = "TypeScript", why = "Nest.js is written in and for TypeScript." },
+  { skill = "Kubernetes", requires = "Docker", why = "Kubernetes runs and schedules containers." },
+  { skill = "GitHub Actions", requires = "Git", why = "GitHub Actions workflows run on git pushes and pull requests." },
+  { skill = "GitLab", requires = "Git", why = "GitLab hosts git repositories and runs CI on them." },
+  { skill = "Azure DevOps", requires = "Git", why = "Azure DevOps keeps its repos and pipelines in git." },
+  { skill = "RAG", requires = "AI Engineering", why = "RAG feeds retrieved context into LLM calls." },
+]
 
 [aliases]                      # lowercase key → skill name
 pytest = "Automation Testing"
@@ -110,7 +148,8 @@ llm = "AI Engineering"
 So DevOps → Kubernetes, QA → Postman, API → REST API, Android → Kotlin, .NET → C# and similar links
 are filing categories, not prerequisites.
 
-**`roles.toml`.** Goal templates, keyed by kind:
+**`roles.toml`.** Goal templates. TOML 1.0, which `tomllib` reads, keeps an inline table on one
+line, so each goal's targets go in a `[goal.targets]` sub-table:
 
 ```toml
 [[goal]]
@@ -118,24 +157,41 @@ key = "python-backend"
 kind = "role"                   # role | project
 title = "Python backend engineer"
 aliases = ["python backend", "backend python", "fastapi developer"]
-targets = { "Python" = 3, "FastAPI" = 3, "REST API" = 3, "SQL" = 2, "PostgreSQL" = 2,
-            "Automation Testing" = 2, "Docker" = 2, "Git" = 2, "GitHub Actions" = 1, "JWT" = 1, "Redis" = 1 }
+
+[goal.targets]
+"Python" = 3
+"FastAPI" = 3
+"REST API" = 3
+"SQL" = 2
+"PostgreSQL" = 2
+"Automation Testing" = 2
+"Docker" = 2
+"Git" = 2
+"GitHub Actions" = 1
+"JWT" = 1
+"Redis" = 1
 ```
 
-The v1 set:
+The v1 set, in file order:
 
-| Key | Kind | Title |
-|---|---|---|
-| `python-backend` | role | Python backend engineer |
-| `ai-engineer-python` | role | AI engineer (Python): Python 3, AI Engineering 3, OpenAI API 2, Prompt Engineering 2, RAG 2, LangChain 1, FastAPI 2, Docker 1, Git 2 |
-| `data-engineer` | role | Data engineer: Python 3, SQL 3, PostgreSQL 2, Pandas 3, Data Engineering 2, Docker 2, AWS 1, Git 2 |
-| `typescript-fullstack` | role | Full-stack TypeScript: TypeScript 3, React.js 3, Node.js 3, Next.js 2, REST API 2, PostgreSQL 2, Jest 2, Docker 1, Git 2 |
-| `platform-engineer` | role | Platform engineer: Linux 3, Bash 2, Docker 3, Kubernetes 2, Terraform 2, GitHub Actions 3, AWS 2, Grafana 1, Git 3 |
-| `rag-chatbot` | project | A RAG chatbot over your docs: Python 2, AI Engineering 2, RAG 3, OpenAI API 2, FastAPI 2, Docker 1 |
-| `rest-api-service` | project | A REST API with auth and a database: REST API 3, FastAPI 2, Python 2, SQL 2, PostgreSQL 2, JWT 2, Automation Testing 2, Docker 1 |
+| Key | Kind | Title | Aliases | Targets |
+|---|---|---|---|---|
+| `python-backend` | role | Python backend engineer | python backend, backend python, fastapi developer | as above |
+| `ai-engineer-python` | role | AI engineer (Python) | ai engineer, llm engineer, python ai engineer | Python 3, AI Engineering 3, OpenAI API 2, Prompt Engineering 2, RAG 2, LangChain 1, FastAPI 2, Docker 1, Git 2 |
+| `data-engineer` | role | Data engineer | etl engineer, data pipeline engineer | Python 3, SQL 3, PostgreSQL 2, Pandas 3, Data Engineering 2, Docker 2, AWS 1, Git 2 |
+| `typescript-fullstack` | role | Full-stack TypeScript | fullstack typescript, full stack typescript, typescript fullstack | TypeScript 3, React.js 3, Node.js 3, Next.js 2, REST API 2, PostgreSQL 2, Jest 2, Docker 1, Git 2 |
+| `platform-engineer` | role | Platform engineer | devops engineer, sre, infrastructure engineer | Linux 3, Bash 2, Docker 3, Kubernetes 2, Terraform 2, GitHub Actions 3, AWS 2, Grafana 1, Git 3 |
+| `rag-chatbot` | project | A RAG chatbot over your docs | rag chatbot, docs chatbot | Python 2, AI Engineering 2, RAG 3, OpenAI API 2, FastAPI 2, Docker 1 |
+| `rest-api-service` | project | A REST API with auth and a database | rest api service, api with auth, crud api | REST API 3, FastAPI 2, Python 2, SQL 2, PostgreSQL 2, JWT 2, Automation Testing 2, Docker 1 |
 
-A stack goal needs no template. `stack:<skill>` (or a bare skill name) gives the goal
-`{skill: 3}` with the title "New stack: <name>", and prerequisites are added by the gap (§4).
+The loader checks that keys are lowercase kebab-case (`[a-z0-9]+(-[a-z0-9]+)*`) and aliases
+lowercase; that no two keys, casefolded titles or aliases are equal, within a goal or across goals;
+that none of them resolves to a skill, since §3 would never reach it; and that every goal has at
+least one target, each a skill at level 1 to 5.
+
+A stack goal needs no template. `stack:<skill>`, or a bare skill name, gives the goal with
+`kind = STACK`, `key = f"stack:{skill.slug}"`, `title = f"New stack: {skill.name}"` and
+`targets = {skill.id: 3}`. The gap adds the prerequisites (§4).
 
 **`transfer.toml`.** Analogues between stacks:
 
@@ -175,6 +231,20 @@ The v1 pairs (with discount):
 | AWS | Google Cloud | 0.35 |
 | Cypress | Playwright | 0.50 |
 | Selenium | Playwright | 0.40 |
+
+Each `note` is one sentence under 140 characters: what carries over, then what is new, as in the
+example. The four notes in Maya's demo:
+
+- TypeScript → Python: "Typed code, modules and async/await carry over; Python adds
+  indentation-based blocks, duck typing and its own tooling."
+- Express.js → FastAPI: the example above.
+- Jest → Automation Testing: "Test structure, assertions and mocks carry over; pytest adds
+  fixtures, parametrize and plain assert statements."
+- MySQL → PostgreSQL: "SQL, indexes and transactions carry over; Postgres adds stricter types,
+  JSONB, RETURNING and its own tooling."
+
+The loader checks that both skills of a pair exist and differ, that `0 < discount < 1`, that no
+pair repeats, and that every note is non-empty.
 
 **`steps/<skill-slug>.toml`.** Curated step templates:
 
@@ -243,11 +313,11 @@ and a 3-item `rubric`, in the style of the FastAPI example.
 
 ```python
 LEVEL_NAMES = {1: "Basics", 2: "Working", 3: "Practitioner", 4: "Advanced", 5: "Expert"}
-class GoalKind(StrEnum): ROLE, PROJECT, STACK
+class GoalKind(StrEnum): ROLE, PROJECT, STACK     # auto(): "role", "project", "stack"
 
 @dataclass(frozen=True, slots=True)
 class Goal:
-    kind: GoalKind; key: str; title: str; targets: Mapping[int, int]   # skill_id → level
+    kind: GoalKind; key: str; title: str; targets: Mapping[int, int]   # skill_id → level, in order
 
 @dataclass(frozen=True, slots=True)
 class SkillLevel:
@@ -260,11 +330,19 @@ class Profile:
     def level(self, skill_id: int) -> int: ...   # 0 when absent
 ```
 
-`Catalog.goal(text, graph) -> Goal` resolves a goal in this order:
+`Catalog.goal(text, graph) -> Goal` strips `text`, then resolves it in this order:
 
-1. `stack:<skill>`, or text that resolves to a skill, gives a stack goal.
-2. An exact `key`, or a case-insensitive match on `aliases` or `title`.
-3. Otherwise it raises `UnknownGoal(text, suggestions)`. E7 later adds the LLM interpreter here.
+1. With a `stack:` prefix, in any case, the rest goes to `graph.resolve`, and an `UnknownSkill`
+   propagates. Without one, text that `graph.resolve` accepts also gives a stack goal (§2).
+2. A goal template whose key, casefolded title or alias equals the casefolded text.
+3. Otherwise `UnknownGoal(text: str, suggestions: Sequence[str])`, a `ReceiptsError` that keeps
+   both as attributes, `suggestions` as a tuple. The suggestions are
+   `difflib.get_close_matches(key, candidates, n=3, cutoff=0.6)`, where `key` is the casefolded
+   text and the candidates are the goals' keys, casefolded titles and aliases, mapped back to goal
+   keys, without duplicates. The message is `f"No goal matches '{text}'."`, and the hint
+   `f"Did you mean {', '.join(suggestions)}? Run receipts goals to see them all."`, or
+   `"Run receipts goals to see every goal, or use stack:<skill>."` when there are none. E7 later
+   adds the LLM interpreter here.
 
 ## 4. Gap (`domain/gap.py`)
 
@@ -278,7 +356,7 @@ class GapOverrides:
 class Transfer:
     from_skill: int; from_level: int; discount: float; note: str
 
-class Reason(StrEnum): GOAL, PREREQUISITE, ADDED
+class Reason(StrEnum): GOAL, PREREQUISITE, ADDED     # auto(): "goal", "prerequisite", "added"
 
 @dataclass(frozen=True, slots=True)
 class GapItem:
@@ -295,25 +373,57 @@ def compute_gap(profile: Profile, goal: Goal, graph: SkillGraph, catalog: Catalo
                 overrides: GapOverrides) -> Gap
 ```
 
-1. **Targets.** Start from `goal.targets` (reason GOAL). Each `added` skill becomes
-   `max(existing, level)` with reason ADDED unless it already has GOAL. Drop everything in
-   `removed`.
-2. **Prerequisite closure.** Run a breadth-first pass over the targets. For each skill `s` with
-   target `t` and each `p` in `graph.prerequisites(s)`:
-   - The prerequisite's target is `need = min(2, t)`. Set `targets[p] = max(targets.get(p, 0), need)`
-     with reason PREREQUISITE, unless `p` already has GOAL or ADDED.
-   - Append `s` to `required_by[p]`.
-   - If `p` was removed, keep it out and add the warning
-     `"You removed {p}, which {s} builds on."`.
-3. **Items.** For each target with `t > profile.level(s)`, emit a `GapItem` with the best transfer.
-   Targets with `t <= level` go to `covered`.
+1. **Targets.** Start from `goal.targets`, each with reason GOAL. Each `added` skill's target
+   becomes `max(existing, level)`, with reason ADDED unless it already has GOAL. Then drop every
+   `removed` skill. A skill is never both added and removed: the store keeps one override per
+   skill.
+2. **Prerequisite closure.** A work queue starts with the targets, in order. For each skill `s`
+   taken from the queue, and each prerequisite `p` in `graph.prerequisites(s)`:
+   - If `p` was removed, it stays out, and the warning `f"You removed {p}, which {s} builds on."`,
+     with skill names, is added unless it is already there.
+   - Otherwise `s` is recorded in `required_by[p]`, and `need = min(2, target of s)`. When `need`
+     is above `p`'s target (0 when absent), `p`'s target becomes `need`, `p` takes the reason
+     PREREQUISITE unless it already has one, and `p` goes back on the queue, so that its own
+     prerequisites see the new target.
+
+   A prerequisite the profile already covers stays a target, and goes to `covered` in step 3.
+3. **Items.** Every target above `profile.level(s)` gives a `GapItem` with `current =
+   profile.level(s)` and the best transfer. Its `required_by` holds the recorded dependents, sorted
+   by name, when the reason is PREREQUISITE, and is empty otherwise. The other targets go to
+   `covered`, sorted by name.
 4. **Best transfer.** The candidates are the analogues with `to == s` whose `from` skill is at
    level 3 or more in the profile. The effective discount is
-   `min(0.6, base × {3: 1.0, 4: 1.15, 5: 1.3}[from_level])`. Take the highest; ties go to the
-   lower skill name. The discount applies only to steps at levels 1 and 2: fundamentals transfer,
-   depth doesn't.
-5. **Order of items.** GOAL first, then ADDED, then PREREQUISITE. Within each, target level
-   descending, then name.
+   `min(0.6, base × {3: 1.0, 4: 1.15, 5: 1.3}[from_level])`. The highest wins; on a tie, the
+   `from` skill whose name sorts first. `Transfer.discount` holds the effective discount,
+   unrounded. It applies only to steps at levels 1 and 2 (§5): fundamentals transfer, depth
+   doesn't.
+5. **Order.** Items sort by reason (GOAL, then ADDED, then PREREQUISITE), then by target
+   descending, then by name. `removed` lists the removed skills that the goal or a prerequisite
+   edge would otherwise have brought in, sorted by name. `warnings` keep the order they were added
+   in.
+
+**Maya's golden gap.** The `maya` fixture is the persona's domain profile: id 1, handle `maya`, 5
+years' experience, 20 minutes a day, the goal `python-backend`, and these skills as level and years:
+TypeScript 4/4, JavaScript 4/5, Node.js 4/4, Express.js 4/4, Jest 3/3, React.js 3/3, MySQL 3/3,
+SQL 2/3, Git 3/5 and Docker 1/1. With no overrides, her gap is:
+
+| Skill | Current | Target | Reason | Transfer |
+|---|---|---|---|---|
+| FastAPI | 0 | 3 | goal | Express.js at level 4, 0.4025 |
+| Python | 0 | 3 | goal | TypeScript at level 4, 0.2875 |
+| REST API | 0 | 3 | goal | |
+| Automation Testing | 0 | 2 | goal | Jest at level 3, 0.40 |
+| Docker | 1 | 2 | goal | |
+| PostgreSQL | 0 | 2 | goal | MySQL at level 3, 0.50 |
+| GitHub Actions | 0 | 1 | goal | |
+| JWT | 0 | 1 | goal | |
+| Redis | 0 | 1 | goal | |
+
+Covered: Git and SQL. No removed skills, no warnings, and no item has `required_by`. With
+`added = {Kubernetes: 1}` and `removed = {GitHub Actions}`, GitHub Actions leaves the items and
+appears in `removed`, and Kubernetes follows Redis as the only ADDED item, with no transfer. Its
+prerequisite Docker stays a GOAL item at target 2. If the implementation disagrees with this table,
+the implementer stops and flags it.
 
 ## 5. Path (`domain/path.py`; templates and `generic_step()` in `domain/catalog.py`)
 

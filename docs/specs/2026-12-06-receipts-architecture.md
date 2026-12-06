@@ -30,7 +30,7 @@ src/receipts/
     progress.py            Proof, StepState, StepProgress, Progress, progress(), path_diff(), eta()
     hits.py                Hit, StoredHit: what detectors find and what the store keeps
   catalog/                 packaged data to domain types, validated with Pydantic, cached with functools.cache
-    loader.py              load_graph() -> SkillGraph, load_catalog() -> Catalog, CatalogError
+    loader.py              build_graph(), build_catalog(); cached load_graph(), load_catalog(); CatalogError
   evidence/                git to hits
     git.py                 GitRepo, Commit, FileChange, BlobReader, NotAGitRepo
     detectors/__init__.py  Detector, Match, REGISTRY, COMMIT_REGISTRY, run_file(), run_commit()
@@ -308,8 +308,8 @@ it never blocks a commit.
     `GIT_CONFIG_NOSYSTEM=1`, and the author and committer to `Test <test@example.com>`. No user
     config, no hook environment and no real identity reaches a test repo, and code under test that
     runs git inherits the same isolation.
-  - From S2: `graph` and `catalog`, the packaged data. From S4: `store`, a migrated `Store` in
-    `tmp_path`, and `maya`, the persona's `Profile`.
+  - From S2: `graph` and `catalog`, the packaged data, and `maya`, the persona's domain `Profile`
+    (planning spec §4). From S4: `store`, a migrated `Store` in `tmp_path`.
 - No network: `pydantic_ai.models.ALLOW_MODEL_REQUESTS = False` is set in `conftest.py`. LLM
   behaviour is tested with `FunctionModel`.
 - CLI flows run through `typer.testing.CliRunner`, with `RECEIPTS_HOME` set to `tmp_path`.
