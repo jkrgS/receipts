@@ -8,7 +8,7 @@ from receipts.service.exam_records import read_record
 from receipts.service.examining import build_context, examine_receipt
 from receipts.service.planning import refresh_path
 from receipts.service.session import Session
-from tests.examiner.samples import make_verdict
+from tests.examiner.samples import Outcome, make_verdict
 from tests.repos import TempRepo
 from tests.service.examining import OFFLINE, PYTHON_1, issue_python_1, use_examiner
 
@@ -47,7 +47,7 @@ def examine_python_1(session: Session, profile: Profile) -> tuple[Proof, ExamSta
 def test_each_row_of_the_mapping_sets_the_proof_status_and_note_and_keeps_the_links(
     issued: tuple[Session, Profile],
     monkeypatch: pytest.MonkeyPatch,
-    outcome: str | None,
+    outcome: Outcome | None,
     proof: Proof,
     exam_status: ExamStatus,
     note: str | None,

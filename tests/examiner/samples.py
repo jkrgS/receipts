@@ -1,6 +1,10 @@
 """Examiner values the tests share: a small excerpt, the context built on it, and a verdict."""
 
+from typing import Literal
+
 from receipts.examiner.schema import Citation, ExamContext, Excerpt, Verdict
+
+type Outcome = Literal["pass", "needs_work", "not_evidence"]
 
 CODE = ("def add(a: int, b: int) -> int:", "    return a + b")
 
@@ -36,7 +40,7 @@ def make_citation(line: int = 1, quote: str = "def add", path: str = "app/util.p
 
 
 def make_verdict(
-    outcome: str = "pass", *, level: int = 1, citations: list[Citation] | None = None
+    outcome: Outcome = "pass", *, level: int = 1, citations: list[Citation] | None = None
 ) -> Verdict:
     """Build a verdict that cites the first line of the sample excerpt unless told otherwise."""
     return Verdict.model_validate(

@@ -1,7 +1,7 @@
 import pytest
 
 from receipts.examiner.guard import INJECTION_GAP, guard_verdict, injection_suspected
-from tests.examiner.samples import make_excerpt, make_verdict
+from tests.examiner.samples import Outcome, make_excerpt, make_verdict
 
 
 @pytest.mark.parametrize(
@@ -63,7 +63,7 @@ def test_a_suspected_pass_becomes_needs_work_with_the_gap_first() -> None:
     ("outcome", "suspected"),
     [("pass", False), ("needs_work", True), ("not_evidence", True), ("needs_work", False)],
 )
-def test_every_other_verdict_is_returned_unchanged(outcome: str, suspected: bool) -> None:
+def test_every_other_verdict_is_returned_unchanged(outcome: Outcome, suspected: bool) -> None:
     verdict = make_verdict(outcome)
 
     assert guard_verdict(verdict, suspected) is verdict

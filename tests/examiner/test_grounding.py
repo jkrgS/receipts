@@ -5,7 +5,7 @@ from pydantic_ai.usage import RunUsage
 
 from receipts.examiner.grounding import check_citations, validate_verdict
 from receipts.examiner.schema import ExamContext
-from tests.examiner.samples import make_citation, make_context, make_excerpt, make_verdict
+from tests.examiner.samples import Outcome, make_citation, make_context, make_excerpt, make_verdict
 
 
 def _run_context(ctx: ExamContext) -> RunContext[ExamContext]:
@@ -93,7 +93,7 @@ def test_a_pass_below_the_steps_level_asks_for_a_retry() -> None:
 
 
 @pytest.mark.parametrize(("outcome", "level"), [("pass", 3), ("pass", 5), ("needs_work", 0)])
-def test_the_level_rule_binds_only_a_pass_below_it(outcome: str, level: int) -> None:
+def test_the_level_rule_binds_only_a_pass_below_it(outcome: Outcome, level: int) -> None:
     verdict = make_verdict(outcome, level=level)
 
     assert validate_verdict(_run_context(make_context(level=3)), verdict) is verdict
