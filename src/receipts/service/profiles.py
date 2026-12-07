@@ -130,4 +130,5 @@ def _make_profile(session: Session, stored: StoredProfile) -> Profile:
 
 
 def _make_unknown_profile_error(handle: str) -> ReceiptsError:
+    """Return the error for a handle that no profile has."""
     return ReceiptsError(f"No profile named '{handle}'.", "Run receipts profile list.")
