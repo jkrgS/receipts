@@ -69,6 +69,9 @@ about 12 lines: the whole log must stay under 200 lines.
   a unit's tests outgrow one file. Put tables of cases in `pytest.mark.parametrize`. Shared
   fixtures live in `tests/conftest.py`; shared helpers that aren't fixtures live in a plain module
   beside the tests that use them, such as `tests/domain/gaps.py`.
+- Tests never import an `_underscore` name. A private module's public names, such as
+  `hash_toml_files` in `receipts.catalog._version`, belong to its package, and that package's
+  tests may import them to test what no public entry point can reach.
 - No network: `pydantic_ai.models.ALLOW_MODEL_REQUESTS = False`, and the LLM is replaced with
   `FunctionModel`.
 - Git behaviour is tested against real temporary repos, never mocked.
