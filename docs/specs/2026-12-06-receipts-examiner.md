@@ -762,8 +762,9 @@ def render_table(results: Sequence[CaseResult]) -> str
   with `permissions: contents: read` and CI's pinned actions (architecture §9). Its one job runs
   `uv sync --locked`, then the step below, with
   `ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}` in that step's environment only.
-  `render_table` writes a Markdown table, so the job's summary shows it. The key lives only in the
-  repository's secrets (D11), so no agent and no laptop holds it, and the main CI never sees it.
+  `render_table` writes a Markdown table, so the job's summary shows it. The workflow reads the key
+  from the repository's secrets (D11), so the published run needs no key on any machine, and the
+  main CI never sees it.
   The step sets `shell: bash`, which GitHub runs with `pipefail`, so a failed run fails the step
   even though `tee` ends the pipe.
 

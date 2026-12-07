@@ -520,9 +520,9 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     a folder and for a process that stops; and the helper modules `_diff.py`, `sqltext.py` and
     `files.py`. SQL text now says which binding wins. Every AST helper starts with a verb, as the
     conventions ask, so the spec's own names changed too: `format_dotted`, `list_decorators`,
-    `find_routes`, `walk_scoped` and `find_sql_texts`. The Anthropic key lives only in the
-    repository's secrets, so a manual `evals.yml` run checks the examiner against the real model
-    and no agent ever holds the key (D11).
+    `find_routes`, `walk_scoped` and `find_sql_texts`. The Anthropic key lives in the repository's
+    secrets, so a manual `evals.yml` run checks the examiner against the real model and no agent
+    needs the key (D11).
 28. **Key check, day 4:** only a workflow can read a repository secret, so `key-check.yml`
     (architecture §9), run by hand, asks the default model and its fallback for one word each and
     prints which model answered, never the key. It proves the key works and that both model names
