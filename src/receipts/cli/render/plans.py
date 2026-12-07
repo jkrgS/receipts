@@ -15,8 +15,8 @@ from receipts.domain.skills import SkillGraph
 from receipts.service.planning import PathView
 
 _SHOWN_STATES = frozenset({StepState.NEXT, StepState.DONE, StepState.SKIPPED})
-_MINUS = "−"
-_TIMES = "×"
+_MINUS = "\u2212"
+_TIMES = "\u00d7"
 
 
 def print_gap(gap: Gap, handle: str, graph: SkillGraph) -> None:
