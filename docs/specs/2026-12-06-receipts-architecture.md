@@ -44,6 +44,7 @@ src/receipts/
   evidence/                git to hits
     git.py                 GitRepo, Commit, FileChange, BlobReader, NotAGitRepoError; GitRepo.hooks_dir(), common_dir() from E1
     _diff.py               Commit, FileChange and the log's parser, private; git.py re-exports the two types
+    _remote.py             keep_network_address(): a remote with no credentials and nothing local, private
     detectors/__init__.py  imports every detector module; re-exports the framework, run_file(), run_commit(), build_context()
     detectors/framework.py Match, FileContext, Detector, CommitDetector, REGISTRY, COMMIT_REGISTRY, detector(), commit_detector()
     detectors/syntax.py    the shared AST helpers: imports(), format_dotted(), list_decorators(), find_routes(), walk_scoped()
@@ -134,7 +135,8 @@ microseconds and keeps IO at the edges.
 ## 3. Python idioms we hold to
 
 - Python 3.13: `type` aliases and PEP 695 generics, `match`, `StrEnum`, `Self`, `@override`, and
-  `@dataclass(frozen=True, slots=True)` for domain values.
+  `@dataclass(frozen=True, slots=True)` for domain values. A Typer option alias is the one plain
+  `Annotated` assignment, because Typer can't read an option through a `type` alias (§6).
 - Pydantic v2 only where validation pays: LLM input and output, and parsing the TOML catalog.
   Domain types are dataclasses.
 - `pathlib.Path` everywhere. Subprocesses take argument lists, never `shell=True`:
@@ -398,8 +400,12 @@ Global options: `--profile/-p HANDLE` (default: the active profile), `--home PAT
 `RECEIPTS_HOME`), `--debug` and `--version`. The callback keeps the first three in
 `ctx.obj` as `Options(handle: str | None, home: Path | None, debug: bool)`, a frozen dataclass in
 `cli/context.py`. `app` is built with `pretty_exceptions_show_locals=False`, so a traceback never
-prints local values. Each command module defines plain functions, or a sub-app in `profile.py`,
-and `cli/__init__.py` registers them, so no module imports `app`. Typer checks the numbers: a
+prints local values. Each command module defines plain functions, or a sub-app (`profile` in
+`profile.py`, and from E1 `hook` in `hook.py`), and `cli/__init__.py` registers them, so no module
+imports `app`. `verify`, `hook install` and `hook uninstall` share one `--repo` option, defined
+once in `cli/context.py` as a plain `RepoOption = Annotated[...]` assignment: Typer finds an
+option's settings through `get_origin`, which can't see through a `type` statement, so a `type`
+alias would drop `exists`, `file_okay` and the help. Typer checks the numbers: a
 LEVEL is 1 to 5, `--years` is 0 or more, and daily minutes are 1 to 1440; anything else is a
 usage error.
 

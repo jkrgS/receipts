@@ -532,3 +532,13 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     no receipt is examined twice. The planner's `5653154` fails the Markdown width test on its own,
     and `77423d8` rewraps it; both commits' bodies run past 72 characters on one line, which the
     commit hook doesn't check.
+32. **S7a, day 4:** the review settled what the hook's spec left open. `HookChange.chained` says a
+    `post-commit.local` is there after an install, and that it was put back after an uninstall. A
+    link at the hook's path is never receipts' hook, so install never writes the hook's absolute
+    paths through one. `VerifyReport.background_started` tells the hook's output that a background
+    exam started, so the render compares no sentences. The remote's cleaning moved into
+    `evidence/_remote.py`, so `git.py` stays under 200 lines, and `hook` is the CLI's second
+    sub-app. Typer reads an option's settings only through a plain `Annotated` alias, not a `type`
+    statement, so the shared `--repo` option is one. The builder's gate script piped each gate into
+    `tail` without `pipefail`, so a failing gate couldn't have stopped it; the review's own runs
+    passed, and the check skill now warns against it.

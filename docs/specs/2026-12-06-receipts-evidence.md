@@ -478,6 +478,7 @@ class IssuedReceipt:                                            # service/verify
 class VerifyReport:
     repo: RepoLink; scan: ScanReport; issued: tuple[IssuedReceipt, ...]; view: PathView | None
     deferred: str | None = None                                 # from S6: why no exam ran here
+    background_started: bool = False                            # from E1: a background exam started
 
 def find_repo(session: Session, profile: Profile, start: Path) -> RepoLink
 def verify(session: Session, profile: Profile, repo: RepoLink, *, exam: bool = True) -> VerifyReport  # S6
@@ -535,7 +536,7 @@ ReceiptsError(f"{format_path(root)} is not linked to {handle}.", f"Run receipts 
      saved and the result's `ExamView` as `exam`. An offline examiner is a failure too, so the
      report says why the exam waits.
    - `exam` and `exam_mode` `background`: `start_background_exam(settings, handle)` (examiner §5),
-     and `deferred` is the first sentence below.
+     `deferred` is the first sentence below, and `background_started` is true.
    - `exam` false, with `exam_mode` `inline` or `background`: the receipts stay pending, and
      `deferred` is the second.
 
@@ -575,7 +576,9 @@ in `domain/hits.py`, numbers an excerpt's lines for both the CLI and the examine
 @dataclass(frozen=True, slots=True)
 class HookChange:
     repo: RepoLink; hook: Path; changed: bool; chained: bool
-    # changed: the hook was written or removed; chained: a post-commit.local exists afterwards
+    # changed: the hook was written or removed
+    # chained: after an install, or when nothing changed, a post-commit.local is there;
+    #          after an uninstall, it was put back as post-commit
 
 def install_hook(session: Session, profile: Profile, start: Path, *, force: bool) -> HookChange
 def uninstall_hook(session: Session, profile: Profile, start: Path) -> HookChange
@@ -595,6 +598,11 @@ def uninstall_hook(session: Session, profile: Profile, start: Path) -> HookChang
   ReceiptsError(f"{format_path(folder)} is outside .git: core.hooksPath points there.", "Unset core.hooksPath for this repository, or add the hook yourself.")
   ```
 
+- A symbolic link at `post-commit` or `post-commit.local`, even one that points nowhere, counts
+  as a file there, and is never receipts' hook. So `install_hook` never writes through a link,
+  which could carry the hook's absolute paths out of `.git`: it treats a link at `post-commit` as
+  a hook that isn't receipts', and with `force` renames the link itself. `uninstall_hook` leaves a
+  link alone.
 - The hook is this script, written as UTF-8 and made executable (`0o755`), with each value
   passed through `shlex.quote`:
 
@@ -644,8 +652,9 @@ def uninstall_hook(session: Session, profile: Profile, start: Path) -> HookChang
   `background` for this run; `off` stays off, and `--no-exam` still starts no exam.
 - Output is terse, on stdout: one line per issued receipt,
   `receipts: receipt for {title} ({skill} {level})`, then
-  `receipts: exams run in the background; receipts status shows them.` when a background exam
-  started. Nothing else: no scan line, warnings, panel, progress or `Next:` line.
+  `receipts: exams run in the background; receipts status shows them.` when the report's
+  `background_started` is true. Nothing else: no scan line, warnings, panel, progress or `Next:`
+  line.
 - It always exits 0. `command_session(ctx, *, hook: bool = False)`: with `hook`, any error, an
   unexpected one included, prints one line to stderr, `receipts: {message}`, with no hint, and
   the command exits 0; `--debug` still raises.
