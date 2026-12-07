@@ -3,6 +3,7 @@
 from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum, auto
+from pathlib import Path
 
 LEVEL_NAMES = {1: "Basics", 2: "Working", 3: "Practitioner", 4: "Advanced", 5: "Expert"}
 
@@ -49,3 +50,15 @@ class Profile:
         """Return the level of a skill, or 0 when the profile lacks it."""
         known = self.skills.get(skill_id)
         return known.level if known is not None else 0
+
+
+@dataclass(frozen=True, slots=True)
+class RepoLink:
+    """A practice repository linked to a profile, and how far its commits have been scanned."""
+
+    id: int
+    profile_id: int
+    root: Path
+    baseline_sha: str | None
+    cursor_sha: str | None
+    remote_url: str | None
