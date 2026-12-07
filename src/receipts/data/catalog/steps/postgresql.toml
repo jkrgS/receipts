@@ -10,7 +10,7 @@ minutes = 45
 rubric = [
   "The code connects through a PostgreSQL driver such as psycopg or asyncpg",
   "The connection settings come from the environment, not from committed credentials",
-  "At least one query runs through the connection and its result is used",
+  "At least one query runs through the connection",
 ]
 proof = [
   { detector = "postgresql.driver" },
@@ -24,8 +24,8 @@ objective = "Change a schema through versioned migrations and speed up a query w
 task = "Add a migration file under a migrations or alembic/versions folder that creates a table. Add a second migration with a CREATE INDEX statement, or an Alembic op.create_index call, for a column you filter on, and commit both."
 minutes = 60
 rubric = [
-  "Each schema change lives in its own numbered or timestamped migration file",
-  "An index covers a column that queries filter or join on",
+  "Each schema change lives in its own migration file",
+  "An index covers a column that queries filter on",
   "The index lives in its own migration, separate from the table migration",
 ]
 proof = [

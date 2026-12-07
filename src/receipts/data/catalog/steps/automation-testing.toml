@@ -5,7 +5,7 @@ level = 1
 key = "first-tests"
 title = "Your first pytest tests"
 objective = "Write pytest tests that run your code and assert on the result."
-task = "Write at least three test functions in a test_*.py file, whose names start with test_ and say what they check. Each one calls your code and uses an assert statement to check the result; run them with pytest and commit them."
+task = "Write at least three test functions whose names start with test_ and say what they check, in a test_*.py file. Each one calls your code and uses an assert statement to check the result; run them with pytest and commit them."
 minutes = 40
 rubric = [
   "Each test name starts with test_ and describes the behavior it checks",

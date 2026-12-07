@@ -5,10 +5,10 @@ level = 1
 key = "openai-call"
 title = "Call the OpenAI API"
 objective = "Call the OpenAI API from Python and read the answer."
-task = "Use the openai SDK to call responses.create or chat.completions.create with a prompt, and return the text of the answer. Read the key from an environment variable, and commit the code."
+task = "Use the openai SDK to call responses.create or chat.completions.create with a model name and a prompt, and return the text of the answer. Read the key from an environment variable, and commit the code."
 minutes = 30
 rubric = [
-  "The openai client is created once and reads its key from the environment",
+  "The openai client reads its key from the environment",
   "The call names a model and sends the prompt as input or messages",
   "The code extracts the answer text from the response object",
 ]

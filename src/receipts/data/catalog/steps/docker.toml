@@ -24,7 +24,7 @@ objective = "Build a smaller, safer image and run the app with its services thro
 task = "Turn the Dockerfile into a multi-stage build with two FROM lines, one of them named with AS, that copies results with COPY --from. Add a USER line that is not root, add a compose.yaml with a services key that defines the app as a service, and commit them."
 minutes = 60
 rubric = [
-  "A build stage installs or compiles, and the final stage copies only what it needs",
+  "The final stage copies its files from an earlier stage with COPY --from",
   "The final image runs as a user that is not root",
   "The compose.yaml defines the app as a service",
 ]

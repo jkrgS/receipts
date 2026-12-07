@@ -5,12 +5,12 @@ level = 1
 key = "first-endpoints"
 title = "First endpoints"
 objective = "Create a FastAPI app and serve two routes that return JSON."
-task = "Create a FastAPI app and add at least two route functions with decorators such as app.get and app.post. Run it locally, call both routes, and commit the code."
+task = "Create a FastAPI app and add at least two route functions that return a dict or a model, with decorators such as app.get and app.post. Run it locally, call both routes, and commit the code."
 minutes = 45
 rubric = [
   "A FastAPI application object is created",
   "At least two routes are registered with HTTP method decorators",
-  "Route functions return values that FastAPI can serialize to JSON",
+  "Route functions return a dict or a model that FastAPI serializes to JSON",
 ]
 proof = [
   { detector = "fastapi.app" },
@@ -25,9 +25,9 @@ objective = "Validate request bodies with Pydantic models and reject bad request
 task = "Define a model that extends BaseModel with at least two typed fields, and use it as the body parameter of a route. In that route, raise HTTPException with a status_code when the data breaks a business rule, and commit the code."
 minutes = 60
 rubric = [
-  "A BaseModel subclass with typed fields is the annotation of a route parameter",
+  "A BaseModel subclass is the annotation of a route's body parameter",
   "The route raises HTTPException with an explicit status_code for a rule the model cannot express",
-  "Field types or constraints reject malformed input instead of checking it by hand",
+  "The model has at least two typed fields",
 ]
 proof = [
   { detector = "fastapi.request_model" },

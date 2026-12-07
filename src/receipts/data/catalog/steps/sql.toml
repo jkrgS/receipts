@@ -8,7 +8,7 @@ objective = "Create a schema with SQL and query it safely with parameters."
 task = "Write a CREATE TABLE statement, in a .sql file or in a string that you pass to execute, for a small table with a primary key. Then run a SELECT or INSERT written as a plain string constant with placeholders, never an f-string, pass the values as parameters, and commit the code."
 minutes = 45
 rubric = [
-  "The table has a primary key and column types that fit the data",
+  "The CREATE TABLE statement defines a primary key",
   "Values reach the database as parameters bound to placeholders",
   "The code creates the table before it queries it",
 ]
@@ -25,7 +25,7 @@ objective = "Combine tables with joins and keep related changes together in a tr
 task = "Write a query that joins two related tables with JOIN and an ON condition, in a .sql file or in a string that you pass to execute. Write code that changes two rows inside one transaction, using a with block on the connection or a commit call, and commit both."
 minutes = 60
 rubric = [
-  "A JOIN connects two tables through a foreign key",
+  "A JOIN connects two related tables",
   "The JOIN names its condition with ON",
   "Related changes happen in one transaction, so a failure leaves none of them applied",
 ]

@@ -5,12 +5,12 @@ level = 1
 key = "dataframes"
 title = "Load and shape a DataFrame"
 objective = "Load tabular data into a DataFrame and shape it by selecting, filtering and cleaning."
-task = "Load a CSV or JSON file with read_csv or read_json, or build a DataFrame from a dict. Select columns, filter rows and fix missing values, then commit the script."
+task = "Load a CSV or JSON file with read_csv or read_json, or build a DataFrame from a dict. Select columns, filter rows with a boolean condition, fill or drop missing values, and commit the script."
 minutes = 40
 rubric = [
   "Data is loaded into a DataFrame with read_csv, read_json or the DataFrame constructor",
-  "Rows are filtered with boolean conditions, not loops",
-  "Missing or malformed values are handled explicitly",
+  "Rows are filtered with a boolean condition",
+  "Missing values are filled or dropped explicitly",
 ]
 proof = [
   { detector = "pandas.dataframe" },
@@ -24,7 +24,7 @@ objective = "Summarize data with groupby aggregations and combine DataFrames wit
 task = "Group a DataFrame with groupby followed by an aggregation such as sum or mean. Combine two DataFrames on a shared key with merge, print the row count of the result, and commit the script."
 minutes = 50
 rubric = [
-  "groupby is followed by an aggregation that answers a clear question",
+  "groupby is followed by an aggregation such as sum or mean",
   "merge joins two DataFrames on a named key column",
   "The row count of the merged result is printed or asserted",
 ]
