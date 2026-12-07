@@ -1,0 +1,43 @@
+Revision 2: goal changed to AI engineer (Python)
+10 added · 11 removed · 6 kept · 0 carried over
++ Call an LLM from code (AI Engineering 1)
++ Call the OpenAI API (OpenAI API 1)
++ Prompt Engineering: Basics practice (Prompt Engineering 1)
++ Retrieve, then generate (RAG 1)
++ Structured output and failure handling (AI Engineering 2)
++ LangChain: Basics practice (LangChain 1)
++ OpenAI API: Working practice (OpenAI API 2)
++ Prompt Engineering: Working practice (Prompt Engineering 2)
++ RAG: Working practice (RAG 2)
++ AI Engineering: Practitioner practice (AI Engineering 3)
+- rest-api:1:resource-routes
+- automation-testing:1:first-tests
+- postgresql:1:connect
+- rest-api:2:status-and-errors
+- jwt:1:tokens
+- redis:1:cache
+- automation-testing:2:fixtures-parametrize
+- docker:2:slim-and-compose
+- postgresql:2:migrations-indexes
+- fastapi:3:depends-and-routers
+- rest-api:3:pagination
+Path for maya → AI engineer (Python) · revision 2
+# Step Skill Minutes Proof State
+1 Call an LLM from code AI Engineering 1 40 ai.llm_call next
+2 Typed functions and modules Python 1 32 (−29%) python.typed_functions ×3
+3 First endpoints FastAPI 1 27 (−40%) fastapi.app, fastapi.route ×2
+4 Call the OpenAI API OpenAI API 1 30 ai.openai_call
+5 Prompt Engineering: Basics practice Prompt Engineering 1 60 notes.level_note
+6 Retrieve, then generate RAG 1 60 rag.retrieval
+7 Structured output and failure handling AI Engineering 2 60 ai.structured_output, ai.failure_handling
+8 Model data: dataclasses, comprehensions, exceptions Python 2 43 (−29%) python.dataclass, python.comprehension ×2, python.custom_exception
+9 Kubernetes: Basics practice Kubernetes 1 60 notes.level_note
+10 LangChain: Basics practice LangChain 1 60 notes.level_note
+11 Validate input with Pydantic models FastAPI 2 36 (−40%) fastapi.request_model, fastapi.http_exception
+12 OpenAI API: Working practice OpenAI API 2 90 notes.level_note
+13 Prompt Engineering: Working practice Prompt Engineering 2 90 notes.level_note
+14 RAG: Working practice RAG 2 90 notes.level_note
+15 AI Engineering: Practitioner practice AI Engineering 3 120 notes.level_note
+16 Generators, context managers, pattern matching Python 3 75 python.generator, python.context_manager, python.pattern_matching
+973 of 973 minutes to go · 49 sessions at 20 min a day · ETA 2027-01-25
+Next: Call an LLM from code. Write a function that takes the text to work on, sends a prompt built from it to a language model, and returns the reply text, using the anthropic or openai SDK, or a pydantic_ai Agent. Read the API key from the environment and commit the code.
