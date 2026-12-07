@@ -3,14 +3,14 @@
 import dataclasses
 from dataclasses import dataclass
 
-from receipts.domain.exams import VerdictView
+from receipts.domain.exams import DefenseView, VerdictView
 from receipts.domain.hits import StoredHit, build_permalink
 from receipts.domain.path import Step, find_step
 from receipts.domain.profile import Profile
 from receipts.domain.progress import Proof
 from receipts.domain.receipts import ExamStatus, Receipt
 from receipts.errors import ReceiptsError
-from receipts.service.exam_records import read_record, view_record
+from receipts.service.exam_records import read_defense, read_record, view_defense, view_record
 from receipts.service.planning import PathView, refresh_path
 from receipts.service.session import Session
 
@@ -52,6 +52,7 @@ class ReceiptDetail:
     hits: tuple[StoredHit, ...]
     permalinks: tuple[str | None, ...]
     verdict: VerdictView | None = None
+    defense: DefenseView | None = None
 
 
 def claim_step(session: Session, profile: Profile, step_text: str) -> StepChange:
@@ -98,7 +99,16 @@ def show_receipt(session: Session, profile: Profile, step_text: str) -> ReceiptD
     permalinks = tuple(build_permalink(remotes.get(hit.repo_id), hit) for hit in hits)
     record = read_record(receipt)
     verdict = None if record is None else view_record(record)
-    return ReceiptDetail(view, step, receipt, hits, permalinks, verdict)
+    defense = read_defense(receipt)
+    return ReceiptDetail(
+        view,
+        step,
+        receipt,
+        hits,
+        permalinks,
+        verdict,
+        None if defense is None else view_defense(defense),
+    )
 
 
 def _find_receipt(
