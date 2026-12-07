@@ -1,4 +1,4 @@
-"""Reading what a receipt keeps of its exam, and turning an exam into what the CLI shows."""
+"""Reading an exam or defense a receipt keeps, showing it, and writing the template question."""
 
 from collections.abc import Sequence
 from datetime import UTC, datetime
@@ -33,6 +33,7 @@ from receipts.service.session import Session
 
 _QUOTE_CAP = 160
 _TEXT_CAP = 300
+_PLACE_CAP = 120
 _MIN_QUOTE = 3
 _TEMPLATE_POINTS = ["what the line does", "what would break without it"]
 _TEMPLATE_ASK = " What does it do, and what would break without it?"
@@ -138,8 +139,10 @@ def find_last_micro_task(
 
 
 def _write_template_text(excerpt: Excerpt, number: int, quote: str) -> str:
-    """Write the template question, cutting the quote only as far as the question's cap needs."""
+    """Write the template question, cutting a long place, then the quote, to fit the cap."""
     where = f"{excerpt.path} line {number}" if excerpt.path else f"commit {excerpt.commit}"
+    if len(where) > _PLACE_CAP:
+        where = "…" + where[-(_PLACE_CAP - 1) :]
     head = f"In {where} you wrote: "
     room = max(_TEXT_CAP - len(head) - len(_TEMPLATE_ASK), 0)
     return f"{head}{quote[:room]}{_TEMPLATE_ASK}"

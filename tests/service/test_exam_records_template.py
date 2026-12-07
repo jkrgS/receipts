@@ -1,7 +1,7 @@
 import pytest
 
 from receipts.errors import ReceiptsError
-from receipts.examiner.schema import Citation, Excerpt
+from receipts.examiner.schema import Citation, Excerpt, Question
 from receipts.service.exam_records import build_template_question
 from tests.examiner.samples import make_excerpt
 
@@ -79,3 +79,25 @@ def test_evidence_with_no_line_they_wrote_cannot_be_asked_about(evidence: list[E
         build_template_question(evidence)
 
     assert error.value.message == "The evidence holds no line you wrote to ask about."
+
+
+@pytest.mark.parametrize(
+    ("path_length", "kept"),
+    [(113, "whole"), (114, "cut"), (400, "cut")],
+    ids=["a place of 120", "a place of 121", "a very long place"],
+)
+def test_a_place_over_120_characters_keeps_its_last_119_after_an_ellipsis(
+    path_length: int, kept: str
+) -> None:
+    path = "d" * (path_length - 5) + "/m.py"
+    place = f"{path} line 1"
+
+    question = build_template_question([make_excerpt(path, lines=("y" * 160,))])
+
+    shown = place if kept == "whole" else "…" + place[-119:]
+    assert len(shown) <= 120
+    head, tail = f"In {shown} you wrote: ", f" {ASK}"
+    assert question.question == head + "y" * (300 - len(head) - len(tail)) + tail
+    assert len(question.question) == 300
+    assert Question.model_validate(question.model_dump()) == question
+    assert question.focus == Citation(path=path, line=1, quote="y" * 160)
