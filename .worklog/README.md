@@ -29,7 +29,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
   detectors only cover code skills, so the other skills use a written note as their artifact.
 - **Agent's role:** I asked for three options that stand out from the crowd. The agent read the
   starter kit and 16 rival READMEs, proposed three concepts and recommended this one. I chose it.
-- **Commits:** `caa5264`, `7536431`, `bfe3f76`, `ddb27c7`, `8b7808f`, `12798fd`, `9b704f0`, `73ace99`, `4801a2d`, `2af4652`, `f6c5139`, `99365a9`, `b60a10e`, `9e9682a`, `1b0f4f9`, `65b2250`, `a5d827a`, `00f9ada`, `13d1010`, `d6545a9`, `02b65f4`, `cd2ffcb`, `55706f3`, `5ea9e8c`, `6bf1983`, `9a79815`, `482ab70`, `03cafff`, `f06efd0`, `f7c3299`, `9ca1a12`, `8f827da`, `1184a15`, `56e7b51`, `ede90fa`, `cbf8504`, `f1c6014`, `bcb4458`
+- **Commits:** `caa5264`, `7536431`, `bfe3f76`, `ddb27c7`, `8b7808f`, `12798fd`, `9b704f0`, `73ace99`, `4801a2d`, `2af4652`, `f6c5139`, `99365a9`, `b60a10e`, `9e9682a`, `1b0f4f9`, `65b2250`, `a5d827a`, `00f9ada`, `13d1010`, `d6545a9`, `02b65f4`, `cd2ffcb`, `55706f3`, `5ea9e8c`, `6bf1983`, `9a79815`, `482ab70`, `03cafff`, `f06efd0`, `f7c3299`, `9ca1a12`, `8f827da`, `1184a15`, `56e7b51`, `ede90fa`, `cbf8504`, `f1c6014`, `bcb4458`, `365ef13`, `693ca5e`, `2491de2`, `4310bab`, `e1c31f1`, `2627571`, `b290fd7`
 - **Looking back:**
 
 ### D2. Track proof as a ladder, not a done flag
@@ -44,7 +44,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
   LLM). A score would hide the reason. The LLM can raise a receipt or void it but never create one,
   so the core stays deterministic and works offline.
 - **Agent's role:** proposed by the agent while writing the PRD, which I asked to be detailed.
-- **Commits:** `caa5264`, `795b321`, `921ba44`, `287ed1a`, `cbbce10`, `97bc27f`, `a2f3d20`, `bfe3f76`, `ddb27c7`, `658c489`, `65b2250`, `39d46e1`
+- **Commits:** `caa5264`, `795b321`, `921ba44`, `287ed1a`, `cbbce10`, `97bc27f`, `a2f3d20`, `bfe3f76`, `ddb27c7`, `658c489`, `65b2250`, `39d46e1`, `a71756e`, `5cd78d5`, `13cab54`, `e6382df`, `2b48cef`, `9862d08`, `61378cb`, `e1c31f1`, `2627571`, `44b53da`, `b290fd7`
 - **Looking back:**
 
 ### D3. A CLI that runs in the learner's repo, plus a post-commit hook
@@ -57,7 +57,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
   idiomatic Python and the smallest surface to keep clean. Trade-off: less visual than a web UI;
   Rich tables and panels carry the video.
 - **Agent's role:** the agent laid out the three options with their costs; I chose this one.
-- **Commits:** `795b321`, `0470323`, `3ed3b6e`, `d135b3b`, `dae85fa`, `3d0bace`, `f1a3275`, `97ebf7b`, `fa47ec3`, `7ddd24f`, `b2244dd`, `8f41a49`, `d3d7457`, `c6a85e1`, `725cd49`, `41fda3f`, `856e6d6`, `01d246f`, `c4d3011`, `91e201c`, `2b72567`, `50e9697`, `ddb27c7`, `9227b32`, `00f4f92`, `5ca002b`, `a12503a`, `39d46e1`
+- **Commits:** `795b321`, `0470323`, `3ed3b6e`, `d135b3b`, `dae85fa`, `3d0bace`, `f1a3275`, `97ebf7b`, `fa47ec3`, `7ddd24f`, `b2244dd`, `8f41a49`, `d3d7457`, `c6a85e1`, `725cd49`, `41fda3f`, `856e6d6`, `01d246f`, `c4d3011`, `91e201c`, `2b72567`, `50e9697`, `ddb27c7`, `9227b32`, `00f4f92`, `5ca002b`, `a12503a`, `39d46e1`, `f24a1de`, `2ce498f`, `ad92d6c`, `59e565b`, `3270c04`, `1630478`
 - **Looking back:**
 
 ### D4. Python 3.13 with uv, ruff, mypy --strict and pytest; standard library first
@@ -102,7 +102,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
 - **Why:** a local single-user tool with nine tables doesn't need an ORM. It adds no dependency and
   gives transactions and constraints for free. Trade-off: hand-written SQL and row mapping.
 - **Agent's role:** proposed by the agent in the architecture spec.
-- **Commits:** `795b321`, `0470323`, `934efb0`, `7e461f5`, `8f938b0`, `771dafe`, `4979e2c`, `94eeefc`, `ddb27c7`
+- **Commits:** `795b321`, `0470323`, `934efb0`, `7e461f5`, `8f938b0`, `771dafe`, `4979e2c`, `94eeefc`, `ddb27c7`, `d49d221`, `0b1731c`, `ddf2af7`, `5cca8fc`
 - **Looking back:**
 
 ### D7. pydantic-ai with typed, grounded output; the LLM is optional

@@ -215,7 +215,7 @@ and flow test) and §7.
   three public helpers of `cli/render/plans.py`; a CliRunner test for each command's output and
   errors, and for the revision panel each prints
 - [x] The flow test of architecture §6 (`tests/cli/test_flow_receipts.py`), with its numbers
-- [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
+- [x] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
   findings, and CI is green after the owner pushes
 - [ ] **Checkpoint:** capabilities 1–4 work with no LLM, ready for the owner to try.
 
