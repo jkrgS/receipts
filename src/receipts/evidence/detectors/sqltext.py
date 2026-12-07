@@ -1,0 +1,72 @@
+"""SQL text in Python code: the strings that `execute`-style calls run."""
+
+import ast
+from collections import defaultdict
+from collections.abc import Iterator
+
+from receipts.evidence.detectors.syntax import FUNCTIONS, Function, own_nodes
+
+_SQL_METHODS = frozenset({"execute", "executemany", "executescript"})
+
+
+def sql_texts(tree: ast.Module) -> Iterator[tuple[ast.Call, str]]:
+    """Yield each `execute`-style call whose first argument is SQL text, with that text."""
+    module = _bindings(tree)
+    functions = (node for node in ast.walk(tree) if isinstance(node, FUNCTIONS))
+    for scope in (tree, *functions):
+        local = module if scope is tree else _bindings(scope)
+        for node in own_nodes(scope):
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and node.func.attr in _SQL_METHODS
+                and node.args
+                and (text := _text_of(node.args[0], local, module)) is not None
+            ):
+                yield node, text
+
+
+def _text_of(
+    argument: ast.expr,
+    local: dict[str, list[str | None]],
+    module: dict[str, list[str | None]],
+) -> str | None:
+    """Return the string an argument is, or a name that is bound once to a string constant."""
+    if not isinstance(argument, ast.Name):
+        return _string(argument)
+    values = local.get(argument.id) or module.get(argument.id) or []
+    return values[0] if len(values) == 1 else None
+
+
+def _string(node: ast.expr | None) -> str | None:
+    """Return the text of a string constant, or None for any other node."""
+    return node.value if isinstance(node, ast.Constant) and isinstance(node.value, str) else None
+
+
+def _bindings(scope: ast.Module | Function) -> dict[str, list[str | None]]:
+    """Map each name a scope binds to its bindings: a string constant, or None for any other."""
+    bound: defaultdict[str, list[str | None]] = defaultdict(list)
+    if not isinstance(scope, ast.Module):
+        args = scope.args
+        for arg in (*args.posonlyargs, *args.args, *args.kwonlyargs, args.vararg, args.kwarg):
+            if arg is not None:
+                bound[arg.arg].append(None)
+    assigned: set[int] = set()
+    for node in own_nodes(scope):
+        if isinstance(node, ast.Assign):
+            targets, value = node.targets, node.value
+        elif isinstance(node, ast.AnnAssign) and node.value is not None:
+            targets, value = [node.target], node.value
+        else:
+            targets, value = [], None
+        for target in targets:
+            if isinstance(target, ast.Name):
+                assigned.add(id(target))
+                bound[target.id].append(_string(value))
+        if (
+            isinstance(node, ast.Name)
+            and isinstance(node.ctx, ast.Store)
+            and id(node) not in assigned
+        ):
+            bound[node.id].append(None)
+    return dict(bound)

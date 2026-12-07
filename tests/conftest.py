@@ -13,6 +13,7 @@ from receipts.catalog.loader import load_catalog, load_graph
 from receipts.domain.catalog import Catalog
 from receipts.domain.profile import Profile, SkillLevel
 from receipts.domain.skills import SkillGraph
+from receipts.evidence.detectors import REGISTRY, Detector
 from receipts.service.session import Session
 from receipts.settings import Settings
 from receipts.store.store import Store
@@ -83,6 +84,16 @@ def plain_folder_in_cwd(plain_folder: Path, monkeypatch: pytest.MonkeyPatch) -> 
     """`plain_folder`, with the working directory moved into it."""
     monkeypatch.chdir(plain_folder)
     return plain_folder
+
+
+@pytest.fixture
+def empty_registry() -> Iterator[dict[str, Detector]]:
+    """The detector registry, emptied for the test and refilled afterwards."""
+    saved = dict(REGISTRY)
+    REGISTRY.clear()
+    yield REGISTRY
+    REGISTRY.clear()
+    REGISTRY.update(saved)
 
 
 @pytest.fixture

@@ -1,0 +1,159 @@
+"""AST helpers that several detector families share."""
+
+import ast
+from collections.abc import Iterable, Iterator
+
+from receipts.evidence.detectors.framework import Match
+
+HTTP_VERBS = frozenset({"get", "post", "put", "patch", "delete"})
+FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
+_SCOPES = (*FUNCTIONS, ast.ClassDef)
+_NESTED = (*_SCOPES, ast.Lambda)
+
+type Function = ast.FunctionDef | ast.AsyncFunctionDef
+type Definition = Function | ast.ClassDef
+
+
+def import_nodes(tree: ast.Module, *modules: str) -> Iterator[ast.Import | ast.ImportFrom]:
+    """Yield each absolute import of one of the modules, or of a module inside one of them."""
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            names = [alias.name for alias in node.names]
+        elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+            names = [node.module]
+        else:
+            continue
+        if any(name == mod or name.startswith(f"{mod}.") for name in names for mod in modules):
+            yield node
+
+
+def imports(tree: ast.Module, module: str) -> bool:
+    """Return whether the file imports the module, or a module inside it."""
+    return next(import_nodes(tree, module), None) is not None
+
+
+def dotted(node: ast.AST) -> str:
+    """Return a name, an attribute or a call's callee as `a.b.c`, or "" for anything else."""
+    if isinstance(node, ast.Call):
+        node = node.func
+    parts: list[str] = []
+    while isinstance(node, ast.Attribute):
+        parts.append(node.attr)
+        node = node.value
+    if not isinstance(node, ast.Name):
+        return ""
+    return ".".join([node.id, *reversed(parts)])
+
+
+def is_named(node: ast.AST, *names: str) -> bool:
+    """Return whether the dotted name is one of the names, or ends in `.` and one of them."""
+    name = dotted(node)
+    return any(name == wanted or name.endswith(f".{wanted}") for wanted in names)
+
+
+def is_call_of(node: ast.AST, *names: str) -> bool:
+    """Return whether the node is a call whose callee `is_named` one of the names."""
+    return isinstance(node, ast.Call) and is_named(node, *names)
+
+
+def decorators(node: Definition) -> list[str]:
+    """Return the dotted names of a definition's decorators; a called one names its callee."""
+    return [dotted(decorator) for decorator in node.decorator_list]
+
+
+def route_verb(call: ast.Call) -> str:
+    """Return the attribute a call invokes, such as `get` for `@app.get("/")`, or ""."""
+    return call.func.attr if isinstance(call.func, ast.Attribute) else ""
+
+
+def route_calls(function: Function) -> list[ast.Call]:
+    """Return the decorator calls of a function that invoke an HTTP verb's method."""
+    return [
+        decorator
+        for decorator in function.decorator_list
+        if isinstance(decorator, ast.Call) and route_verb(decorator) in HTTP_VERBS
+    ]
+
+
+def routes(tree: ast.Module) -> Iterator[Function]:
+    """Yield each function with a decorator that calls an HTTP verb's method."""
+    for node in ast.walk(tree):
+        if isinstance(node, FUNCTIONS) and route_calls(node):
+            yield node
+
+
+def scoped(tree: ast.Module) -> Iterator[tuple[ast.AST, str]]:
+    """Yield every node in source order with its nearest function or class, or `<module>`."""
+    stack: list[tuple[ast.AST, str]] = [(tree, "<module>")]
+    while stack:
+        node, scope = stack.pop()
+        yield node, scope
+        inner = node.name if isinstance(node, _SCOPES) else scope
+        stack.extend((child, inner) for child in reversed(list(ast.iter_child_nodes(node))))
+
+
+def own_nodes(scope: ast.Module | Function) -> Iterator[ast.AST]:
+    """Yield the nodes of a body, never entering a nested function, class or lambda."""
+    stack: list[ast.AST] = list(reversed(scope.body))
+    while stack:
+        node = stack.pop()
+        yield node
+        if not isinstance(node, _NESTED):
+            stack.extend(reversed(list(ast.iter_child_nodes(node))))
+
+
+def parameters(function: Function) -> list[tuple[ast.arg, ast.expr | None]]:
+    """Return each positional and keyword-only parameter with its default, or None."""
+    args = function.args
+    positional = [*args.posonlyargs, *args.args]
+    defaults: list[ast.expr | None] = [None] * (len(positional) - len(args.defaults))
+    defaults.extend(args.defaults)
+    return [
+        *zip(positional, defaults, strict=True),
+        *zip(args.kwonlyargs, args.kw_defaults, strict=True),
+    ]
+
+
+def annotated(annotation: ast.expr | None) -> tuple[ast.expr | None, list[ast.expr]]:
+    """Split `Annotated[X, …]` into X and its metadata; any other annotation is its own X."""
+    if (
+        isinstance(annotation, ast.Subscript)
+        and is_named(annotation.value, "Annotated")
+        and isinstance(annotation.slice, ast.Tuple)
+        and annotation.slice.elts
+    ):
+        first, *metadata = annotation.slice.elts
+        return first, metadata
+    return annotation, []
+
+
+def holds_depends(annotation: ast.expr | None) -> bool:
+    """Return whether an `Annotated[…]` annotation has a `Depends(…)` call in its metadata."""
+    return any(
+        is_call_of(node, "Depends") for item in annotated(annotation)[1] for node in ast.walk(item)
+    )
+
+
+def definition(node: Definition) -> Match:
+    """Match a function or class from its first decorator to its end, named after it."""
+    first = min([node.lineno, *(decorator.lineno for decorator in node.decorator_list)])
+    return Match(first, node.end_lineno or node.lineno, node.name)
+
+
+def statement(node: ast.stmt | ast.expr, scope: str) -> Match:
+    """Match a statement or an expression, named after the scope that holds it."""
+    return Match(node.lineno, node.end_lineno or node.lineno, scope)
+
+
+def call_matches(tree: ast.Module, *names: str) -> Iterator[Match]:
+    """Yield a match for each call whose callee is one of the names."""
+    yield from ordered(
+        statement(node, scope)
+        for node, scope in scoped(tree)
+        if isinstance(node, ast.Call) and is_named(node, *names)
+    )
+
+
+def ordered(matches: Iterable[Match]) -> Iterator[Match]:
+    """Yield the matches by first line, then last line."""
+    yield from sorted(matches, key=lambda match: (match.line_start, match.line_end))
