@@ -279,7 +279,7 @@ Specs: examiner §1, §2, §4, §5, §6 and §7 (E2); evidence §4; architecture
   `service/exam_records.py`, `receipts defend`, `exam --pending` grading defenses, the defense in
   `receipt`, `examine_receipt` keeping `DEFENDED`, and every test examiner §7 lists; S6's test and
   golden of `No exams pending.` updated to `No exams or defenses pending.`
-- [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
+- [x] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
   findings, and CI is green after the owner pushes
 
 #### S7c Demo and export. `Decision: D3`, `Decision: D11`

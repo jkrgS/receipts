@@ -44,7 +44,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
   LLM). A score would hide the reason. The LLM can raise a receipt or void it but never create one,
   so the core stays deterministic and works offline.
 - **Agent's role:** proposed by the agent while writing the PRD, which I asked to be detailed.
-- **Commits:** `caa5264`, `795b321`, `921ba44`, `287ed1a`, `cbbce10`, `97bc27f`, `a2f3d20`, `bfe3f76`, `ddb27c7`, `658c489`, `65b2250`, `39d46e1`, `a71756e`, `5cd78d5`, `13cab54`, `e6382df`, `2b48cef`, `9862d08`, `61378cb`, `e1c31f1`, `2627571`, `44b53da`, `b290fd7`, `5d5ecea`
+- **Commits:** `caa5264`, `795b321`, `921ba44`, `287ed1a`, `cbbce10`, `97bc27f`, `a2f3d20`, `bfe3f76`, `ddb27c7`, `658c489`, `65b2250`, `39d46e1`, `a71756e`, `5cd78d5`, `13cab54`, `e6382df`, `2b48cef`, `9862d08`, `61378cb`, `e1c31f1`, `2627571`, `44b53da`, `b290fd7`, `5d5ecea`, `f406b41`, `aea7278`, `faec30a`, `0f19d63`, `80fc448`, `499609a`, `c7d9439`, `5dc9db8`, `98687e8`, `3b9b3ea`, `deb0e49`, `4ccab63`, `9c598e8`, `a832638`, `e46e8bb`, `3386fcc`, `b298d0b`, `281153e`, `7dbd693`
 - **Looking back:**
 
 ### D3. A CLI that runs in the learner's repo, plus a post-commit hook
@@ -57,7 +57,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
   idiomatic Python and the smallest surface to keep clean. Trade-off: less visual than a web UI;
   Rich tables and panels carry the video.
 - **Agent's role:** the agent laid out the three options with their costs; I chose this one.
-- **Commits:** `795b321`, `0470323`, `3ed3b6e`, `d135b3b`, `dae85fa`, `3d0bace`, `f1a3275`, `97ebf7b`, `fa47ec3`, `7ddd24f`, `b2244dd`, `8f41a49`, `d3d7457`, `c6a85e1`, `725cd49`, `41fda3f`, `856e6d6`, `01d246f`, `c4d3011`, `91e201c`, `2b72567`, `50e9697`, `ddb27c7`, `9227b32`, `00f4f92`, `5ca002b`, `a12503a`, `39d46e1`, `f24a1de`, `2ce498f`, `ad92d6c`, `59e565b`, `3270c04`, `1630478`, `dc465d6`, `2d2af55`, `579873a`, `e0da829`, `76384e3`, `cb84441`, `9fc5f06`, `2574788`, `99c1dfa`, `9fc5543`, `0c75d88`, `c8a29b0`, `cd5a8a9`, `1e6853a`, `88ab0a5`, `67477fd`, `9dd27fe`, `481b774`, `dc5ec75`, `afb94dd`, `2a3b092`, `a15f7d6`, `545d7b8`, `38145ed`, `21b31c4`, `95169d6`, `b033cd1`, `2551813`, `f62c4b4`
+- **Commits:** `795b321`, `0470323`, `3ed3b6e`, `d135b3b`, `dae85fa`, `3d0bace`, `f1a3275`, `97ebf7b`, `fa47ec3`, `7ddd24f`, `b2244dd`, `8f41a49`, `d3d7457`, `c6a85e1`, `725cd49`, `41fda3f`, `856e6d6`, `01d246f`, `c4d3011`, `91e201c`, `2b72567`, `50e9697`, `ddb27c7`, `9227b32`, `00f4f92`, `5ca002b`, `a12503a`, `39d46e1`, `f24a1de`, `2ce498f`, `ad92d6c`, `59e565b`, `3270c04`, `1630478`, `dc465d6`, `2d2af55`, `579873a`, `e0da829`, `76384e3`, `cb84441`, `9fc5f06`, `2574788`, `99c1dfa`, `9fc5543`, `0c75d88`, `c8a29b0`, `cd5a8a9`, `1e6853a`, `88ab0a5`, `67477fd`, `9dd27fe`, `481b774`, `dc5ec75`, `afb94dd`, `2a3b092`, `a15f7d6`, `545d7b8`, `38145ed`, `21b31c4`, `95169d6`, `b033cd1`, `2551813`, `f62c4b4`, `c7d9439`, `3b9b3ea`, `9c598e8`, `a832638`
 - **Looking back:**
 
 ### D4. Python 3.13 with uv, ruff, mypy --strict and pytest; standard library first
@@ -118,7 +118,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
   Grounding stops invented praise. Trade-off: one more dependency, pinned.
 - **Agent's role:** the agent checked the current pydantic-ai docs (fallback, timeouts, testing)
   before writing the spec.
-- **Commits:** `795b321`, `7536431`, `658c489`, `39d46e1`, `13d1010`, `496df98`, `3468e34`, `60ea669`, `bd17b53`, `a172c8b`, `896bbb7`, `7035720`, `695d07b`, `533360e`, `5d5ecea`, `dc465d6`, `2d2af55`, `e2da7a2`, `9c94545`, `d3b1645`, `dbd736d`, `579873a`, `e0da829`, `29257be`, `76384e3`, `abfcf97`, `a5bfb29`, `15bb647`, `09cc1c6`, `9dc3483`, `cdee25d`, `cb84441`, `51d11e8`, `9d5aa7b`, `ff31d6c`, `5653154`, `77423d8`, `ea37326`, `1cedebc`
+- **Commits:** `795b321`, `7536431`, `658c489`, `39d46e1`, `13d1010`, `496df98`, `3468e34`, `60ea669`, `bd17b53`, `a172c8b`, `896bbb7`, `7035720`, `695d07b`, `533360e`, `5d5ecea`, `dc465d6`, `2d2af55`, `e2da7a2`, `9c94545`, `d3b1645`, `dbd736d`, `579873a`, `e0da829`, `29257be`, `76384e3`, `abfcf97`, `a5bfb29`, `15bb647`, `09cc1c6`, `9dc3483`, `cdee25d`, `cb84441`, `51d11e8`, `9d5aa7b`, `ff31d6c`, `5653154`, `77423d8`, `ea37326`, `1cedebc`, `f406b41`, `6b8ce9c`, `5c41359`, `c89e4e4`, `fcf1ee5`, `aea7278`, `faec30a`, `0f19d63`, `80fc448`, `499609a`, `c7d9439`, `5dc9db8`, `98687e8`, `3b9b3ea`, `deb0e49`, `4ccab63`, `9c598e8`, `a832638`, `23586d1`, `ce30547`, `e46e8bb`, `047c0f9`, `d6dd6ab`, `3386fcc`, `b298d0b`, `281153e`, `7dbd693`
 - **Looking back:**
 
 ### D8. Specs first, then a fresh Sonnet session per slice, guarded by tools
@@ -150,7 +150,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
   review rounds per slice.
 - **Agent's role:** the agent had let some minors through; I overruled it ("fix everything,
   always"). It wrote the rule into `AGENTS.md`, the reviewer, `/check` and a test.
-- **Commits:** `7b4dd24`, `faded47`, `b2e4c7b`, `8f54bd6`, `6ca4e21`, `092a777`, `5d607bf`, `7449b75`, `a12503a`, `9883a33`, `8f827da`, `0375927`, `3466443`, `2551813`
+- **Commits:** `7b4dd24`, `faded47`, `b2e4c7b`, `8f54bd6`, `6ca4e21`, `092a777`, `5d607bf`, `7449b75`, `a12503a`, `9883a33`, `8f827da`, `0375927`, `3466443`, `2551813`, `421c8ab`
 - **Looking back:**
 
 ### D10. Order the path core first, in waves, and replan by fingerprint
@@ -178,7 +178,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
 - **Why:** the rules forbid personal data, and a path in a public video can't be taken back.
   Trade-off: a second blind `except`, at the CLI's boundary.
 - **Agent's role:** the spec review found three leaks; the agent chose to close them at the edges.
-- **Commits:** `0470323`, `02d21b0`, `bfe3f76`, `833717c`, `771dafe`, `d135b3b`, `3d0bace`, `fa47ec3`, `7ddd24f`, `dc6cca9`, `73ace99`, `39d46e1`, `13d1010`, `496df98`, `9ca1a12`, `3468e34`, `60ea669`, `9fc5f06`, `2574788`, `c8a29b0`, `4e0f753`, `67477fd`, `6ae1cf9`, `a15f7d6`
+- **Commits:** `0470323`, `02d21b0`, `bfe3f76`, `833717c`, `771dafe`, `d135b3b`, `3d0bace`, `fa47ec3`, `7ddd24f`, `dc6cca9`, `73ace99`, `39d46e1`, `13d1010`, `496df98`, `9ca1a12`, `3468e34`, `60ea669`, `9fc5f06`, `2574788`, `c8a29b0`, `4e0f753`, `67477fd`, `6ae1cf9`, `a15f7d6`, `80fc448`, `c7d9439`
 - **Looking back:**
 
 ### D12. Let the local gates stand in for CI between pushes
