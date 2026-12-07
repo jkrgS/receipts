@@ -75,7 +75,6 @@ def _index_curated_steps() -> dict[str, tuple[str, StepTemplate]]:
         f"{graph[skill_id].slug}:{level}:{template.key}": (graph[skill_id].name, template)
         for (skill_id, level), templates in load_catalog().steps.items()
         for template in templates
-        if template.curated
     }
 
 
