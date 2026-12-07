@@ -1,0 +1,109 @@
+"""Verifying a repository: scan its new commits, then issue a receipt for each step they prove."""
+
+import dataclasses
+from dataclasses import dataclass
+from pathlib import Path
+
+from receipts.domain.hits import StoredHit
+from receipts.domain.path import Step
+from receipts.domain.profile import Profile, RepoLink
+from receipts.domain.progress import Proof
+from receipts.domain.receipts import ExamStatus, Receipt
+from receipts.errors import ReceiptsError, format_path
+from receipts.evidence.git import GitRepo
+from receipts.evidence.match import requirements_met
+from receipts.service.planning import PathView, refresh_path, require_goal
+from receipts.service.scanning import ScanReport, scan_repo
+from receipts.service.session import Session
+from receipts.settings import ExamMode
+
+
+@dataclass(frozen=True, slots=True)
+class IssuedReceipt:
+    """A receipt that a verify issued, with the hits that met its step's proof."""
+
+    step: Step
+    receipt: Receipt
+    hits: tuple[StoredHit, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class VerifyReport:
+    """What a verify did: the scan, the receipts issued, and the path as it stands after."""
+
+    repo: RepoLink
+    scan: ScanReport
+    issued: tuple[IssuedReceipt, ...]
+    view: PathView | None
+
+
+def find_repo(session: Session, profile: Profile, start: Path) -> RepoLink:
+    """Return the profile's link to the repository around `start`, or raise if it isn't linked."""
+    root = GitRepo.discover(start).root
+    for link in session.store.repos.list_for(profile.id):
+        if link.root == root:
+            return link
+    raise ReceiptsError(
+        f"{format_path(root)} is not linked to {profile.handle}.",
+        f"Run receipts link {format_path(root)} first.",
+    )
+
+
+def verify(session: Session, profile: Profile, repo: RepoLink) -> VerifyReport:
+    """Scan the repository's new commits and issue a receipt for each step they now prove."""
+    require_goal(profile)
+    scan = scan_repo(session, repo)
+    if scan.head is None:
+        return VerifyReport(repo, scan, (), None)
+    planned = refresh_path(session, profile)
+    issued = _issue_receipts(session, profile, planned)
+    return VerifyReport(
+        repo, scan, issued, dataclasses.replace(refresh_path(session, profile), diff=planned.diff)
+    )
+
+
+def _issue_receipts(
+    session: Session, profile: Profile, planned: PathView
+) -> tuple[IssuedReceipt, ...]:
+    """Save an evidenced receipt for each step whose proof the counted hits meet, in path order."""
+    store = session.store
+    receipts = store.receipts.list_for(profile.id)
+    detectors = {req.detector for step in planned.path.steps for req in step.template.proof}
+    hits = store.hits.list_for(profile.id, detectors)
+    status = ExamStatus.NONE if session.settings.exam_mode is ExamMode.OFF else ExamStatus.PENDING
+    issued: list[IssuedReceipt] = []
+    for step in planned.path.steps:
+        counted = _list_counted_hits(session, receipts.get(step.key), hits)
+        met = requirements_met(step.template.proof, counted)
+        if met is None:
+            continue
+        newest = max(met, key=lambda hit: (hit.committed_at, hit.id))
+        receipt = Receipt(
+            None,
+            profile.id,
+            step.key,
+            step.template.skill_id,
+            step.template.level,
+            Proof.EVIDENCED,
+            newest.repo_id,
+            newest.commit_sha,
+            status,
+            None,
+            None,
+        )
+        saved = store.receipts.save(receipt, [hit.id for hit in met])
+        issued.append(IssuedReceipt(step, saved, met))
+    return tuple(issued)
+
+
+def _list_counted_hits(
+    session: Session, receipt: Receipt | None, hits: list[StoredHit]
+) -> list[StoredHit]:
+    """Return the hits that may earn a step: all of them, none, or those after a rejection."""
+    if receipt is None or (receipt.proof is Proof.CLAIMED and receipt.skipped_reason is None):
+        return hits
+    if receipt.proof is not Proof.REJECTED or receipt.id is None:
+        return []
+    linked = session.store.receipts.list_hits(receipt.id)
+    newest_id = max((hit.id for hit in linked), default=0)
+    return [hit for hit in hits if hit.id > newest_id]
