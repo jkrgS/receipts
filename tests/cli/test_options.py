@@ -153,6 +153,9 @@ def test_help_lists_the_commands_and_the_global_options() -> None:
         pytest.param("gap", "--no-reset", id="gap"),
         pytest.param("path", "--no-replan", id="path"),
         pytest.param("link", "--no-all-history", id="link"),
+        pytest.param("exam", "--no-pending", id="exam-pending"),
+        pytest.param("exam", "--no-quiet", id="exam-quiet"),
+        pytest.param("verify", "--exam", id="verify"),
     ],
 )
 def test_a_flag_has_no_negated_form(tmp_path: Path, command: str, flag: str) -> None:
