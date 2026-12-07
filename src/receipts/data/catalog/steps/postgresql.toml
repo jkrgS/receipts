@@ -21,12 +21,12 @@ level = 2
 key = "migrations-indexes"
 title = "Migrations and indexes"
 objective = "Change a schema through versioned migrations and speed up a query with an index."
-task = "Add a migration file under a migrations or alembic/versions folder that creates a table. Add a second migration with a CREATE INDEX statement for a column you filter on, and commit both."
+task = "Add a migration file under a migrations or alembic/versions folder that creates a table. Add a second migration with a CREATE INDEX statement, or an Alembic op.create_index call, for a column you filter on, and commit both."
 minutes = 60
 rubric = [
   "Each schema change lives in its own numbered or timestamped migration file",
   "An index covers a column that queries filter or join on",
-  "The migrations can be applied in order to an empty database",
+  "The index lives in its own migration, separate from the table migration",
 ]
 proof = [
   { detector = "sql.index" },

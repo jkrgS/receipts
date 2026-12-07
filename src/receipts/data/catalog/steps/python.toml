@@ -21,7 +21,7 @@ level = 2
 key = "data-and-errors"
 title = "Model data: dataclasses, comprehensions, exceptions"
 objective = "Model data with dataclasses, build collections with comprehensions, and signal problems with your own exception."
-task = "Model a small domain such as orders or tasks with a dataclass, and build lists or dicts from it with at least two comprehensions. Define a custom exception class whose name ends in Error, raise it for invalid data, and commit the module."
+task = "Model a small domain such as orders or tasks with a dataclass, and build lists or dicts from it with at least two comprehensions. Define a custom exception class that subclasses Exception, raise it for invalid data, and commit the module."
 minutes = 60
 rubric = [
   "A dataclass holds the data in annotated fields",

@@ -8,7 +8,7 @@ objective = "Cache an expensive result in Redis with an expiry."
 task = "Create a Redis client with Redis or redis.from_url, and cache the result of a slow function under a key with an expiry time. Return the cached value on the second call, and commit the code."
 minutes = 40
 rubric = [
-  "A Redis client connects using settings from configuration",
+  "A Redis client is created with Redis or redis.from_url",
   "A cached value is stored under a clear key with an expiry",
   "The code reads the cache first and computes only on a miss",
 ]

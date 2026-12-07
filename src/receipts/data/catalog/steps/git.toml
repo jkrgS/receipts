@@ -5,12 +5,12 @@ level = 1
 key = "commit-messages"
 title = "Commit messages that explain"
 objective = "Write commit subjects in the conventional format that say what changed."
-task = "Make at least five commits in your practice repo whose subjects follow type(scope): description, such as feat(api): add a health route. Keep each commit small and about one change."
+task = "Make at least five commits in your practice repo whose subjects follow type(scope): description, such as feat(api): add a health route. Write each description in the imperative and say what changed, without vague words like stuff or wip."
 minutes = 20
 rubric = [
   "Subjects start with a type such as feat, fix or docs, then a colon and a description",
-  "Descriptions are imperative and specific, never vague words like stuff or wip",
-  "Each commit holds one logical change",
+  "Descriptions are in the imperative, as in add or fix rather than added or fixes",
+  "Descriptions say what changed instead of using vague words like stuff or wip",
 ]
 proof = [
   { detector = "git.conventional_commit", min_hits = 5 },
@@ -24,9 +24,9 @@ objective = "Keep generated files out of the repository and keep its history rea
 task = "Add a .gitignore with at least three non-comment lines that exclude generated files, caches and local environment files. Keep committing in small steps until the repo holds at least fifteen conventional commits in total."
 minutes = 30
 rubric = [
-  "The .gitignore excludes caches, virtual environments and local environment files",
-  "No generated files or secrets are tracked",
-  "The history shows small commits with conventional subjects",
+  "The .gitignore has at least three patterns that are not comments",
+  "The patterns exclude generated files, caches and local environment files",
+  "Commit subjects keep the type(scope): description format",
 ]
 proof = [
   { detector = "git.gitignore" },

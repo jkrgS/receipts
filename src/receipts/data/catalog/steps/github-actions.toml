@@ -9,7 +9,7 @@ task = "Add a workflow file under .github/workflows with an on key that triggers
 minutes = 40
 rubric = [
   "The workflow triggers on push and on pull requests",
-  "A job checks out the code and sets up the language runtime",
+  "A job checks out the code and installs dependencies",
   "A step runs the test suite, so a failing test fails the job",
 ]
 proof = [
@@ -21,7 +21,7 @@ level = 2
 key = "matrix-cache"
 title = "Matrix builds and caching"
 objective = "Test several versions in parallel with a matrix and speed up runs with a cache."
-task = "Extend the workflow with a matrix over at least two language versions. Add dependency caching, through actions/cache or the cache option of a setup action, and commit the change."
+task = "Extend the workflow with a matrix over at least two language versions, and pass the matrix value to the setup step. Add dependency caching, through actions/cache or the cache option of a setup action, and commit the change."
 minutes = 45
 rubric = [
   "A strategy matrix runs the job for at least two versions",

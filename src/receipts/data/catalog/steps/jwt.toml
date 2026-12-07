@@ -5,11 +5,11 @@ level = 1
 key = "tokens"
 title = "Issue and verify tokens"
 objective = "Issue a signed token on login and verify it on each protected request."
-task = "Write a function that calls jwt.encode to sign a token with an expiry claim, and another that calls jwt.decode to verify it. Read the secret from an environment variable, and commit the code."
+task = "Write a function that calls jwt.encode to sign a token with a subject and an expiry claim, and another that calls jwt.decode to verify it and raises an error for an expired or invalid token. Read the secret from an environment variable, and commit the code."
 minutes = 45
 rubric = [
   "A token is signed with jwt.encode and carries a subject and an expiry claim",
-  "jwt.decode verifies the signature, and an expired or tampered token is rejected",
+  "jwt.decode verifies the token, and an expired or invalid token raises an error",
   "The signing secret comes from configuration, not from the source code",
 ]
 proof = [

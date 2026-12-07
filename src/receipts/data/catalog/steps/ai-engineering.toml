@@ -5,12 +5,12 @@ level = 1
 key = "llm-call"
 title = "Call an LLM from code"
 objective = "Send a prompt to a language model from code and use the reply."
-task = "Write a function that sends a prompt to a language model and returns the reply text, using the anthropic or openai SDK, or a pydantic_ai Agent. Read the API key from the environment and commit the code."
+task = "Write a function that takes the text to work on, sends a prompt built from it to a language model, and returns the reply text, using the anthropic or openai SDK, or a pydantic_ai Agent. Read the API key from the environment and commit the code."
 minutes = 40
 rubric = [
   "The function sends a prompt through an SDK call and returns the reply text",
   "The API key comes from the environment and is never in the source",
-  "The prompt separates the instruction from the input it works on",
+  "The function takes the input text as a parameter and builds the prompt from it",
 ]
 proof = [
   { detector = "ai.llm_call" },

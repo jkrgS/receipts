@@ -5,7 +5,7 @@ level = 1
 key = "resource-routes"
 title = "Resource routes with the right verbs"
 objective = "Expose one resource through routes whose HTTP verbs match what each route does."
-task = "Build routes for one resource, such as notes, in a single file that use at least three different HTTP verbs: get to read, post to create and delete to remove. Commit the file."
+task = "Build routes for one resource, such as notes, with paths that name the resource rather than an action. Use at least three different HTTP verbs in a single file: get to read, post to create and delete to remove. Commit the file."
 minutes = 40
 rubric = [
   "Reading uses get, creating uses post and removing uses delete",
@@ -21,12 +21,12 @@ level = 2
 key = "status-and-errors"
 title = "Status codes and error bodies"
 objective = "Return status codes that tell the client what happened, with error bodies it can act on."
-task = "Set an explicit status_code in at least one route decorator, such as 201 for creation. Raise HTTPException with a 4xx status_code in a second place, such as a 404 for a missing item, and commit it."
+task = "Set an explicit status_code in at least one route decorator, such as 201 for creation. Raise HTTPException with a 4xx status_code and a detail message in a second place, such as a 404 for a missing item, and commit it."
 minutes = 45
 rubric = [
-  "Creating a resource answers with 201 rather than the default 200",
-  "A missing or invalid item answers with a 4xx status code that fits the failure",
-  "Error responses carry a detail message that tells the client what went wrong",
+  "A route decorator sets an explicit status_code",
+  "A missing or invalid item raises HTTPException with a 4xx status_code that fits the failure",
+  "The HTTPException carries a detail message that tells the client what went wrong",
 ]
 proof = [
   { detector = "rest.status_codes", min_hits = 2 },

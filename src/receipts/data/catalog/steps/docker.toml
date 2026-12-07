@@ -5,10 +5,10 @@ level = 1
 key = "containerize"
 title = "Containerize the app"
 objective = "Package the app as an image that starts with one command."
-task = "Write a Dockerfile with a FROM line, steps that install dependencies and copy the code, and a CMD or ENTRYPOINT that starts the app. Build the image, run it, and commit the Dockerfile."
+task = "Write a Dockerfile that starts FROM a base image with a version tag, installs the dependencies, then copies the code, and ends with a CMD or ENTRYPOINT that starts the app. Build the image, run it, and commit the Dockerfile."
 minutes = 40
 rubric = [
-  "The Dockerfile starts from a specific base image with a FROM line",
+  "The Dockerfile starts FROM a base image with a version tag",
   "Dependencies are installed before the app code is copied, so builds can reuse layers",
   "CMD or ENTRYPOINT starts the app without a manual step",
 ]
@@ -21,12 +21,12 @@ level = 2
 key = "slim-and-compose"
 title = "Slim, safe images and compose"
 objective = "Build a smaller, safer image and run the app with its services through compose."
-task = "Turn the Dockerfile into a multi-stage build with two FROM lines, one of them named with AS, that copies results with COPY --from. Add a USER line that is not root, add a compose file with a services key that runs the app, and commit them."
+task = "Turn the Dockerfile into a multi-stage build with two FROM lines, one of them named with AS, that copies results with COPY --from. Add a USER line that is not root, add a compose.yaml with a services key that defines the app as a service, and commit them."
 minutes = 60
 rubric = [
   "A build stage installs or compiles, and the final stage copies only what it needs",
   "The final image runs as a user that is not root",
-  "The compose file defines the app as a service with the ports or environment it needs",
+  "The compose.yaml defines the app as a service",
 ]
 proof = [
   { detector = "docker.multistage" },

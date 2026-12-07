@@ -5,12 +5,12 @@ level = 1
 key = "first-tests"
 title = "Your first pytest tests"
 objective = "Write pytest tests that run your code and assert on the result."
-task = "Write at least three test functions named test_something in a test_*.py file, each with an assert statement that checks the result of calling your code. Run them with pytest and commit them."
+task = "Write at least three test functions in a test_*.py file, whose names start with test_ and say what they check. Each one calls your code and uses an assert statement to check the result; run them with pytest and commit them."
 minutes = 40
 rubric = [
   "Each test name starts with test_ and describes the behavior it checks",
   "Each test calls the code under test and asserts on its result",
-  "The tests cover a failing or edge case as well as the happy path",
+  "At least three test functions sit in a test_*.py file",
 ]
 proof = [
   { detector = "pytest.test_function", min_hits = 3 },
@@ -21,12 +21,12 @@ level = 2
 key = "fixtures-parametrize"
 title = "Fixtures and parametrize"
 objective = "Share setup with fixtures and run one test over many inputs with parametrize."
-task = "Write a fixture with the pytest fixture decorator that builds a shared object, and use it in a test. Write a second test with pytest.mark.parametrize that runs at least three input cases, and commit both."
+task = "Write a fixture with the pytest fixture decorator that builds a shared object, and use it in a test. Write a second test with pytest.mark.parametrize that runs at least three cases, each with its own input and expected result, and commit both."
 minutes = 50
 rubric = [
   "A fixture builds shared setup, and tests receive it as an argument",
   "A parametrize decorator feeds at least three cases into one test",
-  "The cases cover normal and edge inputs instead of copying the test body",
+  "Each parametrized case supplies its own input and expected result",
 ]
 proof = [
   { detector = "pytest.fixture" },

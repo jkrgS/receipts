@@ -21,12 +21,12 @@ level = 2
 key = "groupby-merge"
 title = "Group, aggregate and merge"
 objective = "Summarize data with groupby aggregations and combine DataFrames with merge."
-task = "Group a DataFrame with groupby followed by an aggregation such as sum or mean. Combine two DataFrames on a shared key with merge, and commit the script."
+task = "Group a DataFrame with groupby followed by an aggregation such as sum or mean. Combine two DataFrames on a shared key with merge, print the row count of the result, and commit the script."
 minutes = 50
 rubric = [
   "groupby is followed by an aggregation that answers a clear question",
   "merge joins two DataFrames on a named key column",
-  "The result is checked, for example by its row count, so a bad join is noticed",
+  "The row count of the merged result is printed or asserted",
 ]
 proof = [
   { detector = "pandas.groupby" },
