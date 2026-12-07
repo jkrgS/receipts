@@ -272,6 +272,8 @@ Specs: evidence §6 and §7 (E1); examiner §5 (`start_background_exam`); archit
 
 Specs: examiner §1, §2, §4, §5, §6 and §7 (E2); evidence §4; architecture §1–3, §6 and §7.
 
+- [ ] First, in its own commit with `Decision: D9`: the commit hook checks each body line's width
+  (architecture §9, ruling 34)
 - [ ] The contracts and views, the two agents with their instructions, validators and prompt,
   `guard_grade`, `ask` and `grade`, `service/defending.py`, the views and template in
   `service/exam_records.py`, `receipts defend`, `exam --pending` grading defenses, the defense in
@@ -342,10 +344,10 @@ Specs: architecture §1, §8 and §10; the check skill's guards (`.claude/skills
   200 lines
 - [ ] Session logs in `agent-logs/`: the owner brings the denylist up to date, then
   `scripts/agent_logs/` (architecture §10) renders every session from kick-off on. The planner
-  drafts the keep and cut lists, and **the owner approves them and reads the transcripts before
-  anything is published.** The planner writes `agent-logs/README.md`: how the work ran, what was
-  left out, and how to read the transcripts. Then the `check` skill, whose guards cover
-  `agent-logs/`.
+  drafts the keep and cut lists, the keep list holding each exchange the work log cites, and **the
+  owner approves them and reads the transcripts before anything is published.** The planner
+  writes `agent-logs/README.md`: how the work ran, what was left out, and how to read the
+  transcripts. Then the `check` skill, whose guards cover `agent-logs/`.
 - [ ] Video, 3 minutes or less, screen only (script below); uploaded unlisted
 - [ ] `gh repo edit jkrgS/receipts --visibility public --accept-visibility-change-consequences`,
   then a ruleset on `main` that blocks force pushes and deletion (free once the repo is public)
@@ -556,12 +558,13 @@ Choices made while building, a short paragraph each. Real decisions also go in t
 33. **Agent logs, day 4:** a dry run found that `opencode session export --sanitize` replaces every
     message's text and every tool call with a marker, so the logs would show nothing of the work.
     S8a builds `scripts/agent_logs/` instead. It exports the sessions as they are and keeps the
-    build: the arrangements between the owner and the planner stay out unless the owner keeps a
-    message, and a tool call that touched a private name is dropped whole. Home paths, the account
-    name, the denylist's names, emails and secrets are replaced with the check skill's own
-    patterns. It renders one readable transcript per session rather than publishing the raw JSON,
-    whose 40 MB of tool output would bury the work, and where an escaped newline before a
-    decorator reads as an email address.
+    build. The owner chose to leave out the talk between the owner and the planner, which mixes the
+    build with arrangements outside it, unless the owner keeps a message; the keep list brings back
+    each exchange the work log's decisions cite, so a reader can check them. A tool call that
+    touched a private name is dropped whole. Home paths, the account name, emails, secrets and the
+    denylist's names are replaced with the check skill's own patterns. It renders one readable
+    transcript per session rather than publishing the raw JSON, whose 40 MB of tool output would
+    bury the work, and where an escaped newline before a decorator reads as an email address.
 34. **Commit bodies, day 4:** the planner's `1cedebc` runs its body past 72 characters on one line,
     as `5653154` and `77423d8` did. A body-width check joins the commit hook in the first commit
     after the push that carries `1cedebc`, because CI checks a push's commits with the script at

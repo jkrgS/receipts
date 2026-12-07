@@ -602,7 +602,8 @@ def uninstall_hook(session: Session, profile: Profile, start: Path) -> HookChang
   as a file there, and is never receipts' hook. So `install_hook` never writes through a link,
   which could carry the hook's absolute paths out of `.git`: it treats a link at `post-commit` as
   a hook that isn't receipts', and with `force` renames the link itself. `uninstall_hook` leaves a
-  link alone.
+  link at `post-commit` alone, as a hook that isn't receipts', and puts a link at
+  `post-commit.local` back by renaming the link itself.
 - The hook is this script, written as UTF-8 and made executable (`0o755`), with each value
   passed through `shlex.quote`:
 
@@ -667,6 +668,9 @@ Tests on temporary repos:
   install; a foreign hook refused, then chained with `force`; an existing `post-commit.local`;
   `core.hooksPath` inside `.git` and outside it; uninstall with and without a chained hook; and
   no hook. One test quotes a home path that holds a space and a `'`.
+- Links at `post-commit` and `post-commit.local`, dangling ones included: install refuses a link,
+  `force` renames the link itself, nothing is ever written through one, and uninstall leaves a
+  link at `post-commit` alone and puts one at `post-commit.local` back.
 - The CLI's output for each case.
 - End to end, with `RECEIPTS_EXAM_MODE=off`: install the hook, put a `post-commit.local` that
   writes a file, commit a file that earns a receipt, and find the receipt in the store and the
