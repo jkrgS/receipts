@@ -102,6 +102,13 @@ def own_nodes(scope: ast.Module | Function) -> Iterator[ast.AST]:
             stack.extend(reversed(list(ast.iter_child_nodes(node))))
 
 
+def status_code(call: ast.Call) -> ast.expr | None:
+    """Return a call's status code: its first argument, else its `status_code` keyword."""
+    if call.args:
+        return call.args[0]
+    return next((keyword.value for keyword in call.keywords if keyword.arg == "status_code"), None)
+
+
 def parameters(function: Function) -> list[tuple[ast.arg, ast.expr | None]]:
     """Return each positional and keyword-only parameter with its default, or None."""
     args = function.args

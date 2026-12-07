@@ -9,6 +9,7 @@ from receipts.evidence.detectors.syntax import (
     own_nodes,
     parameters,
     statement,
+    status_code,
 )
 from tests.evidence.detectors.syntax import first_function, parse_expression
 
@@ -96,3 +97,22 @@ def test_statement_spans_the_node_and_takes_the_given_scope() -> None:
     match = statement(node, "outer")
 
     assert (match.line_start, match.line_end, match.symbol) == (1, 3, "outer")
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        pytest.param("E(404)", "404", id="first-argument"),
+        pytest.param("E(404, status_code=500)", "404", id="argument-before-keyword"),
+        pytest.param("E(detail='x', status_code=404)", "404", id="keyword"),
+        pytest.param("E(detail='x')", None, id="neither"),
+        pytest.param("E()", None, id="no-arguments"),
+    ],
+)
+def test_status_code(source: str, expected: str | None) -> None:
+    call = parse_expression(source)
+    assert isinstance(call, ast.Call)
+
+    code = status_code(call)
+
+    assert (ast.unparse(code) if code else None) == expected
