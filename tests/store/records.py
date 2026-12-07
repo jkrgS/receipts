@@ -1,4 +1,4 @@
-"""Helpers the store tests share: receipts, and a profile with a linked repository."""
+"""Helpers the store tests share: receipts, seeded hits, and a profile with a linked repository."""
 
 from pathlib import Path
 
