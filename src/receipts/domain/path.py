@@ -9,6 +9,7 @@ from receipts.domain.catalog import Catalog, StepTemplate
 from receipts.domain.gap import Gap, GapItem, Reason, Transfer
 from receipts.domain.profile import Goal
 from receipts.domain.skills import SkillGraph
+from receipts.errors import ReceiptsError
 
 _TRANSFER_LEVELS = (1, 2)
 _MIN_MINUTES = 10
@@ -120,3 +121,30 @@ def _sort(steps: Mapping[str, Step], order: Mapping[str, _OrderKey]) -> list[Ste
         ordered.append(steps[key])
         sorter.done(key)
     return ordered
+
+
+def find_step(path: LearningPath, text: str) -> Step:
+    """Return the step that `text` names: its 1-based position, a key, or the start of one."""
+    text = text.strip()
+    keys = [step.key for step in path.steps]
+    if text.isdecimal():
+        position = int(text)
+        if not 1 <= position <= len(keys):
+            raise ReceiptsError(
+                f"Step {position} is not in the path.", "Run receipts path to see its steps."
+            )
+        return path.steps[position - 1]
+    folded = text.casefold()
+    matches = [key for key in keys if key == folded] or (
+        [key for key in keys if key.startswith(folded)] if folded else []
+    )
+    if not matches:
+        raise ReceiptsError(
+            f"No step matches '{text}'.",
+            "Use a step's number from receipts path, or the start of its key, such as fastapi:1.",
+        )
+    if len(matches) > 1:
+        raise ReceiptsError(
+            f"'{text}' matches {len(matches)} steps: {', '.join(matches)}.", "Type more of the key."
+        )
+    return path.steps[keys.index(matches[0])]
