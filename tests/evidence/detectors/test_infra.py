@@ -38,6 +38,9 @@ MULTISTAGE = "FROM node:20 AS build\nRUN npm ci\nFROM nginx:1\nCOPY --from=build
         pytest.param(
             "Dockerfile", "# FROM a AS b\n# FROM c\n# COPY --from=b /x /y\n", [], id="comments"
         ),
+        pytest.param(
+            "Dockerfile", "COPY --from=x /a /b\nFROM a AS b\nFROM c\n", [], id="copy-before-from"
+        ),
         pytest.param("notes.txt", MULTISTAGE, [], id="not-a-dockerfile"),
     ],
 )
