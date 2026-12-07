@@ -43,6 +43,15 @@ def git_repo_in_cwd(git_repo: TempRepo, monkeypatch: pytest.MonkeyPatch) -> Temp
 
 
 @pytest.fixture
+def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A home directory inside `tmp_path`, which `Path.home()` returns."""
+    path = tmp_path / "home"
+    path.mkdir()
+    monkeypatch.setenv("HOME", str(path))
+    return path
+
+
+@pytest.fixture
 def graph() -> SkillGraph:
     """The packaged skill graph."""
     return load_graph()
