@@ -53,12 +53,13 @@ class Paths:
             )
             for step in path.steps
         )
+        fingerprint = inputs.fingerprint()
         with self._connection:
             row = self._connection.execute(
                 "INSERT INTO paths (profile_id, revision, fingerprint, reason, created_at, inputs)"
                 " VALUES (?, (SELECT COALESCE(MAX(revision), 0) + 1 FROM paths"
                 " WHERE profile_id = ?), ?, ?, ?, ?) RETURNING id, revision, created_at",
-                (profile_id, profile_id, inputs.fingerprint(), reason, now(), inputs.to_json()),
+                (profile_id, profile_id, fingerprint, reason, now(), inputs.to_json()),
             ).fetchone()
             self._connection.executemany(
                 "INSERT INTO path_steps (path_id, position, step_key, skill_id, level, minutes,"
@@ -70,7 +71,7 @@ class Paths:
             )
         return StoredPath(
             row["revision"],
-            inputs.fingerprint(),
+            fingerprint,
             reason,
             datetime.fromisoformat(row["created_at"]),
             inputs,
