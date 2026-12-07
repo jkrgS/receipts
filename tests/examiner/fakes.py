@@ -50,16 +50,10 @@ def _tool_call(info: AgentInfo, verdict: Verdict) -> ToolCallPart:
     return ToolCallPart(info.output_tools[0].name, verdict.model_dump())
 
 
-def make_agent(
-    primary: Script, fallback: Script | None = None, *, timeout_s: float | None = None
-) -> Agent[ExamContext, Verdict]:
+def make_agent(primary: Script, fallback: Script | None = None) -> Agent[ExamContext, Verdict]:
     """Build the real examiner on scripted models."""
     return build_examiner(
-        primary.model(),
-        fallback.model() if fallback else None,
-        ModelSettings(max_tokens=1200, request_timeout=timeout_s)
-        if timeout_s
-        else ModelSettings(max_tokens=1200),
+        primary.model(), fallback.model() if fallback else None, ModelSettings(max_tokens=1200)
     )
 
 

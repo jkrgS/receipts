@@ -1,7 +1,5 @@
 """Examiner values the tests share: a small excerpt, the context built on it, and a verdict."""
 
-from dataclasses import replace
-
 from receipts.examiner.schema import Citation, ExamContext, Excerpt, Verdict
 
 CODE = ("def add(a: int, b: int) -> int:", "    return a + b")
@@ -52,8 +50,3 @@ def make_verdict(
             "next_micro_task": "Annotate the next function in app/util.py.",
         }
     )
-
-
-def with_level(ctx: ExamContext, level: int) -> ExamContext:
-    """Return `ctx` as a step of another level."""
-    return replace(ctx, level=level)
