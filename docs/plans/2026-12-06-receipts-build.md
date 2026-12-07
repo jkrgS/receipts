@@ -224,22 +224,22 @@ and flow test) and §7.
 Specs: examiner §1–6 and §9; evidence §6 (step 7); architecture §1–4, §6 ("What S6 adds to the
 commands" and its flow test), §7 and §8.
 
-- [ ] `examiner/schema.py`, `context.py` (`make_context`), `prompts.py`, `agents.py` (with the
+- [x] `examiner/schema.py`, `context.py` (`make_context`), `prompts.py`, `agents.py` (with the
   banner off), `grounding.py` (`check_citations`, `validate_verdict`), `guard.py`
   (`injection_suspected`, `guard_verdict`), `faults.py` (`build_fault_models`), `failures.py`
   (`describe_failure`, `log_failure`) and `service.py` (`Answer`, `run_agent`, `examine`), and
   `Settings.find_missing_key`, with every test in examiner §9; `tests/conftest.py` removes the two
   key variables as it is imported and keeps them in `REMOVED_KEYS`
-- [ ] `domain/exams.py` (`VerdictOutcome`, `CitedLine`, `VerdictView`, `ExamView`),
+- [x] `domain/exams.py` (`VerdictOutcome`, `CitedLine`, `VerdictView`, `ExamView`),
   `service/exam_records.py` and `service/examining.py`, with `hold_exam_lock`, and their
   tests (examiner §5 and §9); `verify` examines inline, starts the background exam, or defers with
   `--no-exam` (evidence §6, step 7), tested for each case
-- [ ] `cli/exam.py` (`receipts exam [STEP] [--pending] [--quiet]`), `verify --no-exam`, and
+- [x] `cli/exam.py` (`receipts exam [STEP] [--pending] [--quiet]`), `verify --no-exam`, and
   `cli/render/exams.py`: the exam block in `verify`, `exam` and `receipt`, and `next`'s micro-task
   line; a CliRunner test for each, with the fake examiner and with faults
-- [ ] S5b's flow test, CliRunner tests, goldens and service tests updated for the offline exam that
+- [x] S5b's flow test, CliRunner tests, goldens and service tests updated for the offline exam that
   `verify` now runs (architecture §6)
-- [ ] The flow test of architecture §6 (`tests/cli/test_flow_exam.py`), with its outputs
+- [x] The flow test of architecture §6 (`tests/cli/test_flow_exam.py`), with its outputs
 - [ ] A run against the real API: the owner's, locally with their key, or `evals.yml` once S7d is
   pushed (ruling 27); adjust the prompt if verdicts are off, and log the change as a ruling
 - [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
