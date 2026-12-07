@@ -58,6 +58,8 @@ def test_change_gap_keeps_the_overrides_for_the_next_call(
         pytest.param("Git", "Git", 4, id="one-above-a-practitioner"),
         pytest.param("Kubernetes:3", "Kubernetes", 3, id="explicit-level"),
         pytest.param("Docker:1", "Docker", 1, id="explicit-level-below-the-profile"),
+        pytest.param("88", "Kubernetes", 1, id="skill-id"),
+        pytest.param("88:2", "Kubernetes", 2, id="skill-id-with-level"),
         pytest.param("k8s:2", "Kubernetes", 2, id="alias-with-level"),
         pytest.param("Node.js:5", "Node.js", 5, id="dotted-name-with-level"),
     ],

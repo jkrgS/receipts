@@ -103,8 +103,8 @@ def _require_goal(profile: Profile) -> Goal:
 
 def _parse_addition(session: Session, profile: Profile, text: str) -> tuple[Skill, int]:
     """Split `SKILL[:LEVEL]` into a skill and its target level."""
-    name, _, tail = text.rpartition(":")
-    if not tail.isdecimal():
+    name, sep, tail = text.rpartition(":")
+    if not sep or not tail.isdecimal():
         skill = session.graph.resolve(text)
         return skill, min(_MAX_LEVEL, profile.level(skill.id) + 1)
     level = int(tail)
