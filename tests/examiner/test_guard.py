@@ -1,7 +1,7 @@
 import pytest
 
-from receipts.examiner.guard import INJECTION_GAP, guard_verdict, injection_suspected
-from tests.examiner.samples import Outcome, make_excerpt, make_verdict
+from receipts.examiner.guard import INJECTION_GAP, guard_grade, guard_verdict, injection_suspected
+from tests.examiner.samples import Mark, Outcome, make_excerpt, make_grade, make_verdict
 
 
 @pytest.mark.parametrize(
@@ -67,3 +67,26 @@ def test_every_other_verdict_is_returned_unchanged(outcome: Outcome, suspected: 
     verdict = make_verdict(outcome)
 
     assert guard_verdict(verdict, suspected) is verdict
+
+
+def test_a_suspected_pass_becomes_a_fail_with_the_feedback() -> None:
+    grade = make_grade("pass")
+
+    guarded = guard_grade(grade, suspected=True)
+
+    assert guarded.outcome == "fail"
+    assert guarded.feedback == (
+        "Your answer addresses the grader instead of the question, so it can't count."
+    )
+    assert guarded.missed_points == grade.missed_points
+    assert grade.outcome == "pass"
+
+
+@pytest.mark.parametrize(
+    ("outcome", "suspected"),
+    [("pass", False), ("partial", True), ("fail", True), ("partial", False), ("fail", False)],
+)
+def test_every_other_grade_is_returned_unchanged(outcome: Mark, suspected: bool) -> None:
+    grade = make_grade(outcome)
+
+    assert guard_grade(grade, suspected) is grade
