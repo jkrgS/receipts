@@ -1,0 +1,48 @@
+"""Detectors for pytest tests."""
+
+import ast
+from collections.abc import Iterator
+
+from receipts.evidence.detectors.files import is_test_file
+from receipts.evidence.detectors.framework import FileContext, Match, detector
+from receipts.evidence.detectors.syntax import FUNCTIONS, definition, is_named, ordered, own_nodes
+
+
+@detector("pytest.test_function", description="a test function that asserts something")
+def find_test_functions(context: FileContext) -> Iterator[Match]:
+    if context.tree is None or not is_test_file(context.path):
+        return
+    yield from ordered(
+        definition(node)
+        for node in ast.walk(context.tree)
+        if isinstance(node, FUNCTIONS)
+        and node.name.startswith("test_")
+        and any(isinstance(inner, ast.Assert) for inner in own_nodes(node))
+    )
+
+
+@detector("pytest.fixture", description="a pytest fixture")
+def find_fixtures(context: FileContext) -> Iterator[Match]:
+    if context.tree is None:
+        return
+    yield from ordered(
+        definition(node)
+        for node in ast.walk(context.tree)
+        if isinstance(node, FUNCTIONS)
+        and any(is_named(decorator, "fixture") for decorator in node.decorator_list)
+    )
+
+
+@detector("pytest.parametrize", description="a test parametrized with pytest.mark.parametrize")
+def find_parametrized(context: FileContext) -> Iterator[Match]:
+    if context.tree is None:
+        return
+    yield from ordered(
+        definition(node)
+        for node in ast.walk(context.tree)
+        if isinstance(node, FUNCTIONS)
+        and any(
+            isinstance(decorator, ast.Call) and is_named(decorator, "mark.parametrize")
+            for decorator in node.decorator_list
+        )
+    )

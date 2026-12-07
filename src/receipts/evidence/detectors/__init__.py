@@ -1,6 +1,6 @@
 """Detectors: patterns in the code a commit added; importing this package registers them all."""
 
-from receipts.evidence.detectors import fastapi, python, rest
+from receipts.evidence.detectors import fastapi, python, rest, testing
 from receipts.evidence.detectors.framework import (
     REGISTRY,
     Detector,
@@ -23,4 +23,5 @@ __all__ = [
     "python",
     "rest",
     "run_file",
+    "testing",
 ]
