@@ -1,9 +1,10 @@
-import fcntl
 from pathlib import Path
 
 import pytest
+from pydantic_ai import Agent
 
 from receipts.domain.profile import Profile
+from receipts.examiner.schema import ExamContext, Verdict
 from receipts.service import profiles
 from receipts.service.profiles import load_profile, set_skill
 from receipts.service.session import Session
@@ -135,17 +136,11 @@ def test_exam_holds_the_exam_lock_while_it_examines(
     held: list[bool] = []
     script = use_examiner(monkeypatch, make_verdict("pass"))
 
-    def probe() -> object:
-        with (home / "exam.lock").open("a") as other:
-            try:
-                fcntl.flock(other, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError:
-                held.append(True)
-            else:
-                held.append(False)
+    def probe() -> Agent[ExamContext, Verdict]:
+        held.append(is_lock_held(home))
         return make_agent(script)
 
-    use_agent(monkeypatch, probe)  # type: ignore[arg-type]  # the probe returns the agent
+    use_agent(monkeypatch, probe)
     run_cli(home, "exam", "1")
 
     assert held == [True]
