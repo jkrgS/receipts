@@ -10,7 +10,7 @@ from receipts.errors import ReceiptsError
 from receipts.service.receipts import RejectedStepError, claim_step, skip_step
 from receipts.service.session import Session
 from tests.service.receipts import KEY, save_proof
-from tests.store.hits import make_hit
+from tests.store.records import make_hit
 
 
 @pytest.fixture

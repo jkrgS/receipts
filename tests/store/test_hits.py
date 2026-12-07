@@ -3,7 +3,7 @@ from pathlib import Path
 
 from receipts.domain.hits import StoredHit
 from receipts.store.store import Store
-from tests.store.hits import link_maya, make_hit
+from tests.store.records import link_maya, make_hit
 from tests.store.rows import read_rows
 
 

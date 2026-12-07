@@ -12,7 +12,7 @@ from tests.practice import UTIL
 from tests.repos import TempRepo
 from tests.service.receipts import save_proof
 from tests.service.repos import link_practice, verify_repo
-from tests.store.hits import make_hit
+from tests.store.records import make_hit
 
 pytestmark = pytest.mark.usefixtures("fixed_today")
 GITHUB = "https://github.com/maya/practice.git"

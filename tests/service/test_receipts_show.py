@@ -9,7 +9,7 @@ from receipts.errors import ReceiptsError
 from receipts.service.receipts import NoReceiptError, ReceiptDetail, show_receipt
 from receipts.service.session import Session
 from tests.service.receipts import KEY, save_proof
-from tests.store.hits import make_hit
+from tests.store.records import make_hit
 
 GITHUB = "https://github.com/maya/practice.git"
 

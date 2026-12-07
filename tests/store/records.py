@@ -1,9 +1,7 @@
 """Helpers the store tests share: hits, receipts, and a profile with a linked repository."""
 
-import dataclasses
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
 
 from receipts.domain.hits import Hit
 from receipts.domain.profile import RepoLink
@@ -44,12 +42,31 @@ def link_maya(store: Store, home: Path, handle: str = "maya") -> tuple[StoredPro
     return profile, store.repos.link(profile.id, home / handle, None, None)
 
 
-def make_receipt(profile_id: int, step_key: str = KEY, **changes: Any) -> Receipt:
-    """Build an evidenced receipt for a step, with fields replaced from `changes`."""
-    receipt = Receipt(
-        None, profile_id, step_key, 7, 1, Proof.EVIDENCED, None, None, ExamStatus.NONE, None, None
+def make_receipt(
+    profile_id: int,
+    step_key: str = KEY,
+    *,
+    proof: Proof = Proof.EVIDENCED,
+    repo_id: int | None = None,
+    commit_sha: str | None = None,
+    exam_status: ExamStatus = ExamStatus.NONE,
+    exam_note: str | None = None,
+    skipped_reason: str | None = None,
+) -> Receipt:
+    """Build a receipt for a step, for skill 7 at level 1, with any of these fields replaced."""
+    return Receipt(
+        id=None,
+        profile_id=profile_id,
+        step_key=step_key,
+        skill_id=7,
+        level=1,
+        proof=proof,
+        repo_id=repo_id,
+        commit_sha=commit_sha,
+        exam_status=exam_status,
+        exam_note=exam_note,
+        skipped_reason=skipped_reason,
     )
-    return dataclasses.replace(receipt, **changes)
 
 
 def seed_hits(store: Store, profile_id: int, repo_id: int, count: int) -> list[int]:
