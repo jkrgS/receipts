@@ -1,12 +1,12 @@
 from pathlib import Path
 
 from pydantic_ai import Agent
-from pydantic_ai.exceptions import ContentFilterError
+from pydantic_ai.exceptions import ContentFilterError, ModelAPIError
 
 from receipts.examiner.failures import log_failure
 from receipts.examiner.schema import ExamContext, Verdict
 from receipts.examiner.service import run_agent
-from tests.examiner.fakes import make_settings
+from tests.examiner.fakes import Script, make_agent, make_settings
 from tests.examiner.samples import make_context
 
 
@@ -73,3 +73,15 @@ def test_a_log_that_cannot_be_written_does_not_stop_the_exam(tmp_path: Path) -> 
     answer = run_agent(_cannot_build, "p", make_context(), make_settings(blocker))
 
     assert answer.failure == "unexpected examiner error (details in receipts.log)"
+
+
+def test_a_group_logs_its_failure_text_not_the_groups_own_message(tmp_path: Path) -> None:
+    primary = Script([ModelAPIError("first", "down")], "first")
+    fallback = Script([ModelAPIError("second", "down")], "second")
+
+    run_agent(lambda: make_agent(primary, fallback), "p", make_context(), make_settings(tmp_path))
+
+    assert _lines(tmp_path) == [
+        "FallbackExceptionGroup: both models failed: "
+        "first: provider error (ModelAPIError); second: provider error (ModelAPIError)"
+    ]

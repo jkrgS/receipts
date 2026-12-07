@@ -1,9 +1,12 @@
+import importlib
 from pathlib import Path
 
+import pydantic_ai
 import pytest
 from pydantic_ai.exceptions import ModelAPIError, UnexpectedModelBehavior
 from pydantic_ai.messages import ModelResponse, TextPart
 
+from receipts.examiner import agents
 from receipts.examiner.agents import model_settings
 from tests.examiner.fakes import GOOD, Script, Step, make_agent, make_settings
 from tests.examiner.samples import make_citation, make_context, make_verdict
@@ -21,6 +24,14 @@ def test_the_request_settings_follow_the_timeout(tmp_path: Path) -> None:
         "max_tokens": 1200,
         "temperature": 0.0,
     }
+
+
+def test_importing_the_agents_turns_the_banner_off(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(pydantic_ai, "BANNER_ENABLED", True)
+
+    importlib.reload(agents)
+
+    assert pydantic_ai.BANNER_ENABLED is False
 
 
 def test_a_grounded_verdict_is_the_output() -> None:

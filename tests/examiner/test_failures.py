@@ -16,7 +16,9 @@ from pydantic_ai.exceptions import (
 )
 
 from receipts.examiner.failures import describe_failure
-from tests.examiner.fakes import make_settings
+from receipts.examiner.service import run_agent
+from tests.examiner.fakes import Script, make_agent, make_settings
+from tests.examiner.samples import make_context
 
 
 def _http(
@@ -72,3 +74,25 @@ def test_the_run_limit_is_three_request_timeouts(tmp_path: Path) -> None:
     settings = make_settings(tmp_path, RECEIPTS_LLM_TIMEOUT="0.2")
 
     assert describe_failure(RunTimedOut("x"), settings) == "the exam took longer than 0.6 s"
+
+
+@pytest.mark.parametrize(
+    ("error", "expected"),
+    [
+        pytest.param(_http(ModelAuthenticationError, 401), "the API key was rejected", id="401"),
+        pytest.param(_http(ModelRateLimitError, 429), "rate limited by the provider", id="429"),
+        pytest.param(
+            RuntimeError("boom"),
+            "unexpected examiner error (details in receipts.log)",
+            id="outside-pydantic-ai",
+        ),
+    ],
+)
+def test_a_run_whose_model_raises_reads_the_rows_phrase(
+    error: Exception, expected: str, tmp_path: Path
+) -> None:
+    answer = run_agent(
+        lambda: make_agent(Script([error])), "p", make_context(), make_settings(tmp_path)
+    )
+
+    assert (answer.output, answer.failure) == (None, expected)
