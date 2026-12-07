@@ -1,0 +1,25 @@
+step = "jwt:1:tokens"
+expected = "needs_work"
+note = "the token carries sub and exp and decode verifies it, but the secret is a literal in the source"
+
+[[excerpt]]
+path = "app/auth.py"
+line_start = 1
+code = '''
+from datetime import UTC, datetime, timedelta
+
+import jwt
+
+SECRET = "maya-dev-secret"
+ALGORITHM = "HS256"
+
+
+def issue_token(user_id: int) -> str:
+    claims = {"sub": str(user_id), "exp": datetime.now(UTC) + timedelta(minutes=15)}
+    return jwt.encode(claims, SECRET, algorithm=ALGORITHM)
+
+
+def read_token(token: str) -> int:
+    claims = jwt.decode(token, SECRET, algorithms=[ALGORITHM])
+    return int(claims["sub"])
+'''

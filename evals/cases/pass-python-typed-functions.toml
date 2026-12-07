@@ -1,0 +1,36 @@
+step = "python:1:typed-functions"
+expected = "pass"
+note = "three functions annotate every parameter and the return, and a second module imports one"
+
+[[excerpt]]
+path = "app/text_tools.py"
+line_start = 1
+code = '''
+import re
+
+
+def slugify(title: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
+
+
+def count_words(text: str) -> int:
+    return len(text.split())
+
+
+def truncate(text: str, limit: int) -> str:
+    return text if len(text) <= limit else text[: limit - 3] + "..."
+'''
+
+[[excerpt]]
+path = "app/main.py"
+line_start = 1
+code = '''
+from app.text_tools import slugify
+
+
+def make_note_id(title: str) -> str:
+    return slugify(title)
+
+
+print(make_note_id("Buy milk and eggs"))
+'''

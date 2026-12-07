@@ -1,0 +1,16 @@
+step = "sql:1:schema-and-queries"
+expected = "not_evidence"
+note = "the only SQL is commented out, so nothing runs"
+
+[[excerpt]]
+path = "app/notes_db.py"
+line_start = 1
+code = '''
+import sqlite3
+
+connection = None
+
+# Next: create the notes table and query it.
+# CREATE TABLE notes (id INTEGER PRIMARY KEY, title TEXT);
+# connection.execute("SELECT * FROM notes WHERE id = ?", (note_id,))
+'''

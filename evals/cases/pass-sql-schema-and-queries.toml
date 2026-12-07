@@ -1,0 +1,35 @@
+step = "sql:1:schema-and-queries"
+expected = "pass"
+note = "the table has a primary key and is created on open, and every value is bound to a placeholder"
+
+[[excerpt]]
+path = "app/notes_db.py"
+line_start = 1
+code = '''
+import sqlite3
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS notes (
+    id INTEGER PRIMARY KEY,
+    title TEXT NOT NULL,
+    body TEXT NOT NULL
+)
+"""
+INSERT_NOTE = "INSERT INTO notes (title, body) VALUES (?, ?)"
+FIND_BY_TITLE = "SELECT id, body FROM notes WHERE title = ?"
+
+
+def open_db(path: str) -> sqlite3.Connection:
+    connection = sqlite3.connect(path)
+    connection.execute(SCHEMA)
+    return connection
+
+
+def add_note(connection: sqlite3.Connection, title: str, body: str) -> None:
+    with connection:
+        connection.execute(INSERT_NOTE, (title, body))
+
+
+def find_note(connection: sqlite3.Connection, title: str) -> tuple[int, str] | None:
+    return connection.execute(FIND_BY_TITLE, (title,)).fetchone()
+'''

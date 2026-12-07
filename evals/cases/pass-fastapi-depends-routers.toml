@@ -1,0 +1,57 @@
+step = "fastapi:3:depends-and-routers"
+expected = "pass"
+note = "get_session yields inside a with block, two routes inject it, and the app includes the router"
+
+[[excerpt]]
+path = "app/deps.py"
+line_start = 1
+code = '''
+from collections.abc import Iterator
+
+from sqlmodel import Session
+
+from app.db import engine
+
+
+def get_session() -> Iterator[Session]:
+    with Session(engine) as session:
+        yield session
+'''
+
+[[excerpt]]
+path = "app/routes/notes.py"
+line_start = 1
+code = '''
+from fastapi import APIRouter, Depends
+from sqlmodel import Session, select
+
+from app.deps import get_session
+from app.models import Note
+
+router = APIRouter(prefix="/notes")
+
+
+@router.get("")
+def list_notes(session: Session = Depends(get_session)) -> list[Note]:
+    return list(session.exec(select(Note)))
+
+
+@router.post("")
+def create_note(note: Note, session: Session = Depends(get_session)) -> Note:
+    session.add(note)
+    session.commit()
+    session.refresh(note)
+    return note
+'''
+
+[[excerpt]]
+path = "app/main.py"
+line_start = 1
+code = '''
+from fastapi import FastAPI
+
+from app.routes import notes
+
+app = FastAPI()
+app.include_router(notes.router)
+'''

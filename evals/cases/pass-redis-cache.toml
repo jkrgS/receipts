@@ -1,0 +1,33 @@
+step = "redis:1:cache"
+expected = "pass"
+note = "a client, a cache read first, and a computed report stored with an expiry; the first two imports were already there"
+
+[[excerpt]]
+path = "app/reports.py"
+line_start = 1
+added = [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
+code = '''
+import json
+
+import redis
+
+from app.db import load_note_texts
+
+cache = redis.Redis(host="localhost", port=6379, decode_responses=True)
+TTL_SECONDS = 300
+
+
+def build_report(user_id: int) -> dict[str, int]:
+    lengths = [len(text) for text in load_note_texts(user_id)]
+    return {"notes": len(lengths), "characters": sum(lengths)}
+
+
+def get_report(user_id: int) -> dict[str, int]:
+    key = f"report:{user_id}"
+    cached = cache.get(key)
+    if cached is not None:
+        return json.loads(cached)
+    report = build_report(user_id)
+    cache.set(key, json.dumps(report), ex=TTL_SECONDS)
+    return report
+'''

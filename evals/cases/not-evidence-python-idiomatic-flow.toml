@@ -1,0 +1,19 @@
+step = "python:3:idiomatic-flow"
+expected = "not_evidence"
+note = "empty stubs: no generator, no context manager and no match statement"
+
+[[excerpt]]
+path = "app/flow.py"
+line_start = 1
+code = '''
+def read_lines(path):
+    pass
+
+
+class Resource:
+    pass
+
+
+def describe(value):
+    pass
+'''

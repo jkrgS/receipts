@@ -1,0 +1,28 @@
+step = "rest-api:2:status-and-errors"
+expected = "needs_work"
+note = "the 404 is raised with a detail message, but no route decorator sets a status_code"
+
+[[excerpt]]
+path = "app/routes.py"
+line_start = 1
+code = '''
+from fastapi import FastAPI, HTTPException
+
+from app.store import NOTES, Note, NoteIn
+
+app = FastAPI()
+
+
+@app.post("/notes")
+def create_note(payload: NoteIn) -> Note:
+    note = Note(id=len(NOTES) + 1, title=payload.title)
+    NOTES[note.id] = note
+    return note
+
+
+@app.get("/notes/{note_id}")
+def read_note(note_id: int) -> Note:
+    if note_id not in NOTES:
+        raise HTTPException(status_code=404, detail=f"Note {note_id} does not exist")
+    return NOTES[note_id]
+'''

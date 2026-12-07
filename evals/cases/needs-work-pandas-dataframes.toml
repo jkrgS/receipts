@@ -1,0 +1,16 @@
+step = "pandas:1:dataframes"
+expected = "needs_work"
+note = "the data is loaded and filtered with a boolean condition, but missing values are never handled"
+
+[[excerpt]]
+path = "analysis/orders.py"
+line_start = 1
+code = '''
+import pandas as pd
+
+orders = pd.read_csv("data/orders.csv")
+paid = orders[orders["status"] == "paid"]
+large = paid[paid["total"] > 100]
+summary = large[["order_id", "customer", "total"]]
+print(summary.head())
+'''
