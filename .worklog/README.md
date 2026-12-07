@@ -29,7 +29,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
   detectors only cover code skills, so the other skills use a written note as their artifact.
 - **Agent's role:** I asked for three options that stand out from the crowd. The agent read the
   starter kit and 16 rival READMEs, proposed three concepts and recommended this one. I chose it.
-- **Commits:** `caa5264`, `7536431`
+- **Commits:** `caa5264`, `7536431`, `bfe3f76`
 - **Looking back:**
 
 ### D2. Track proof as a ladder, not a done flag
@@ -44,7 +44,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
   LLM). A score would hide the reason. The LLM can raise a receipt or void it but never create one,
   so the core stays deterministic and works offline.
 - **Agent's role:** proposed by the agent while writing the PRD, which I asked to be detailed.
-- **Commits:** `caa5264`, `795b321`, `921ba44`
+- **Commits:** `caa5264`, `795b321`, `921ba44`, `287ed1a`, `cbbce10`, `97bc27f`, `a2f3d20`, `bfe3f76`
 - **Looking back:**
 
 ### D3. A CLI that runs in the learner's repo, plus a post-commit hook
@@ -57,7 +57,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
   idiomatic Python and the smallest surface to keep clean. Trade-off: less visual than a web UI;
   Rich tables and panels carry the video.
 - **Agent's role:** the agent laid out the three options with their costs; I chose this one.
-- **Commits:** `795b321`
+- **Commits:** `795b321`, `0470323`
 - **Looking back:**
 
 ### D4. Python 3.13 with uv, ruff, mypy --strict and pytest; standard library first
@@ -89,7 +89,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
   the rest get generic steps.
 - **Agent's role:** the agent found the two meanings of the parent links while reading the graph
   and proposed the overlay.
-- **Commits:** `795b321`, `1678d65`, `253a1db`, `9464190`, `9f50b51`, `7cf7bbb`, `3d59b78`, `09988d7`, `cb7cbfc`, `6daeda4`, `14f2560`, `a22a0bc`, `75f77d9`, `75c3b03`, `7209292`, `d6994da`, `efb2b13`, `cb9e366`, `9882877`, `dea9097`, `739aab0`, `46fbfdb`, `cb796cf`, `08a38cb`, `dbb39e4`, `9aa3282`, `0d9cf9e`, `faded47`, `8f54bd6`, `c4c445a`, `759cbe7`, `52f0174`, `b7f3fcb`, `921ba44`, `93fe0cf`
+- **Commits:** `795b321`, `1678d65`, `253a1db`, `9464190`, `9f50b51`, `7cf7bbb`, `3d59b78`, `09988d7`, `cb7cbfc`, `6daeda4`, `14f2560`, `a22a0bc`, `75f77d9`, `75c3b03`, `7209292`, `d6994da`, `efb2b13`, `cb9e366`, `9882877`, `dea9097`, `739aab0`, `46fbfdb`, `cb796cf`, `08a38cb`, `dbb39e4`, `9aa3282`, `0d9cf9e`, `faded47`, `8f54bd6`, `c4c445a`, `759cbe7`, `52f0174`, `b7f3fcb`, `921ba44`, `93fe0cf`, `ff0159f`, `edfb0de`, `1585780`, `8ceafb0`, `df85233`, `73bd473`, `9a9dc4e`, `c4e9357`, `d5f4755`, `6eef380`, `ea9bd06`, `9dc1bdc`
 - **Looking back:**
 
 ### D6. SQLite through the standard library
@@ -102,7 +102,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
 - **Why:** a local single-user tool with nine tables doesn't need an ORM. It adds no dependency and
   gives transactions and constraints for free. Trade-off: hand-written SQL and row mapping.
 - **Agent's role:** proposed by the agent in the architecture spec.
-- **Commits:** `795b321`
+- **Commits:** `795b321`, `0470323`
 - **Looking back:**
 
 ### D7. pydantic-ai with typed, grounded output; the LLM is optional
@@ -135,7 +135,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
   Rules that tools enforce don't depend on memory. Trade-off: specs must be exact; day 3 went there.
 - **Agent's role:** the model split is my standing rule. The agent designed the slices, commands and
   guardrails after checking the opencode docs, and caught five spec gaps before handing over.
-- **Commits:** `a243fd2`, `b700ec1`, `259c7ee`, `9c7dad0`, `61f546c`, `321ad89`, `e7d73f7`, `4b023cc`, `eb269c0`, `4c932d1`, `d25f641`, `5831382`, `2470d85`, `5c991a0`, `7f4623f`, `e577443`, `19bbb6f`, `a90dbac`, `f69966d`, `b287545`, `7b4dd24`, `33be6ad`, `d210169`, `d087783`, `1b3fe36`, `f26461c`, `1413504`, `56a929e`, `8be50c4`
+- **Commits:** `a243fd2`, `b700ec1`, `259c7ee`, `9c7dad0`, `61f546c`, `321ad89`, `e7d73f7`, `4b023cc`, `eb269c0`, `4c932d1`, `d25f641`, `5831382`, `2470d85`, `5c991a0`, `7f4623f`, `e577443`, `19bbb6f`, `a90dbac`, `f69966d`, `b287545`, `7b4dd24`, `33be6ad`, `d210169`, `d087783`, `1b3fe36`, `f26461c`, `1413504`, `56a929e`, `8be50c4`, `59be0e0`, `02d21b0`
 - **Looking back:**
 
 ### D9. Fix every finding before a slice closes, and let tools enforce it
@@ -150,7 +150,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
   review rounds per slice.
 - **Agent's role:** the agent had let some minors through; I overruled it ("fix everything,
   always"). It wrote the rule into `AGENTS.md`, the reviewer, `/check` and a test.
-- **Commits:** `7b4dd24`, `faded47`, `b2e4c7b`, `8f54bd6`, `6ca4e21`, `092a777`, `5d607bf`
+- **Commits:** `7b4dd24`, `faded47`, `b2e4c7b`, `8f54bd6`, `6ca4e21`, `092a777`, `5d607bf`, `7449b75`
 - **Looking back:**
 
 ### D10. Order the path core first, in waves, and replan by fingerprint
@@ -165,7 +165,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
   order reproducible, so golden paths pin it. Trade-off: a fixed heuristic, no learner choice.
 - **Agent's role:** proposed by the agent in the planning spec; I accepted it. Before S3 it checked
   every golden number with a simulation of the written rules.
-- **Commits:** `921ba44`
+- **Commits:** `921ba44`, `80661fb`, `8f1712c`, `cbbce10`, `0470323`, `97bc27f`, `60ae2ae`
 - **Looking back:**
 
 ### D11. Keep home paths and tokens off every screen, table and log
@@ -178,7 +178,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
 - **Why:** the rules forbid personal data, and a path in a public video can't be taken back.
   Trade-off: a second blind `except`, at the CLI's boundary.
 - **Agent's role:** the spec review found three leaks; the agent chose to close them at the edges.
-- **Commits:**
+- **Commits:** `0470323`, `02d21b0`, `bfe3f76`
 - **Looking back:**
 
 ## Anything else

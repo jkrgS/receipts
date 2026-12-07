@@ -112,24 +112,24 @@ Specs: planning §1–4; architecture §1–3 and §7.
 Specs: planning §2 (the step files), §5 and §6; architecture §1–3 and §7; evidence §3 (what each
 detector matches, for writing the tasks).
 
-- [ ] `domain/catalog.py`: `Requirement`, `StepTemplate`, `generic_step()` (with its `ValueError`),
+- [x] `domain/catalog.py`: `Requirement`, `StepTemplate`, `generic_step()` (with its `ValueError`),
   `Catalog.steps` (empty by default) and `Catalog.templates()`, with tests for the generic fields
   and for `templates()`: a skill and level's curated templates when it has any, else the generic
   one
-- [ ] The loader, refactored first with no change in behaviour: `CatalogError` and the shared
+- [x] The loader, refactored first with no change in behaviour: `CatalogError` and the shared
   helpers move to `catalog/_read.py`. Then the step models in `catalog/_schema.py`,
   `build_steps()` in `catalog/_steps.py`, `build_catalog(..., steps_toml, version)`,
   `load_catalog()` reading `steps/*.toml`, and the `edges.toml` rule against a repeated
   prerequisite (§1). One test per rule, each mutation-checked (conventions, "Tests")
-- [ ] `data/catalog/steps/<slug>.toml` for the 16 skills of the §2 table: all 31 curated steps,
+- [x] `data/catalog/steps/<slug>.toml` for the 16 skills of the §2 table: all 31 curated steps,
   written to "Writing the steps", and a test that the packaged steps match the table (skill,
   level, key, title, minutes, proof), with each objective one sentence under 140 characters
   (`is_one_sentence`, moved to `tests/catalog/prose.py`) and no backticks in any text
-- [ ] `domain/path.py` with `plan_path`: tests for the step key and minutes, both dependency rules,
+- [x] `domain/path.py` with `plan_path`: tests for the step key and minutes, both dependency rules,
   the heap order, an empty gap, and the three golden paths of §5
-- [ ] `domain/progress.py`: tests for each state rule, `next`, the fields and counts, proven
+- [x] `domain/progress.py`: tests for each state rule, `next`, the fields and counts, proven
   levels, `eta`, `sessions`, the path diff, an empty path, and the golden progress and diff of §6
-- [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
+- [x] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
   findings, and CI is green after the owner pushes
 
 ### S4 Store and the CLI for profile, gap and path (day 4 afternoon, about 3 h). `Decision: D3`, `Decision: D6`, `Decision: D10`, `Decision: D11`
