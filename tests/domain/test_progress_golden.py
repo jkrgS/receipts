@@ -16,10 +16,11 @@ def test_mayas_golden_progress(maya: Profile, graph: SkillGraph, catalog: Catalo
 
     result = progress(path, MAYA_RECEIPTS, 20, TODAY)
 
-    states = [entry.state for entry in result.steps]
-    done, skipped, nxt = StepState.DONE, StepState.SKIPPED, StepState.NEXT
-    assert states[:6] == [done, done, nxt, skipped, done, done]
-    assert set(states[6:]) == {StepState.TODO}
+    done, skipped, todo = StepState.DONE, StepState.SKIPPED, StepState.TODO
+    assert [entry.state for entry in result.steps] == [
+        *(done, done, StepState.NEXT, skipped, done, done),
+        *[todo] * 11,
+    ]
     assert result.next is not None
     assert (result.next.step.key, result.next.note) == (
         "rest-api:1:resource-routes",
@@ -35,7 +36,9 @@ def test_mayas_golden_progress(maya: Profile, graph: SkillGraph, catalog: Catalo
     }
     assert (result.done_minutes, result.remaining_minutes) == (148, 576)
     assert result.eta == date(2027, 1, 5)
-    assert {graph[i].name: level for i, level in result.proven_levels.items()} == PROVEN
+    assert {
+        graph[skill_id].name: level for skill_id, level in result.proven_levels.items()
+    } == PROVEN
     assert list(result.proven_levels) == [graph.resolve(name).id for name in PROVEN]
 
 
@@ -44,9 +47,11 @@ def test_mayas_ai_path_progress(maya: Profile, graph: SkillGraph, catalog: Catal
 
     result = progress(path, MAYA_RECEIPTS, 20, TODAY)
 
-    done = [number for number, entry in enumerate(result.steps, 1) if entry.state is StepState.DONE]
-    assert done == [2, 3, 8]
-    assert result.steps[0].state is StepState.NEXT
+    done, todo = StepState.DONE, StepState.TODO
+    assert [entry.state for entry in result.steps] == [
+        *(StepState.NEXT, done, done, todo, todo, todo, todo, done),
+        *[todo] * 7,
+    ]
     assert dict(result.by_proof) == {
         Proof.CLAIMED: 0,
         Proof.EVIDENCED: 2,
@@ -56,4 +61,6 @@ def test_mayas_ai_path_progress(maya: Profile, graph: SkillGraph, catalog: Catal
     }
     assert (result.done_minutes, result.remaining_minutes) == (102, 811)
     assert result.eta == date(2027, 1, 17)
-    assert {graph[i].name: level for i, level in result.proven_levels.items()} == PROVEN
+    assert {
+        graph[skill_id].name: level for skill_id, level in result.proven_levels.items()
+    } == PROVEN

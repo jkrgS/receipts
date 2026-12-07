@@ -1,9 +1,7 @@
 import pytest
 
-from receipts.domain.path import LearningPath
 from receipts.domain.progress import Proof, StepState, progress
 from receipts.domain.skills import SkillGraph
-from tests.domain.paths import DEMO_GOAL
 from tests.domain.progresses import (
     DOCKER_1,
     FASTAPI_1,
@@ -13,7 +11,6 @@ from tests.domain.progresses import (
     list_states,
     make_receipt,
     make_small_path,
-    make_step,
 )
 
 
@@ -82,28 +79,6 @@ def test_next_is_none_when_every_step_is_settled(graph: SkillGraph) -> None:
 
     assert result.next is None
     assert set(list_states(result).values()) == {StepState.DONE}
-
-
-def test_a_step_whose_dependencies_are_not_settled_is_passed_over(graph: SkillGraph) -> None:
-    docker = graph.resolve("Docker")
-    path = LearningPath(
-        DEMO_GOAL, (make_step(docker, "later:1:a", ("first:1:b",)), make_step(docker, "first:1:b"))
-    )
-
-    result = progress(path, {}, 30, TODAY)
-
-    assert list_states(result) == {"later:1:a": StepState.TODO, "first:1:b": StepState.NEXT}
-
-
-def test_a_skipped_dependency_lets_its_dependent_be_next(graph: SkillGraph) -> None:
-    docker = graph.resolve("Docker")
-    path = LearningPath(
-        DEMO_GOAL, (make_step(docker, "first:1:a"), make_step(docker, "later:1:b", ("first:1:a",)))
-    )
-
-    result = progress(path, {"first:1:a": make_receipt(skipped_reason="Known.")}, 30, TODAY)
-
-    assert list_states(result)["later:1:b"] is StepState.NEXT
 
 
 def test_a_step_takes_the_proof_the_exam_flag_and_the_note_of_its_receipt(

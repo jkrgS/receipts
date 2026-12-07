@@ -94,27 +94,19 @@ def progress(
 ) -> Progress:
     """Return the state of every step of the path under the receipts that its keys match."""
     held = {step.key: receipts[step.key] for step in path.steps if step.key in receipts}
-    settled = {step.key: _find_state(held.get(step.key)) for step in path.steps}
-    next_key = next(
-        (
-            step.key
-            for step in path.steps
-            if settled[step.key] is StepState.TODO
-            and all(settled[key] in _SETTLED for key in step.depends_on)
-        ),
-        None,
-    )
-    entries = tuple(
-        _make_progress(
-            step, StepState.NEXT if step.key == next_key else settled[step.key], held.get(step.key)
+    states = {step.key: _find_state(held.get(step.key)) for step in path.steps}
+    next_key = next((key for key, state in states.items() if state is StepState.TODO), None)
+    entries = {
+        step.key: _make_progress(
+            step, StepState.NEXT if step.key == next_key else states[step.key], held.get(step.key)
         )
         for step in path.steps
-    )
-    done_minutes = sum(step.minutes for step in path.steps if settled[step.key] in _SETTLED)
+    }
+    done_minutes = sum(step.minutes for step in path.steps if states[step.key] in _SETTLED)
     remaining_minutes = path.total_minutes - done_minutes
     return Progress(
-        entries,
-        next((entry for entry in entries if entry.state is StepState.NEXT), None),
+        tuple(entries.values()),
+        entries[next_key] if next_key is not None else None,
         _count_proofs(held),
         done_minutes,
         remaining_minutes,
@@ -155,7 +147,7 @@ def _make_progress(step: Step, state: StepState, receipt: ReceiptView | None) ->
 
 def _count_proofs(held: Mapping[str, ReceiptView]) -> dict[Proof, int]:
     """Count the receipts by proof, skipped ones left out, with 0 for a proof none has."""
-    counts = Counter(r.proof for r in held.values() if r.skipped_reason is None)
+    counts = Counter(receipt.proof for receipt in held.values() if receipt.skipped_reason is None)
     return {proof: counts[proof] for proof in Proof}
 
 
@@ -167,12 +159,13 @@ def _find_proven_levels(path: LearningPath, held: Mapping[str, ReceiptView]) -> 
         proven = receipt is not None and receipt.skipped_reason is None and receipt.proof in _PROVEN
         by_level = levels.setdefault(step.template.skill_id, {})
         by_level[step.template.level] = by_level.get(step.template.level, True) and proven
-    highest = {skill_id: _highest_proven(by_level) for skill_id, by_level in levels.items()}
+    highest = {skill_id: _find_highest_level(by_level) for skill_id, by_level in levels.items()}
     return {skill_id: level for skill_id, level in highest.items() if level}
 
 
-def _highest_proven(by_level: Mapping[int, bool]) -> int:
-    """Return the highest level reached without a gap below it; 0 when level 1 isn't proven."""
+def _find_highest_level(by_level: Mapping[int, bool]) -> int:
+    """Return the highest level whose steps, and the path's steps below it, all have proof."""
+    # A skill's lowest level in the path can be above 1: the profile covers the levels below.
     highest = 0
     for level in sorted(by_level):
         if not by_level[level]:

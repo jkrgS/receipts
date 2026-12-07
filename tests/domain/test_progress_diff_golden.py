@@ -54,5 +54,15 @@ def test_the_diff_from_the_overridden_path_back_to_mayas_golden_path(
 
     diff = path_diff(list_keys(overridden), golden, MAYA_RECEIPTS)
 
-    assert (diff.added, diff.removed) == (("github-actions:1:ci",), ("kubernetes:1:practice-l1",))
-    assert diff.kept == tuple(key for key in list_keys(golden) if key != "github-actions:1:ci")
+    assert diff == PathDiff(
+        added=("github-actions:1:ci",),
+        removed=("kubernetes:1:practice-l1",),
+        kept=tuple(key for key in list_keys(golden) if key != "github-actions:1:ci"),
+        carried=(
+            "python:1:typed-functions",
+            "fastapi:1:first-endpoints",
+            "automation-testing:1:first-tests",
+            "postgresql:1:connect",
+            "python:2:data-and-errors",
+        ),
+    )

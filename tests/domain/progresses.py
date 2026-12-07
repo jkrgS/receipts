@@ -2,10 +2,10 @@
 
 from datetime import date
 
-from receipts.domain.path import LearningPath, Step, plan_path
+from receipts.domain.path import LearningPath, plan_path
 from receipts.domain.progress import Progress, Proof, ReceiptView, StepState
-from receipts.domain.skills import Skill, SkillGraph
-from tests.domain.paths import BARE_CATALOG, make_gap, make_item, make_template
+from receipts.domain.skills import SkillGraph
+from tests.domain.paths import BARE_CATALOG, make_gap, make_item
 
 TODAY = date(2026, 12, 7)
 DOCKER_1 = "docker:1:practice-l1"
@@ -33,11 +33,6 @@ def make_small_path(graph: SkillGraph) -> LearningPath:
         make_item(graph, "FastAPI", 0, 2),
     )
     return plan_path(gap, graph, BARE_CATALOG)
-
-
-def make_step(skill: Skill, key: str, depends_on: tuple[str, ...] = ()) -> Step:
-    """Build a one-level step of a skill with the given key and dependencies."""
-    return Step(key, make_template(skill, 1, key), 30, None, depends_on)
 
 
 def list_states(result: Progress) -> dict[str, StepState]:
