@@ -38,7 +38,7 @@ def test_imports(source: str, expected: bool) -> None:
     assert imports(ast.parse(source), "fastapi") is expected
 
 
-def test_import_nodes_gives_the_statements_of_any_listed_module() -> None:
+def test_find_import_nodes_gives_the_statements_of_any_listed_module() -> None:
     tree = ast.parse("import psycopg2\nimport os\nfrom asyncpg import connect\n")
 
     found = sorted(
@@ -60,7 +60,7 @@ def test_import_nodes_gives_the_statements_of_any_listed_module() -> None:
         pytest.param("'text'", "", id="constant"),
     ],
 )
-def test_dotted(source: str, expected: str) -> None:
+def test_format_dotted(source: str, expected: str) -> None:
     assert format_dotted(parse_expression(source)) == expected
 
 
@@ -102,7 +102,7 @@ def test_is_call_of_needs_a_call() -> None:
     assert not is_call_of(parse_expression("HTTPException"), "HTTPException")
 
 
-def test_decorators_name_what_a_called_decorator_calls() -> None:
+def test_list_decorators_name_what_a_called_decorator_calls() -> None:
     function = first_function(
         dedent(
             """\
@@ -145,7 +145,7 @@ def test_routes_are_functions_with_a_decorator_that_calls_an_http_verb() -> None
     assert sorted(function.name for function in find_routes(tree)) == ["a", "b"]
 
 
-def test_route_calls_are_the_decorators_that_call_a_verb() -> None:
+def test_list_route_calls_are_the_decorators_that_call_a_verb() -> None:
     function = first_function(
         dedent(
             """\

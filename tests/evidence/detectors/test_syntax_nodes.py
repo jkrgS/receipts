@@ -15,7 +15,7 @@ from receipts.evidence.detectors.syntax import (
 from tests.evidence.detectors.syntax import first_function, parse_expression
 
 
-def test_own_nodes_never_enters_a_nested_function_class_or_lambda() -> None:
+def test_walk_own_nodes_never_enters_a_nested_function_class_or_lambda() -> None:
     function = first_function(
         "def f():\n    a = 1\n    def g():\n        b = 2\n    class C:\n        c = 3\n"
         "    d = lambda: e\n    return a\n"
@@ -26,7 +26,7 @@ def test_own_nodes_never_enters_a_nested_function_class_or_lambda() -> None:
     assert names == {"a", "d"}
 
 
-def test_parameters_pair_each_one_with_its_default() -> None:
+def test_list_parameters_pair_each_one_with_its_default() -> None:
     function = first_function("def f(a, b=1, /, c=2, *args, d, e=3, **kwargs): pass")
 
     found = [
@@ -47,7 +47,7 @@ def test_parameters_pair_each_one_with_its_default() -> None:
         pytest.param("list[int]", "list[int]", [], id="other-subscript"),
     ],
 )
-def test_annotated(source: str, base: str, metadata: list[str]) -> None:
+def test_split_annotated(source: str, base: str, metadata: list[str]) -> None:
     found_base, found_metadata = split_annotated(parse_expression(source))
 
     assert found_base is not None
@@ -57,7 +57,7 @@ def test_annotated(source: str, base: str, metadata: list[str]) -> None:
     )
 
 
-def test_annotated_of_no_annotation_is_nothing() -> None:
+def test_split_annotated_of_no_annotation_is_nothing() -> None:
     assert split_annotated(None) == (None, [])
 
 
@@ -76,7 +76,7 @@ def test_holds_depends(source: str, expected: bool) -> None:
     assert holds_depends(parse_expression(source)) is expected
 
 
-def test_definition_starts_at_the_first_decorator_and_is_named_after_the_function() -> None:
+def test_match_definition_starts_at_the_first_decorator_and_is_named_after_the_function() -> None:
     function = first_function(
         dedent(
             """\
@@ -94,7 +94,7 @@ def test_definition_starts_at_the_first_decorator_and_is_named_after_the_functio
     assert (match.line_start, match.line_end, match.symbol) == (1, 5, "f")
 
 
-def test_definition_without_decorators_starts_at_its_own_line() -> None:
+def test_match_definition_without_decorators_starts_at_its_own_line() -> None:
     tree = ast.parse("x = 1\n\nclass K:\n    y = 2\n")
 
     match = match_definition(tree.body[1])  # type: ignore[arg-type]  # a class, as the source above says
@@ -102,7 +102,7 @@ def test_definition_without_decorators_starts_at_its_own_line() -> None:
     assert (match.line_start, match.line_end, match.symbol) == (3, 4, "K")
 
 
-def test_statement_spans_the_node_and_takes_the_given_scope() -> None:
+def test_match_statement_spans_the_node_and_takes_the_given_scope() -> None:
     node = ast.parse("a = f(\n    1,\n)\n").body[0]
 
     match = match_statement(node, "outer")
@@ -120,7 +120,7 @@ def test_statement_spans_the_node_and_takes_the_given_scope() -> None:
         pytest.param("E()", None, id="no-arguments"),
     ],
 )
-def test_status_code(source: str, expected: str | None) -> None:
+def test_get_status_code(source: str, expected: str | None) -> None:
     call = parse_expression(source)
     assert isinstance(call, ast.Call)
 

@@ -4,7 +4,7 @@ from textwrap import dedent
 from receipts.evidence.detectors.syntax import walk_scoped
 
 
-def test_scoped_names_the_nearest_function_or_class_around_every_node() -> None:
+def test_walk_scoped_names_the_nearest_function_or_class_around_every_node() -> None:
     tree = ast.parse(
         dedent(
             """\
@@ -36,7 +36,7 @@ def test_scoped_names_the_nearest_function_or_class_around_every_node() -> None:
     }
 
 
-def test_scoped_gives_a_definition_the_scope_around_it_and_visits_in_source_order() -> None:
+def test_walk_scoped_gives_a_definition_the_scope_around_it_and_visits_in_source_order() -> None:
     tree = ast.parse("def a():\n    def b(): pass\nclass C: pass\n")
 
     visited = [(node.name, scope) for node, scope in walk_scoped(tree) if hasattr(node, "name")]
