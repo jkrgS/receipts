@@ -34,14 +34,20 @@ def view_record(record: ExamRecord) -> VerdictView:
     )
 
 
-def view_outcome(outcome: ExamOutcome) -> ExamView:
-    """Copy an exam's outcome into the view the CLI shows."""
+def make_record(outcome: ExamOutcome) -> ExamRecord | None:
+    """Return the record of an exam that gave a verdict, or None for one that failed."""
     match outcome:
         case ExamOutcome(verdict=Verdict() as verdict, model=str() as model):
-            record = ExamRecord(verdict=verdict, model=model, failed_models=outcome.failed_models)
-            return ExamView(view_record(record), None)
+            return ExamRecord(verdict=verdict, model=model, failed_models=outcome.failed_models)
         case _:
-            return ExamView(None, outcome.failure or "the examiner gave no answer")
+            return None
+
+
+def view_outcome(outcome: ExamOutcome) -> ExamView:
+    """Copy an exam's outcome into the view the CLI shows."""
+    if (record := make_record(outcome)) is not None:
+        return ExamView(view_record(record), None)
+    return ExamView(None, outcome.failure or "the examiner gave no answer")
 
 
 def find_last_micro_task(

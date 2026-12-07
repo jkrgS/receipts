@@ -66,13 +66,14 @@ def save_proof(
     skipped_reason: str | None = None,
     note: str | None = None,
     hit_ids: tuple[int, ...] = (),
+    key: str = KEY,
 ) -> Receipt:
-    """Save a receipt of the given proof for the step `KEY`, linked to the hits."""
-    step = next(step for step in refresh_path(session, profile).path.steps if step.key == KEY)
+    """Save a receipt of the given proof for the step `key`, linked to the hits."""
+    step = next(step for step in refresh_path(session, profile).path.steps if step.key == key)
     receipt = Receipt(
         None,
         profile.id,
-        KEY,
+        key,
         step.template.skill_id,
         step.template.level,
         proof,
