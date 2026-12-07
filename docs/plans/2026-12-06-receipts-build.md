@@ -155,7 +155,7 @@ Specs: architecture §1–3, §5, §6 and §7; planning §7; evidence §1 (the p
   `path`, printing through `cli/render/`; a CliRunner test for each command's output and errors,
   and for an unexpected error with and without `--debug`
 - [x] The flow test of architecture §6, with its numbers
-- [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
+- [x] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
   findings, and CI is green after the owner pushes
 - [ ] **Checkpoint:** capabilities 1–3 work in the terminal, ready for the owner to try.
 

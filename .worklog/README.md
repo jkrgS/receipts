@@ -29,7 +29,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
   detectors only cover code skills, so the other skills use a written note as their artifact.
 - **Agent's role:** I asked for three options that stand out from the crowd. The agent read the
   starter kit and 16 rival READMEs, proposed three concepts and recommended this one. I chose it.
-- **Commits:** `caa5264`, `7536431`, `bfe3f76`
+- **Commits:** `caa5264`, `7536431`, `bfe3f76`, `ddb27c7`
 - **Looking back:**
 
 ### D2. Track proof as a ladder, not a done flag
@@ -44,7 +44,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
   LLM). A score would hide the reason. The LLM can raise a receipt or void it but never create one,
   so the core stays deterministic and works offline.
 - **Agent's role:** proposed by the agent while writing the PRD, which I asked to be detailed.
-- **Commits:** `caa5264`, `795b321`, `921ba44`, `287ed1a`, `cbbce10`, `97bc27f`, `a2f3d20`, `bfe3f76`
+- **Commits:** `caa5264`, `795b321`, `921ba44`, `287ed1a`, `cbbce10`, `97bc27f`, `a2f3d20`, `bfe3f76`, `ddb27c7`
 - **Looking back:**
 
 ### D3. A CLI that runs in the learner's repo, plus a post-commit hook
@@ -57,7 +57,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
   idiomatic Python and the smallest surface to keep clean. Trade-off: less visual than a web UI;
   Rich tables and panels carry the video.
 - **Agent's role:** the agent laid out the three options with their costs; I chose this one.
-- **Commits:** `795b321`, `0470323`
+- **Commits:** `795b321`, `0470323`, `3ed3b6e`, `d135b3b`, `dae85fa`, `3d0bace`, `f1a3275`, `97ebf7b`, `fa47ec3`, `7ddd24f`, `b2244dd`, `8f41a49`, `d3d7457`, `c6a85e1`, `725cd49`, `41fda3f`, `856e6d6`, `01d246f`, `c4d3011`, `91e201c`, `2b72567`, `50e9697`, `ddb27c7`, `9227b32`, `00f4f92`, `5ca002b`, `a12503a`
 - **Looking back:**
 
 ### D4. Python 3.13 with uv, ruff, mypy --strict and pytest; standard library first
@@ -102,7 +102,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
 - **Why:** a local single-user tool with nine tables doesn't need an ORM. It adds no dependency and
   gives transactions and constraints for free. Trade-off: hand-written SQL and row mapping.
 - **Agent's role:** proposed by the agent in the architecture spec.
-- **Commits:** `795b321`, `0470323`
+- **Commits:** `795b321`, `0470323`, `934efb0`, `7e461f5`, `8f938b0`, `771dafe`, `4979e2c`, `94eeefc`, `ddb27c7`
 - **Looking back:**
 
 ### D7. pydantic-ai with typed, grounded output; the LLM is optional
@@ -150,7 +150,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
   review rounds per slice.
 - **Agent's role:** the agent had let some minors through; I overruled it ("fix everything,
   always"). It wrote the rule into `AGENTS.md`, the reviewer, `/check` and a test.
-- **Commits:** `7b4dd24`, `faded47`, `b2e4c7b`, `8f54bd6`, `6ca4e21`, `092a777`, `5d607bf`, `7449b75`
+- **Commits:** `7b4dd24`, `faded47`, `b2e4c7b`, `8f54bd6`, `6ca4e21`, `092a777`, `5d607bf`, `7449b75`, `a12503a`, `9883a33`
 - **Looking back:**
 
 ### D10. Order the path core first, in waves, and replan by fingerprint
@@ -165,7 +165,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
   order reproducible, so golden paths pin it. Trade-off: a fixed heuristic, no learner choice.
 - **Agent's role:** proposed by the agent in the planning spec; I accepted it. Before S3 it checked
   every golden number with a simulation of the written rules.
-- **Commits:** `921ba44`, `80661fb`, `8f1712c`, `cbbce10`, `0470323`, `97bc27f`, `60ae2ae`
+- **Commits:** `921ba44`, `80661fb`, `8f1712c`, `cbbce10`, `0470323`, `97bc27f`, `60ae2ae`, `e9de9a8`, `4979e2c`, `f1a3275`, `b2244dd`, `8f41a49`, `ae915cb`, `c236ba2`, `54b5eaf`
 - **Looking back:**
 
 ### D11. Keep home paths and tokens off every screen, table and log
@@ -178,7 +178,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
 - **Why:** the rules forbid personal data, and a path in a public video can't be taken back.
   Trade-off: a second blind `except`, at the CLI's boundary.
 - **Agent's role:** the spec review found three leaks; the agent chose to close them at the edges.
-- **Commits:** `0470323`, `02d21b0`, `bfe3f76`
+- **Commits:** `0470323`, `02d21b0`, `bfe3f76`, `833717c`, `771dafe`, `d135b3b`, `3d0bace`, `fa47ec3`, `7ddd24f`, `dc6cca9`
 - **Looking back:**
 
 ## Anything else
