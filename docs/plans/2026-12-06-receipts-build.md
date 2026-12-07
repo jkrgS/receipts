@@ -220,15 +220,29 @@ and flow test) and §7.
 
 ### S6 Examiner (day 5 morning, about 3 h). `Decision: D7`
 
-Specs: examiner §1–6 and §9.
+Specs: examiner §1–6 and §9; evidence §6 (step 7); architecture §1–4, §6 ("What S6 adds to the
+commands" and its flow test), §7 and §8.
 
-- [ ] `examiner/schema.py`, `agents.py`, `grounding.py`, `guard.py`, `faults.py`, `service.py`
-- [ ] `service/examining.py`; `verify` examines inline; `receipts exam [--pending]`; the CLI shows
-  the verdict, the citations, the micro-task, and "answered by … after … failed"
-- [ ] Every test in examiner §9
-- [ ] A manual run against the real API with the demo commits; adjust the prompt if verdicts are
-  off, and log the change as a decision
-- [ ] **Checkpoint:** all five capabilities work. Push.
+- [ ] `examiner/schema.py`, `prompts.py`, `agents.py` (with the banner off), `grounding.py`
+  (`check_citations`, `validate_verdict`), `guard.py` (`injection_suspected`, `guard_verdict`),
+  `faults.py` (`build_fault_models`) and `service.py` (`examine`, `describe_failure`), and
+  `Settings.find_missing_key`, with every test in examiner §9; `tests/conftest.py` removes the two
+  key variables as it is imported
+- [ ] `domain/exams.py` (`VerdictOutcome`, `CitedLine`, `VerdictView`, `ExamView`),
+  `service/exam_records.py` and `service/examining.py`, with their tests (examiner §5 and §9);
+  `verify` examines inline, starts the background exam, or defers with `--no-exam` (evidence §6,
+  step 7), tested for each case
+- [ ] `cli/exam.py` (`receipts exam [STEP] [--pending] [--quiet]`), `verify --no-exam`, and
+  `cli/render/exams.py`: the exam block in `verify`, `exam` and `receipt`, and `next`'s micro-task
+  line; a CliRunner test for each, with the fake examiner and with faults
+- [ ] S5b's flow test, CliRunner tests, goldens and service tests updated for the offline exam that
+  `verify` now runs (architecture §6)
+- [ ] The flow test of architecture §6 (`tests/cli/test_flow_exam.py`), with its outputs
+- [ ] A manual run against the real API with the demo commits, by the owner with their key; adjust
+  the prompt if verdicts are off, and log the change as a decision
+- [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
+  findings, and CI is green after the owner pushes
+- [ ] **Checkpoint:** all five capabilities work, ready for the owner to try. Push.
 
 ### S7 Extensions (day 5 afternoon). Log a new decision whenever a real choice comes up
 
@@ -396,3 +410,14 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     `c4d3011` and `91e201c`, fail their own tests, because a failing test landed before its fix in
     `2b72567`. History stays as it is, and the conventions now put a test and its fix in one
     commit.
+24. **S6, day 4:** before S6, the planner settled the exam's contracts, after a probe ran
+    pydantic-ai 2.79.0 against every claim of the examiner spec. Sixteen were wrong or loose;
+    among them, the refusal class it named is private, a group's attempts carry the model names, the
+    usage limit could never fire, a sync sleep never times out, and `str()` of a refusal holds the
+    model's answer, so the log takes `message`. The failure table now lists every class in the
+    order `match` needs. A receipt keeps its verdict as an `ExamRecord`, `exam STEP` reads the
+    step's freshest evidence so a `needs_work` can be answered with new code, and pydantic-ai's
+    banner is off. Explain-back's contracts wait for E2, in S7. The spec review moved what the
+    CLI shows of an exam into `domain/exams.py`, because the CLI may not import `examiner`. It
+    also kept developers' keys out of the tests, gave the run three request timeouts' worth of
+    time, and named the outputs of S5b's commands that the offline exam changes.

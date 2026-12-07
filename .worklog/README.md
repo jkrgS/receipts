@@ -112,8 +112,8 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
   what happens when an LLM call fails.
 - **Options considered:** the raw Anthropic SDK with hand-parsed JSON; LangChain; pydantic-ai.
 - **Choice:** pydantic-ai agents with Pydantic output models. An output validator rejects citations
-  that aren't in the evidence. Sonnet 5.5 falls back to Haiku 5.5, with request and run timeouts
-  and usage limits. Any failure leaves the receipt evidenced and queues the exam.
+  that aren't in the evidence. Sonnet 5.5 falls back to Haiku 5.5 with request and run timeouts.
+  Any failure leaves the receipt evidenced and queues the exam; `exam STEP` reads the newest code.
 - **Why:** typed outputs and validators are idiomatic Python and testable with `FunctionModel`.
   Grounding stops invented praise. Trade-off: one more dependency, pinned.
 - **Agent's role:** the agent checked the current pydantic-ai docs (fallback, timeouts, testing)

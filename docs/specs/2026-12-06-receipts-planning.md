@@ -33,8 +33,8 @@ class SkillGraph:
     def resolve(self, text: str) -> Skill                               # raises UnknownSkillError
 ```
 
-- `slug(name)`: special cases first: `{"C#": "csharp", "C++": "cpp", ".NET": "dotnet",
-  ".NET Core": "dotnet-core"}`. Otherwise
+- `slug(name)`: special cases first:
+  `{"C#": "csharp", "C++": "cpp", ".NET": "dotnet", ".NET Core": "dotnet-core"}`. Otherwise
   `re.sub(r"[^a-z0-9]+", "-", name.lower().replace(".js", "js").replace(".", "")).strip("-")`.
   Examples: `Node.js` → `nodejs`, `AWS S3` → `aws-s3`, `REST API` → `rest-api`. A test asserts all
   100 slugs are unique.
@@ -450,10 +450,10 @@ def compute_gap(profile: Profile, goal: Goal, graph: SkillGraph, catalog: Catalo
      prerequisites see the new target.
 
    A prerequisite the profile already covers stays a target, and goes to `covered` in step 3.
-3. **Items.** Every target above `profile.level(s)` gives a `GapItem` with `current =
-   profile.level(s)` and the best transfer. Its `required_by` holds the recorded dependents, sorted
-   by name, when the reason is PREREQUISITE, and is empty otherwise. The other targets go to
-   `covered`, sorted by name.
+3. **Items.** Every target above `profile.level(s)` gives a `GapItem` with
+   `current = profile.level(s)` and the best transfer. Its `required_by` holds the recorded
+   dependents, sorted by name, when the reason is PREREQUISITE, and is empty otherwise. The other
+   targets go to `covered`, sorted by name.
 4. **Best transfer.** The candidates are the analogues with `to == s` whose `from` skill is at
    level 3 or more in the profile. The effective discount is
    `min(0.6, base × {3: 1.0, 4: 1.15, 5: 1.3}[from_level])`. The highest wins; on a tie, the
@@ -648,11 +648,14 @@ stripped text as typed in its errors:
 - Digits (`isdecimal()`) are a 1-based position in the path. A position outside the path raises
   `ReceiptsError(f"Step {n} is not in the path.", "Run receipts path to see its steps.")`.
 - Other text is a step key, or the start of one. A key equal to the text wins; otherwise the one
-  key that starts with it does. Blank text, or text no key starts with, raises
-  `ReceiptsError(f"No step matches '{text}'.", "Use a step's number from receipts path, or the
-  start of its key, such as fastapi:1.")`. Text that several keys start with raises
-  `ReceiptsError(f"'{text}' matches {k} steps: {keys}.", "Type more of the key.")`, with the keys
-  in path order, joined by `, `.
+  key that starts with it does. Blank text, or text no key starts with, raises the first error
+  below; text that several keys start with raises the second, with the keys in path order,
+  joined by `, `:
+
+  ```python
+  ReceiptsError(f"No step matches '{text}'.", "Use a step's number from receipts path, or the start of its key, such as fastapi:1.")
+  ReceiptsError(f"'{text}' matches {k} steps: {keys}.", "Type more of the key.")
+  ```
 
 ## 6. Progress and change (`domain/progress.py`)
 
@@ -815,9 +818,9 @@ class PathView:
 def refresh_path(session: Session, profile: Profile, *, force: bool = False) -> PathView
 ```
 
-1. A profile without a goal raises `ReceiptsError(f"{handle} has no goal yet.",
-   "Run receipts profile goal set GOAL; receipts goals lists them.")`. `change_gap` raises the
-   same (architecture §6). From S5b, `require_goal(profile) -> Goal` is public in
+1. A profile without a goal raises `ReceiptsError(f"{handle} has no goal yet.", hint)`, with the
+   hint `"Run receipts profile goal set GOAL; receipts goals lists them."`. `change_gap` raises
+   the same (architecture §6). From S5b, `require_goal(profile) -> Goal` is public in
    `service/planning.py`, so `verify` can check the goal before it scans.
 2. Compute the gap with the stored overrides, plan the path, and build its `PlanInputs`.
 3. Read the current revision. Save a new one when there is none, when its fingerprint differs from

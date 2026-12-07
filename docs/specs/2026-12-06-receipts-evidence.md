@@ -81,8 +81,11 @@ All subprocess calls take argument lists and `cwd=root`, with `check=True` excep
 reads the return code (architecture §3). A `CalledProcessError` becomes
 `ReceiptsError(f"git {subcommand} failed: {stderr}")`, with git's stderr stripped and passed
 through `mask_home` (architecture §3). When the `git` executable can't be found, any method
-raises `ReceiptsError("git is not installed or not on PATH.", "Install git, then run the command
-again.")`.
+raises:
+
+```python
+ReceiptsError("git is not installed or not on PATH.", "Install git, then run the command again.")
+```
 
 S4 builds `discover`, `head` and `remote_url`, which `receipts link` needs, and S5 builds the rest:
 
@@ -400,8 +403,9 @@ def pick_evidence(reqs: Sequence[Requirement], hits: Sequence[StoredHit], limit:
 - A hit is more recent than another when its `(committed_at, id)` is larger, so two commits in the
   same second still order by when they were stored.
 - For each requirement, the candidates are the hits whose `detector` matches, and whose `symbol`
-  matches when the requirement has one. Candidates that share `(repo_id, path, line_start,
-  symbol)` show the same code, so only the most recent of them counts: a function of 60 lines or
+  matches when the requirement has one. Candidates that share
+  `(repo_id, path, line_start, symbol)` show the same code, so only the most recent of them
+  counts: a function of 60 lines or
   fewer, edited in three commits, counts once while the code above it doesn't move. Code that
   moves, or a longer match whose kept lines start elsewhere (§2), counts again, and the examiner
   judges what it is shown. A commit hit's `symbol` is its sha, so each commit counts once.
@@ -429,19 +433,23 @@ def scan_repo(session: Session, repo: RepoLink) -> ScanReport   # steps 2 to 4
 @dataclass(frozen=True, slots=True)
 class IssuedReceipt:                                            # service/verifying.py
     step: Step; receipt: Receipt; hits: tuple[StoredHit, ...]   # the hits that met its proof
+    exam: ExamView | None = None                                # from S6: the exam that ran
 
 @dataclass(frozen=True, slots=True)
 class VerifyReport:
     repo: RepoLink; scan: ScanReport; issued: tuple[IssuedReceipt, ...]; view: PathView | None
+    deferred: str | None = None                                 # from S6: why no exam ran here
 
 def find_repo(session: Session, profile: Profile, start: Path) -> RepoLink
-def verify(session: Session, profile: Profile, repo: RepoLink) -> VerifyReport
+def verify(session: Session, profile: Profile, repo: RepoLink, *, exam: bool = True) -> VerifyReport  # S6
 ```
 
 `find_repo` discovers the repository around `start` (§1) and returns the profile's link to its
-root. A root that the profile doesn't link raises
-`ReceiptsError(f"{format_path(root)} is not linked to {handle}.", f"Run receipts link
-{format_path(root)} first.")`.
+root. A root that the profile doesn't link raises:
+
+```python
+ReceiptsError(f"{format_path(root)} is not linked to {handle}.", f"Run receipts link {format_path(root)} first.")
+```
 
 `verify` works in these steps:
 
@@ -481,10 +489,23 @@ root. A root that the profile doesn't link raises
      linked to exactly those hits: `proof=EVIDENCED`, the `repo_id` and `commit_sha` of the most
      recent of them (§5), no note and no skip, and `exam_status` `NONE` when `settings.exam_mode` is
      `off` and `PENDING` otherwise. It replaces the step's earlier receipt (architecture §5).
-7. **Exam** (S6). In `inline` mode with an LLM available, examine each new receipt (examiner spec
-   §5) and update it. In `background` mode (the hook), start `receipts exam --pending --quiet` as a
-   detached process with `start_new_session=True`, writing to `settings.log_path`. Otherwise the
-   receipt stays pending, and the report says why.
+7. **Exam** (S6). `verify` takes `exam: bool = True`, and `--no-exam` passes `False`. With no
+   receipt issued, nothing happens here. Otherwise:
+   - `exam` and `exam_mode` `inline`: each issued receipt goes through `examine_receipt` (examiner
+     §5) with its hits, and its `IssuedReceipt` holds the receipt as saved and the result's
+     `ExamView` as `exam`. An offline examiner is a failure too, so the report says why the exam
+     waits.
+   - `exam` and `exam_mode` `background`: `start_background_exam(settings, handle)` (examiner §5),
+     and `deferred` is the first sentence below.
+   - `exam` false, with `exam_mode` `inline` or `background`: the receipts stay pending, and
+     `deferred` is the second.
+
+     ```text
+     Exams run in the background; receipts status counts the ones still pending.
+     Exams skipped; run receipts exam --pending when you're ready.
+     ```
+
+   - `exam_mode` `off`: the receipts have no exam, and `deferred` stays `None`.
 8. **Report.** `view` is `refresh_path` called again, with `planned`'s diff put back
    (`dataclasses.replace(..., diff=planned.diff)`): its progress counts the receipts just issued,
    and its panel shows any revision step 5 saved. `issued` follows path order, and the CLI renders

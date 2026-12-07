@@ -31,6 +31,7 @@ src/receipts/
     replan.py              PlanInputs, plan_inputs(), describe_change() (planning spec §7)
     hits.py                Hit, StoredHit: what detectors find and what the store keeps; build_permalink(), number_lines() from S5b
     receipts.py            ExamStatus, Receipt, view_receipts() (§5), from S5b
+    exams.py               VerdictOutcome, CitedLine, VerdictView, ExamView: what the CLI shows of an exam, from S6
   catalog/                 packaged data to domain types, validated with Pydantic, cached with functools.cache
     loader.py              build_graph(), build_catalog(); cached load_graph(), load_catalog(); exports CatalogError
     _read.py               CatalogError, read_file(), find_skill(), require_unique(): the readers' shared helpers, private to the package
@@ -48,12 +49,13 @@ src/receipts/
     redact.py              redact()
     match.py               requirements_met(), pick_evidence()
   examiner/                the LLM (pydantic-ai)
-    schema.py              Citation, Verdict, Question, Grade, ExamContext, ExamOutcome
-    agents.py              build_examiner(), build_questioner(), build_grader(), prompts
-    grounding.py           check_citations()
-    guard.py               injection_suspected()
-    faults.py              FunctionModel fakes behind RECEIPTS_LLM_FAULT
-    service.py             examine(), ask(), grade(): never raise
+    schema.py              Citation, Verdict, Excerpt, ExamContext, ExamOutcome, ExamRecord; Question, Grade from E2
+    agents.py              model_settings(), build_examiner(); the questioner and grader from E2
+    prompts.py             EXAMINER_INSTRUCTIONS, render_exam_prompt(); E2's instructions and prompt from E2
+    grounding.py           check_citations(), validate_verdict()
+    guard.py               injection_suspected(), guard_verdict()
+    faults.py              build_fault_models(): FunctionModel fakes behind RECEIPTS_LLM_FAULT
+    service.py             examine(), describe_failure(); ask(), grade() from E2: never raise
   store/
     db.py                  connect(), MIGRATIONS, now()
     store.py               Store: one connection, one object per table (§5)
@@ -61,7 +63,7 @@ src/receipts/
   service/                 use cases the CLI calls; the only layer that combines IO and domain
     session.py             Session, open_session(): what one command works with (§6)
     profiles.py  planning.py   from S4; scanning.py  verifying.py  progress.py  receipts.py from S5b
-    examining.py  hooks.py  demo.py   from S6 and S7
+    examining.py  exam_records.py   from S6; hooks.py  demo.py from S7
   cli/
     __init__.py            app = typer.Typer(...), the global options; registers every command
     context.py             Options, command_session(): settings, the session, and error handling
@@ -73,7 +75,7 @@ src/receipts/
     render/                the Rich consoles, tables and panels: all output, no decisions (S4 turns
                            the S1 module render.py into this package)
       __init__.py          console, err_console (stderr), print_error(), print_version(); pluralize() from S5b
-      profiles.py  plans.py   from S4; progress.py  receipts.py from S5b; one module per group after that
+      profiles.py  plans.py   from S4; progress.py  receipts.py from S5b; exams.py from S6; one module per group after that
   data/
     skills.json            byte-identical to /skills.json (a test enforces it)
     catalog/edges.toml  roles.toml  transfer.toml  steps/<skill-slug>.toml
@@ -167,6 +169,7 @@ class Settings:
     @property
     def log_path(self) -> Path: ...        # home / "logs" / "receipts.log"
     def llm_available(self, env: Mapping[str, str] = os.environ) -> bool: ...
+    def find_missing_key(self, env: Mapping[str, str] = os.environ) -> str | None: ...   # from S6
 ```
 
 `Fault` and `ExamMode` are `StrEnum`s with `auto()`, so their values are the lowercase member
@@ -187,10 +190,13 @@ names: `timeout`, `api_error`, `primary_down`, `ungrounded`, `invalid`, `refusal
   don't echo the value, in case a key was pasted into the wrong variable.
 - `from_env` does no IO: it creates no directory and reads no other variable.
 
-`llm_available()` is true when a fault is set. Otherwise it checks that the provider's key variable
-is non-empty: `{"anthropic": "ANTHROPIC_API_KEY", "openai": "OPENAI_API_KEY"}`, keyed by the prefix
-of `model`. An unknown prefix counts as available, and pydantic-ai reports the problem. receipts
-never reads a key's value beyond that check, never stores it, and never logs it.
+Until S6, `llm_available()` is true when a fault is set, and otherwise checks that the provider's
+key variable is non-empty: `{"anthropic": "ANTHROPIC_API_KEY", "openai": "OPENAI_API_KEY"}`, keyed
+by the prefix of `model`. An unknown prefix counts as available, and pydantic-ai reports the
+problem. From S6, `find_missing_key()` names the variable an exam needs and lacks,
+`primary_down`'s real fallback included, and `llm_available()` is `find_missing_key() is None`
+(examiner spec §5). receipts never reads a key's value beyond that check, never stores it, and
+never logs it.
 
 ## 5. Storage (`store/`)
 
@@ -462,15 +468,20 @@ def change_gap(session: Session, profile: Profile, *, add: Sequence[str] = (),
   first write, so a command that fails changes nothing. From S5b, one write may come before a
   check: the revision that `refresh_path` saves (planning §7), because `find_step` looks the step
   up in the path it returns. Inputs that need no path, such as `skip`'s reason, are checked first.
-- **Handles** match `^[a-z0-9][a-z0-9_-]{0,31}$`, or raise `ReceiptsError("A handle is 1 to 32
-  lowercase letters, digits, - or _, and starts with a letter or digit.")`. A taken handle raises
-  `ReceiptsError(f"A profile named '{handle}' already exists.", f"Run receipts profile use
-  {handle}.")`.
+- **Handles** match `^[a-z0-9][a-z0-9_-]{0,31}$`, or raise the first error below. A taken handle
+  raises the second:
+
+  ```python
+  ReceiptsError("A handle is 1 to 32 lowercase letters, digits, - or _, and starts with a letter or digit.")
+  ReceiptsError(f"A profile named '{handle}' already exists.", f"Run receipts profile use {handle}.")
+  ```
+
 - `create_profile` makes the new profile active, and links the repository around `here` when there
   is one, with HEAD as the baseline. Outside a repository (`NotAGitRepoError`) it links nothing and
   says nothing; any other error, such as a missing git, propagates before anything is written.
-- `load_profile` with no handle and no active profile raises `ReceiptsError("No profile yet.",
-  "Run receipts init.")`. An unknown handle, there or in `use_profile`, raises
+- `load_profile` with no handle and no active profile raises
+  `ReceiptsError("No profile yet.", "Run receipts init.")`. An unknown handle, there or in
+  `use_profile`, raises
   `ReceiptsError(f"No profile named '{handle}'.", "Run receipts profile list.")`. The goal comes
   back through `catalog.goal(goal_key, graph)`.
 - `remove_skill` of a skill the profile lacks raises
@@ -567,6 +578,10 @@ class StepChange:                                # service/receipts.py
 class ReceiptDetail:                             # service/receipts.py
     view: PathView; step: Step; receipt: Receipt; hits: tuple[StoredHit, ...]
     permalinks: tuple[str | None, ...]           # one per hit
+    verdict: VerdictView | None = None           # from S6 (examiner spec §5)
+
+class NoReceiptError(ReceiptsError): ...         # service/receipts.py; each takes the step's title
+class RejectedStepError(ReceiptsError): ...
 
 def claim_step(session: Session, profile: Profile, step_text: str) -> StepChange
 def skip_step(session: Session, profile: Profile, step_text: str, reason: str) -> StepChange
@@ -587,19 +602,21 @@ def show_receipt(session: Session, profile: Profile, step_text: str) -> ReceiptD
   skip, and `hit_ids=()`. A step with no receipt, or with a skipped claim, can be claimed.
   Otherwise:
   - a claimed one raises `ReceiptsError(f"{title} is already claimed.")`;
-  - a rejected one, skipped or not, raises `ReceiptsError(f"{title} was rejected.", "Commit code
-    that shows the skill, then run receipts verify.")`, because only new code answers a rejection
-    (evidence §6);
+  - a rejected one, skipped or not, raises `RejectedStepError(title)`, a `ReceiptsError` with
+    the message `f"{title} was rejected."` and the hint
+    `"Commit code that shows the skill, then run receipts verify."`, because only new code answers
+    a rejection (evidence §6);
   - a higher proof raises `ReceiptsError(f"{title} already has a receipt: {proof}.")`.
 - `skip_step` strips the reason before anything else: a blank one raises
   `ReceiptsError("A skip needs a reason.", "Pass --reason TEXT.")`. A step with no receipt, or a
   claimed one, gets the receipt a claim saves, with the reason as `skipped_reason`. A rejected or a
   skipped receipt keeps everything else, its proof, note and links included, and takes the reason,
   so rejected code can never earn the step later (`hit_ids=None`). A higher proof raises
-  `ReceiptsError(f"{title} already has a receipt: {proof}.", "A step with evidence counts as done;
-  there is nothing to skip.")`.
-- `show_receipt` raises `ReceiptsError(f"{title} has no receipt yet.", "Commit the code, then run
-  receipts verify.")` for a step without one. `hits` are the receipt's linked hits, and
+  `ReceiptsError(f"{title} already has a receipt: {proof}.")`, with the hint
+  `"A step with evidence counts as done; there is nothing to skip."`.
+- `show_receipt` raises `NoReceiptError(title)` for a step without one: a `ReceiptsError` with
+  the message `f"{title} has no receipt yet."` and the hint
+  `"Commit the code, then run receipts verify."`. `hits` are the receipt's linked hits, and
   `permalinks` holds, for each, `build_permalink` (evidence §6) with the remote of its repository.
 
 **What S5b's commands print.** `cli/render/progress.py` prints `verify`, `next` and `status`, and
@@ -638,8 +655,12 @@ the render reads counts and positions off the views, as S4's does.
   `Exam: {status}`, plus `: {note}` when there is a note. Then, for each hit, a blank line,
   `{path}:{lines} · {detector}`, its permalink on its own line when there is one, and its excerpt
   as `number_lines` numbers it (evidence §6), the way the examiner reads it.
-- `claim STEP`: `Claimed {title}. It counts as done; commit the code and run receipts verify to back
-  it with evidence.`
+- `claim STEP`:
+
+  ```text
+  Claimed {title}. It counts as done; commit the code and run receipts verify to back it with evidence.
+  ```
+
 - `skip STEP --reason TEXT`: `Skipped {title}: {reason}`, with the reason as saved. `--reason` is a
   required `typer.Option`, so leaving it out is a usage error (exit 2).
 
@@ -653,15 +674,17 @@ with no baseline, and `profile skill set` gives Maya her ten skills. Then:
 1. Commit `app/util.py`, holding exactly the three functions below, and run `verify`. It prints
    `Scanned 1 commit in {root}: 3 new hits.`, then
    `Receipt: Typed functions and modules (Python 1) · evidenced · {sha[:7]}` with three
-   `python.typed_functions` hits, then `692 of 724 minutes to go · 35 sessions at 20 min a day ·
-   ETA 2027-01-11`. `next` prints `Next: First endpoints (FastAPI 1) · step 2 of 17`.
+   `python.typed_functions` hits, then
+   `692 of 724 minutes to go · 35 sessions at 20 min a day · ETA 2027-01-11`. `next` prints
+   `Next: First endpoints (FastAPI 1) · step 2 of 17`.
 2. Commit `app/main.py`, holding exactly the app below, and run `verify`. It prints
    `Scanned 1 commit in {root}: 5 new hits.` (one `fastapi.app`, two `fastapi.route` and two
    `python.typed_functions`), then `Receipt: First endpoints (FastAPI 1) · evidenced · {sha[:7]}`.
    `next` prints `Next: Resource routes with the right verbs (REST API 1) · step 3 of 17`.
 3. `status` prints `Proof: claimed 0 · evidenced 2 · examined 0 · defended 0 · rejected 0`,
-   `Proven: Python 1, FastAPI 1`, `665 of 724 minutes to go · 34 sessions at 20 min a day ·
-   ETA 2027-01-10` and `Pending exams: 2`, with no ETA line.
+   `Proven: Python 1, FastAPI 1`,
+   `665 of 724 minutes to go · 34 sessions at 20 min a day · ETA 2027-01-10` and
+   `Pending exams: 2`, with no ETA line.
 4. `claim 4` prints `Claimed Your first pytest tests. …`, and
    `skip postgresql:1 --reason "I run Postgres at work."` prints
    `Skipped Run Postgres and connect: I run Postgres at work.`
@@ -712,6 +735,70 @@ def create_item(name: str) -> str:
     return name
 ```
 
+**What S6 adds to the commands** (`cli/exam.py`, `cli/render/exams.py`). The CLI reads exams
+through the views of `domain/exams.py` (examiner spec §5). Each flag is declared with its one name,
+as in `typer.Option("--pending", help=...)`, so Typer adds no `--no-pending`, `--exam` or
+`--no-quiet` (ruling 23).
+
+- `verify [--repo PATH] [--no-exam]`: each issued receipt's line shows its proof as saved after
+  the exam, and its hits are followed by its exam block when an exam ran. The report's `deferred`
+  sentence, when set, comes after the receipts.
+- `exam [STEP] [--pending] [--quiet]` takes a STEP or `--pending`. The revision panel comes first
+  when the view has a diff. Each result prints the receipt line as `verify` does, its hits and its
+  exam block, with a blank line between results. `--pending` with none pending prints
+  `No exams pending.` `--quiet` prints nothing on stdout, for the background run; errors still go
+  to stderr. Neither a STEP nor `--pending`, or both, raise:
+
+  ```python
+  ReceiptsError("Name a step, or pass --pending.", "receipts exam 3, or receipts exam --pending.")
+  ReceiptsError("Give a step or --pending, not both.")
+  ```
+
+- The exam block has a first line and an indented body. Under a receipt's line, in `verify` and
+  `exam`, the first line is indented by two spaces, like the hits, and the body by four; in
+  `receipt` they are indented by zero and two.
+  - For a verdict, the first line is `Verdict: {outcome} · level {level} · {model}`, with the
+    outcome as `pass`, `needs work` or `not evidence`. The body: the reasoning;
+    `Cited {path}:{line}: {quote}` for each citation; `Strengths: …` and `Gaps: …`, each joined by
+    `; ` and only when not empty; `Micro-task: {micro_task}`; and, when `failed_models` isn't empty,
+    `Answered by {model} after {failed models joined by ", "} failed.`
+  - For a failure, the first line is `Exam pending: {failure}`, and the body
+    `Your receipt counts as evidenced; run receipts exam --pending to try again.`
+- `receipt STEP`: `: {note}` follows `Exam: {status}` only when the status is `pending`, and a
+  receipt with a verdict prints its exam block right after the `Exam:` line.
+- `next`: when `find_last_micro_task` returns one, `Micro-task from {title}: {micro_task}` comes
+  last, after the five lines or after `Nothing left: …`.
+
+S6 changes what S5b's commands print, because `inline` is the default mode and the tests have no
+key: each `verify` that issues a receipt runs the exam, which is offline. So under each issued
+receipt, `verify` adds `Exam pending: examiner offline: ANTHROPIC_API_KEY is not set` and its body,
+and `receipt` reads `Exam: pending: examiner offline: ANTHROPIC_API_KEY is not set`. S6 updates
+S5b's flow test, its CliRunner tests, its goldens and its service tests to match.
+
+**S6's flow test** (`tests/cli/test_flow_exam.py`) is set up as S5b's is, and sets a fake key at
+runtime. The fake examiner, named `fake-examiner`, passes at level 1, citing `app/util.py` line 1
+with the quote `def add(a: int, b: int) -> int:`, and its micro-task is
+`Add a docstring to add in app/util.py line 1.`
+
+1. With `RECEIPTS_LLM_FAULT=timeout` and `RECEIPTS_LLM_TIMEOUT=1`, commit S5b's `app/util.py` and
+   run `verify`. Each model waits 1 s, inside the run's 3-second limit. It prints
+   `Receipt: Typed functions and modules (Python 1) · evidenced · {sha[:7]}`, the three hits, then:
+
+   ```text
+   Exam pending: both models failed: claude-sonnet-5-5 (simulated): timed out after 1 s; claude-haiku-5-5 (simulated): timed out after 1 s
+   ```
+
+2. `status` prints `Pending exams: 1`.
+3. Without the fault, and with the fake examiner, `exam --pending` prints the receipt line with
+   `examined`, the hits, `Verdict: pass · level 1 · fake-examiner`,
+   `Cited app/util.py:1: def add(a: int, b: int) -> int:` and
+   `Micro-task: Add a docstring to add in app/util.py line 1.`
+4. `status` prints `Proof: claimed 0 · evidenced 0 · examined 1 · defended 0 · rejected 0`, and no
+   `Pending exams` line.
+5. `receipt 1` prints its line with `examined`, `Exam: done` and the verdict's block.
+6. `next` prints, last,
+   `Micro-task from Typed functions and modules: Add a docstring to add in app/util.py line 1.`
+
 ## 7. Tests (`tests/`)
 
 - They mirror the package layout, use plain `assert`, and put case tables in
@@ -744,8 +831,8 @@ def create_item(name: str) -> str:
   tests check the spec's numbers in them. A test that is about wrapping sets its own width, as the
   revision panel's test does at 80. The render consoles read `COLUMNS` on every print only if it
   was unset when they were built, and `TERM=dumb` holds them at 80 columns. So
-  `tests/conftest.py` removes `COLUMNS` and `TERM` from `os.environ` as it is imported, before any
-  test imports `receipts.cli`.
+  `tests/conftest.py` removes `COLUMNS`, `TERM`, and from S6 `ANTHROPIC_API_KEY` and
+  `OPENAI_API_KEY`, from `os.environ` as it is imported, before any test imports `receipts.cli`.
 - `tests/test_architecture.py` enforces §2. `tests/catalog/test_catalog.py` checks that
   `data/skills.json` equals `/skills.json` byte for byte when the repo root is present.
 - `tests/evidence/test_coverage.py` checks that every detector a planned step needs exists. In S5
@@ -797,6 +884,8 @@ max-args = 8
 # These run git with argument lists and a fixed executable name, so S603 and S607 don't apply.
 "src/receipts/evidence/git.py" = ["S603", "S607"]
 "src/receipts/service/hooks.py" = ["S603", "S607"]
+# This one starts receipts itself with an argument list, so S603 doesn't apply; sys.executable is absolute, so S607 never fires.
+"src/receipts/service/examining.py" = ["S603"]
 "scripts/githooks/*.py" = ["S603", "S607"]
 # Tests assert, compare with literal values, and drive git and the CLI in subprocesses.
 "tests/**/*.py" = ["S101", "PLR2004", "S603", "S607"]
