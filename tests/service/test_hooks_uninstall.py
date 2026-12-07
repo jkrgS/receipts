@@ -5,7 +5,7 @@ from receipts.errors import ReceiptsError, format_path
 from receipts.service.hooks import install_hook, uninstall_hook
 from receipts.service.session import Session
 from tests.repos import TempRepo
-from tests.service.hooks import FOREIGN, hooks_folder, write_foreign_hook
+from tests.service.hooks import FOREIGN, find_hooks_folder, write_foreign_hook
 
 
 def test_uninstall_removes_the_hook_it_wrote(
@@ -22,7 +22,7 @@ def test_uninstall_removes_the_hook_it_wrote(
 def test_uninstall_puts_the_chained_hook_back(
     session: Session, stored_maya: Profile, linked: TempRepo
 ) -> None:
-    folder = hooks_folder(linked)
+    folder = find_hooks_folder(linked)
     write_foreign_hook(folder)
     install_hook(session, stored_maya, linked.root, force=True)
 
@@ -39,13 +39,13 @@ def test_uninstall_with_no_hook_changes_nothing(
     change = uninstall_hook(session, stored_maya, linked.root)
 
     assert change.changed is False
-    assert change.hook == hooks_folder(linked) / "post-commit"
+    assert change.hook == find_hooks_folder(linked) / "post-commit"
 
 
 def test_uninstall_leaves_a_foreign_hook_and_its_local_alone(
     session: Session, stored_maya: Profile, linked: TempRepo
 ) -> None:
-    folder = hooks_folder(linked)
+    folder = find_hooks_folder(linked)
     hook = write_foreign_hook(folder)
     local = write_foreign_hook(folder, "post-commit.local")
 

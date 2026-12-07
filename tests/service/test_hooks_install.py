@@ -1,3 +1,4 @@
+import dataclasses
 import shlex
 import shutil
 import stat
@@ -12,7 +13,7 @@ from receipts.service.hooks import HookChange, install_hook
 from receipts.service.session import Session
 from receipts.settings import Settings
 from tests.repos import TempRepo
-from tests.service.hooks import FOREIGN, expected_hook, hooks_folder, write_foreign_hook
+from tests.service.hooks import FOREIGN, build_expected_hook, find_hooks_folder, write_foreign_hook
 
 
 def test_a_fresh_install_writes_an_executable_hook_with_the_spec_text(
@@ -20,11 +21,11 @@ def test_a_fresh_install_writes_an_executable_hook_with_the_spec_text(
 ) -> None:
     change = install_hook(session, stored_maya, linked.root, force=False)
 
-    hook = hooks_folder(linked) / "post-commit"
+    hook = find_hooks_folder(linked) / "post-commit"
     assert change == HookChange(change.repo, hook, changed=True, chained=False)
     assert change.repo.root == linked.root.resolve()
     assert stat.S_IMODE(hook.stat().st_mode) == 0o755
-    assert hook.read_text(encoding="utf-8") == expected_hook(
+    assert hook.read_text(encoding="utf-8") == build_expected_hook(
         session.settings.home, "maya", linked.root.resolve()
     )
 
@@ -32,11 +33,11 @@ def test_a_fresh_install_writes_an_executable_hook_with_the_spec_text(
 def test_install_creates_a_missing_hooks_folder(
     session: Session, stored_maya: Profile, linked: TempRepo
 ) -> None:
-    shutil.rmtree(hooks_folder(linked))
+    shutil.rmtree(find_hooks_folder(linked))
 
     install_hook(session, stored_maya, linked.root, force=False)
 
-    assert (hooks_folder(linked) / "post-commit").is_file()
+    assert (find_hooks_folder(linked) / "post-commit").is_file()
 
 
 def test_installing_twice_rewrites_the_hook_and_chains_nothing(
@@ -46,7 +47,7 @@ def test_installing_twice_rewrites_the_hook_and_chains_nothing(
 
     again = install_hook(session, stored_maya, linked.root, force=False)
 
-    folder = hooks_folder(linked)
+    folder = find_hooks_folder(linked)
     assert (again.changed, again.chained) == (True, False)
     assert not (folder / "post-commit.local").exists()
     assert (folder / "post-commit").read_text(encoding="utf-8").count("receipts post-commit") == 1
@@ -55,7 +56,7 @@ def test_installing_twice_rewrites_the_hook_and_chains_nothing(
 def test_a_hook_that_is_not_ours_is_refused_and_left_alone(
     session: Session, stored_maya: Profile, linked: TempRepo
 ) -> None:
-    hook = write_foreign_hook(hooks_folder(linked))
+    hook = write_foreign_hook(find_hooks_folder(linked))
 
     with pytest.raises(ReceiptsError) as raised:
         install_hook(session, stored_maya, linked.root, force=False)
@@ -65,13 +66,13 @@ def test_a_hook_that_is_not_ours_is_refused_and_left_alone(
         "Run receipts hook install --force to keep it: receipts calls it first."
     )
     assert hook.read_text(encoding="utf-8") == FOREIGN
-    assert not (hooks_folder(linked) / "post-commit.local").exists()
+    assert not (find_hooks_folder(linked) / "post-commit.local").exists()
 
 
 def test_a_line_that_only_mentions_the_marker_does_not_make_a_hook_ours(
     session: Session, stored_maya: Profile, linked: TempRepo
 ) -> None:
-    hook = hooks_folder(linked) / "post-commit"
+    hook = find_hooks_folder(linked) / "post-commit"
     hook.write_text("#!/bin/sh\necho '# receipts post-commit hook'\n", encoding="utf-8")
 
     with pytest.raises(ReceiptsError, match="already exists"):
@@ -81,7 +82,7 @@ def test_a_line_that_only_mentions_the_marker_does_not_make_a_hook_ours(
 def test_force_moves_a_foreign_hook_to_post_commit_local_and_chains_it(
     session: Session, stored_maya: Profile, linked: TempRepo
 ) -> None:
-    folder = hooks_folder(linked)
+    folder = find_hooks_folder(linked)
     write_foreign_hook(folder)
 
     change = install_hook(session, stored_maya, linked.root, force=True)
@@ -94,7 +95,7 @@ def test_force_moves_a_foreign_hook_to_post_commit_local_and_chains_it(
 def test_a_post_commit_local_that_is_there_is_chained_by_a_plain_install(
     session: Session, stored_maya: Profile, linked: TempRepo
 ) -> None:
-    write_foreign_hook(hooks_folder(linked), "post-commit.local")
+    write_foreign_hook(find_hooks_folder(linked), "post-commit.local")
 
     change = install_hook(session, stored_maya, linked.root, force=False)
 
@@ -104,10 +105,9 @@ def test_a_post_commit_local_that_is_there_is_chained_by_a_plain_install(
 def test_force_never_overwrites_a_post_commit_local_that_exists(
     session: Session, stored_maya: Profile, linked: TempRepo
 ) -> None:
-    folder = hooks_folder(linked)
+    folder = find_hooks_folder(linked)
     hook = write_foreign_hook(folder)
-    local = write_foreign_hook(folder, "post-commit.local")
-    local.write_text("#!/bin/sh\necho older\n", encoding="utf-8")
+    local = write_foreign_hook(folder, "post-commit.local", "#!/bin/sh\necho older\n")
 
     with pytest.raises(ReceiptsError) as raised:
         install_hook(session, stored_maya, linked.root, force=True)
@@ -127,7 +127,7 @@ def test_a_hooks_path_inside_git_gets_the_hook_there(
 
     assert change.hook == linked.root.resolve() / ".git" / "custom" / "post-commit"
     assert change.hook.is_file()
-    assert not (hooks_folder(linked) / "post-commit").exists()
+    assert not (find_hooks_folder(linked) / "post-commit").exists()
 
 
 def test_a_hooks_path_outside_git_is_refused_and_nothing_is_written(
@@ -159,13 +159,7 @@ def test_values_with_a_space_and_a_quote_are_quoted_for_the_shell(
     stored_maya: Profile, linked: TempRepo, session: Session, tmp_path: Path
 ) -> None:
     home = tmp_path / "it's a home"
-    odd = Session(
-        session.store,
-        session.graph,
-        session.catalog,
-        Settings.from_env({"RECEIPTS_HOME": str(home)}),
-        session.today,
-    )
+    odd = dataclasses.replace(session, settings=Settings.from_env({"RECEIPTS_HOME": str(home)}))
 
     change = install_hook(odd, stored_maya, linked.root, force=False)
 

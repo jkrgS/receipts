@@ -10,7 +10,7 @@ from tests.repos import TempRepo
 FOREIGN = "#!/bin/sh\necho mine\n"
 
 
-def expected_hook(home: Path, handle: str, root: Path) -> str:
+def build_expected_hook(home: Path, handle: str, root: Path) -> str:
     """Return the hook's text, written out the way evidence spec §7 shows it."""
     quote = shlex.quote
     return (
@@ -22,15 +22,15 @@ def expected_hook(home: Path, handle: str, root: Path) -> str:
     )
 
 
-def hooks_folder(repo: TempRepo) -> Path:
+def find_hooks_folder(repo: TempRepo) -> Path:
     """Return the repository's own hooks folder."""
     return repo.root.resolve() / ".git" / "hooks"
 
 
-def write_foreign_hook(folder: Path, name: str = "post-commit") -> Path:
+def write_foreign_hook(folder: Path, name: str = "post-commit", text: str = FOREIGN) -> Path:
     """Write a hook of the learner's own, and return its path."""
     folder.mkdir(parents=True, exist_ok=True)
     hook = folder / name
-    hook.write_text(FOREIGN, encoding="utf-8")
+    hook.write_text(text, encoding="utf-8")
     hook.chmod(0o755)
     return hook

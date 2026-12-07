@@ -7,10 +7,8 @@ from receipts.service.hooks import install_hook
 from receipts.service.session import Session
 from tests.practice import UTIL
 from tests.repos import TempRepo
-from tests.service.hooks import hooks_folder, write_foreign_hook
+from tests.service.hooks import find_hooks_folder, write_foreign_hook
 from tests.service.repos import link_practice
-
-pytestmark = pytest.mark.usefixtures("stored_maya")
 
 
 @pytest.fixture
@@ -19,9 +17,7 @@ def hooked(
 ) -> TempRepo:
     """A linked repository whose own hook was kept as post-commit.local, and receipts' installed."""
     link_practice(session, stored_maya, git_repo)
-    write_foreign_hook(hooks_folder(git_repo)).write_text(
-        "#!/bin/sh\necho ran > .git/local-ran\n", encoding="utf-8"
-    )
+    write_foreign_hook(find_hooks_folder(git_repo), text="#!/bin/sh\necho ran > .git/local-ran\n")
     install_hook(session, stored_maya, git_repo.root, force=True)
     monkeypatch.setenv("RECEIPTS_EXAM_MODE", "off")
     return git_repo

@@ -5,7 +5,7 @@ import pytest
 from receipts.errors import format_path
 from tests.cli.runner import read_plain, run_cli, squash
 from tests.repos import TempRepo
-from tests.service.hooks import FOREIGN, hooks_folder, write_foreign_hook
+from tests.service.hooks import FOREIGN, find_hooks_folder, write_foreign_hook
 
 INSTALLED = "Each commit now runs receipts verify; exams run in the background."
 
@@ -13,7 +13,7 @@ INSTALLED = "Each commit now runs receipts verify; exams run in the background."
 def test_install_says_where_the_hook_went_and_what_each_commit_does(
     tmp_path: Path, linked: TempRepo
 ) -> None:
-    hook = format_path(hooks_folder(linked) / "post-commit")
+    hook = format_path(find_hooks_folder(linked) / "post-commit")
 
     assert read_plain(tmp_path, "hook", "install") == [
         f"Installed the post-commit hook in {hook}.",
@@ -22,7 +22,7 @@ def test_install_says_where_the_hook_went_and_what_each_commit_does(
 
 
 def test_install_with_force_says_the_old_hook_runs_first(tmp_path: Path, linked: TempRepo) -> None:
-    write_foreign_hook(hooks_folder(linked))
+    write_foreign_hook(find_hooks_folder(linked))
 
     lines = read_plain(tmp_path, "hook", "install", "--force")
 
@@ -32,8 +32,8 @@ def test_install_with_force_says_the_old_hook_runs_first(tmp_path: Path, linked:
 def test_a_plain_install_finds_post_commit_local_and_says_the_old_hook_runs_first(
     tmp_path: Path, linked: TempRepo
 ) -> None:
-    write_foreign_hook(hooks_folder(linked), "post-commit.local")
-    hook = format_path(hooks_folder(linked) / "post-commit")
+    write_foreign_hook(find_hooks_folder(linked), "post-commit.local")
+    hook = format_path(find_hooks_folder(linked) / "post-commit")
 
     assert read_plain(tmp_path, "hook", "install") == [
         f"Installed the post-commit hook in {hook}.",
@@ -45,9 +45,10 @@ def test_a_plain_install_finds_post_commit_local_and_says_the_old_hook_runs_firs
 def test_force_is_refused_when_post_commit_local_exists_and_changes_nothing(
     tmp_path: Path, linked: TempRepo
 ) -> None:
-    hook = write_foreign_hook(hooks_folder(linked))
-    local = write_foreign_hook(hooks_folder(linked), "post-commit.local")
-    local.write_text("#!/bin/sh\necho older\n", encoding="utf-8")
+    hook = write_foreign_hook(find_hooks_folder(linked))
+    local = write_foreign_hook(
+        find_hooks_folder(linked), "post-commit.local", "#!/bin/sh\necho older\n"
+    )
 
     result = run_cli(tmp_path, "hook", "install", "--force")
 
@@ -75,7 +76,7 @@ def test_install_with_a_hooks_path_inside_git_names_that_folder(
 def test_install_over_a_foreign_hook_fails_with_the_hint_and_changes_nothing(
     tmp_path: Path, linked: TempRepo
 ) -> None:
-    hook = write_foreign_hook(hooks_folder(linked))
+    hook = write_foreign_hook(find_hooks_folder(linked))
 
     result = run_cli(tmp_path, "hook", "install")
 
@@ -109,7 +110,7 @@ def test_install_names_the_repository_with_repo(
 
     lines = read_plain(tmp_path, "hook", "install", "--repo", str(linked.root))
 
-    hook = hooks_folder(linked) / "post-commit"
+    hook = find_hooks_folder(linked) / "post-commit"
     assert lines == [f"Installed the post-commit hook in {format_path(hook)}.", INSTALLED]
     assert hook.is_file()
 
@@ -133,14 +134,13 @@ def test_uninstall_says_the_hook_was_removed(tmp_path: Path, linked: TempRepo) -
 
     lines = read_plain(tmp_path, "hook", "uninstall")
 
-    assert lines == [
-        f"Removed the post-commit hook from {format_path(hooks_folder(linked) / 'post-commit')}."
-    ]
-    assert not (hooks_folder(linked) / "post-commit").exists()
+    hook = find_hooks_folder(linked) / "post-commit"
+    assert lines == [f"Removed the post-commit hook from {format_path(hook)}."]
+    assert not hook.exists()
 
 
 def test_uninstall_says_the_old_hook_is_back(tmp_path: Path, linked: TempRepo) -> None:
-    hook = write_foreign_hook(hooks_folder(linked))
+    hook = write_foreign_hook(find_hooks_folder(linked))
     run_cli(tmp_path, "hook", "install", "--force")
 
     lines = read_plain(tmp_path, "hook", "uninstall")
