@@ -8,6 +8,7 @@ import typer
 from receipts import __version__
 from receipts.cli import render
 from receipts.cli.context import Options
+from receipts.cli.exam import exam_receipts
 from receipts.cli.gap import list_goals, show_gap
 from receipts.cli.link import link_repo
 from receipts.cli.path import show_path
@@ -34,6 +35,7 @@ app.command("status")(show_status)
 app.command("receipt")(show_receipt)
 app.command("claim")(claim_step)
 app.command("skip")(skip_step)
+app.command("exam")(exam_receipts)
 
 
 def _show_version(requested: bool) -> None:

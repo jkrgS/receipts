@@ -1,15 +1,17 @@
 """Output for exams: the block that shows a verdict or why there is none."""
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 
 from receipts.cli.render import console
 from receipts.cli.render.hits import print_hit_lines
-from receipts.cli.render.plans import describe_step
+from receipts.cli.render.plans import describe_step, print_revision_panel
 from receipts.domain.exams import ExamView, VerdictView
 from receipts.domain.hits import StoredHit
 from receipts.domain.path import Step
 from receipts.domain.receipts import Receipt
 from receipts.domain.skills import SkillGraph
+from receipts.service.examining import ExamResult
+from receipts.service.planning import PathView
 
 _BODY = 2
 
@@ -56,3 +58,14 @@ def print_receipt_summary(
     print_hit_lines(hits)
     if exam is not None:
         print_exam_block(exam, _BODY)
+
+
+def print_exams(view: PathView, results: Sequence[ExamResult], graph: SkillGraph) -> None:
+    """Show the revision panel, then each exam's receipt with a blank line between them."""
+    print_revision_panel(view, graph)
+    if not results:
+        console.print("No exams pending.")
+    for position, result in enumerate(results):
+        if position:
+            console.print()
+        print_receipt_summary(result.step, result.receipt, result.hits, result.exam, graph)
