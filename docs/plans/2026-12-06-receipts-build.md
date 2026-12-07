@@ -521,3 +521,10 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     default model and its fallback for one word each and prints which model answered. It also
     proves the two model names exist. Haiku writes it once S5's fixes are in, and it ships with
     the push after S5's review; then the planner runs it with `gh workflow run`.
+29. **S5 fixes, day 4:** the fix round renamed the helpers and moved the shared globs. Three of
+    its commits, `5ea9e8c`, `6bf1983` and `9a79815`, don't parse, because zero-context hunks put
+    docstrings on the wrong lines; `482ab70` repairs them, and history stays. The planner's
+    `13d1010` left one spec line 149 characters wide, so `tests/test_conventions.py` failed at
+    every commit of the round until the next docs commit rewrapped it. `pytest.parametrize` keeps
+    its node check, because a call is what it matches; and fastapi's own `find_routes` finder
+    became `find_route_functions`, since the helper took the name.
