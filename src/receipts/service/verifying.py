@@ -58,6 +58,15 @@ def find_repo(session: Session, profile: Profile, start: Path) -> RepoLink:
     )
 
 
+@dataclass(frozen=True, slots=True)
+class _Examined:
+    """The receipts after their exam step, why no exam ran here, and whether one started apart."""
+
+    issued: tuple[IssuedReceipt, ...]
+    deferred: str | None = None
+    background_started: bool = False
+
+
 def verify(
     session: Session,
     profile: Profile,
@@ -72,7 +81,7 @@ def verify(
     if scan.head is None:
         return VerifyReport(repo, scan, (), None)
     planned = refresh_path(session, profile)
-    issued, deferred, background_started = _examine_issued(
+    examined = _examine_issued(
         session,
         profile,
         _issue_receipts(session, profile, planned),
@@ -80,7 +89,9 @@ def verify(
         background=background,
     )
     view = dataclasses.replace(refresh_path(session, profile), diff=planned.diff)
-    return VerifyReport(repo, scan, issued, view, deferred, background_started)
+    return VerifyReport(
+        repo, scan, examined.issued, view, examined.deferred, examined.background_started
+    )
 
 
 def _examine_issued(
@@ -90,21 +101,21 @@ def _examine_issued(
     *,
     exam: bool,
     background: bool,
-) -> tuple[tuple[IssuedReceipt, ...], str | None, bool]:
+) -> _Examined:
     """Examine the new receipts now, start their exams in the background, or say why not."""
     mode = session.settings.exam_mode
     if background and mode is ExamMode.INLINE:
         mode = ExamMode.BACKGROUND
     if not issued or mode is ExamMode.OFF:
-        return issued, None, False
+        return _Examined(issued)
     if not exam:
-        return issued, _SKIPPED, False
+        return _Examined(issued, _SKIPPED)
     if mode is ExamMode.BACKGROUND:
         start_background_exam(session.settings, profile.handle)
-        return issued, _IN_BACKGROUND, True
+        return _Examined(issued, _IN_BACKGROUND, background_started=True)
     with hold_exam_lock(session.settings):
         results = [examine_receipt(session, item.step, item.receipt, item.hits) for item in issued]
-    return tuple(IssuedReceipt(r.step, r.receipt, r.hits, r.exam) for r in results), None, False
+    return _Examined(tuple(IssuedReceipt(r.step, r.receipt, r.hits, r.exam) for r in results))
 
 
 def _issue_receipts(
