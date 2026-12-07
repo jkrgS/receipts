@@ -33,6 +33,7 @@ SCOPES = frozenset(
     }
 )
 MAX_SUBJECT_LENGTH = 72
+MAX_BODY_LINE_LENGTH = 72
 WORKLOG = ".worklog/README.md"
 PREFIX = "commit-msg:"
 HINT = "Your message is in .git/COMMIT_EDITMSG: fix it and run git commit -e -F .git/COMMIT_EDITMSG"
@@ -42,6 +43,7 @@ _DECISION_ID = re.compile(r"D[1-9][0-9]*")
 _CO_AUTHOR = re.compile(r"^\s*co-authored-by\s*:", re.IGNORECASE | re.MULTILINE)
 _ATTRIBUTION = re.compile(r"^[^A-Za-z\n]*Generated (?:with|by)\b", re.MULTILINE)
 _SCISSORS = re.compile(r"# -+ >8 -+\s*")
+_UNBREAKABLE = re.compile(r"\s*(?:(?:[-*]|\d+\.)\s+)?\S*")
 
 
 def clean(raw: str) -> str:
@@ -80,7 +82,16 @@ def _read_decisions(message: str) -> list[str]:
     return [value.strip() for key, _, value in pairs if key.strip().lower() == "decision"]
 
 
-def check_message(message: str, worklog: str) -> list[str]:
+def _find_wide_lines(lines: Sequence[str]) -> list[str]:
+    """Report the body lines past the limit, except those that can't break, as a URL can't."""
+    return [
+        f"body line {number} has {len(line)} characters; the limit is {MAX_BODY_LINE_LENGTH}"
+        for number, line in enumerate(lines[1:], start=2)
+        if len(line) > MAX_BODY_LINE_LENGTH and not _UNBREAKABLE.fullmatch(line)
+    ]
+
+
+def check_message(message: str, worklog: str, *, body_width: bool = False) -> list[str]:
     """Return the problems with a cleaned commit message; empty when it is fine."""
     lines = message.splitlines() or [""]
     problems = _check_subject(lines[0])
@@ -90,6 +101,8 @@ def check_message(message: str, worklog: str) -> list[str]:
         )
     if len(lines) > 1 and lines[1].strip():
         problems.append("the body must follow a blank line")
+    if body_width:
+        problems += _find_wide_lines(lines)
     values = _read_decisions(message)
     valid = [value for value in values if _DECISION_ID.fullmatch(value)]
     problems += [
@@ -129,7 +142,7 @@ def _check_hook(message_file: Path) -> int:
     message = clean(message_file.read_text(encoding="utf-8"))
     if not message:
         return 0
-    problems = check_message(message, _show(f":{WORKLOG}"))
+    problems = check_message(message, _show(f":{WORKLOG}"), body_width=True)
     if problems:
         _report([*problems, HINT])
     return 1 if problems else 0
