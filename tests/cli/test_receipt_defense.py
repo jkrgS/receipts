@@ -49,3 +49,14 @@ def test_receipt_with_no_defense_shows_no_defense_block(waiting: tuple[Path, str
     home, _ = waiting
 
     assert "Defense" not in run_cli(home, "receipt", "1").stdout
+
+
+def test_the_later_lines_of_an_answer_line_up_under_its_first(waiting: tuple[Path, str]) -> None:
+    home, _ = waiting
+    run_cli(home, "defend", "1", stdin="It returns\nthe sum\nof both.\n\n")
+
+    lines = plain_lines(run_cli(home, "receipt", "1").stdout)
+
+    start = lines.index("Defense: waiting for grading")
+    assert lines[start + 2 : start + 5] == ["  A: It returns", "     the sum", "     of both."]
+    assert lines[start + 5] == ""

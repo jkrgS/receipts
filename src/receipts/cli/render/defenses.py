@@ -90,4 +90,6 @@ def print_kept_defense(defense: DefenseView) -> None:
     else:
         console.print(f"Defense: {grade.mark} · {grade.graded_by}")
     console.print(f"{' ' * _BODY}Q: {defense.question}", soft_wrap=True)
-    console.print(f"{' ' * _BODY}A: {defense.answer}", soft_wrap=True)
+    answer_prefix = f"{' ' * _BODY}A: "
+    answer = defense.answer.replace("\n", "\n" + " " * len(answer_prefix))
+    console.print(f"{answer_prefix}{answer}", soft_wrap=True)
