@@ -78,7 +78,8 @@ about 12 lines: the whole log must stay under 200 lines.
 - CLI output is compared as plain text: `Text.from_ansi(result.output).plain`. Typer forces color
   when `GITHUB_ACTIONS`, `FORCE_COLOR` or `PY_COLORS` is set, so raw output differs in CI. To see
   the suite as CI does, run `GITHUB_ACTIONS=true uv run pytest`.
-- A bug fix starts with a test that fails.
+- A bug fix starts with a test that fails. The test lands in the same commit as its fix, so the
+  gates pass at every commit.
 - A **mutation check** shows that a test guards its rule: break the rule in the code under test
   (delete or invert its check), run the tests, see at least one fail, then restore the code and
   confirm the file is exactly as it was before the mutation (`git diff -- <file>` shows the same

@@ -167,7 +167,8 @@ Specs: evidence §1–5; architecture §1–3 and §7.
   added lines; a root commit; an empty commit and a commit that only deletes files, which both
   yield `(commit, [])`; a binary file; a quoted path and a path with a space; a pure rename and a
   renamed and edited file; an added code line that starts with `++`; an unknown sha in
-  `is_ancestor`; and each case where `read` gives `None`
+  `is_ancestor`; each case where `read` gives `None`; and git failing inside `changes`, which runs
+  `_run` with `check=True`, with git's stderr passed through `mask_home`
 - [ ] `domain/hits.py`, and the framework: `framework.py`, `syntax.py` and `run.py`. Tests cover
   registering, `applies_to`, line splitting, a file that fails to parse (including a
   `SyntaxWarning` that must stay silent), the match and symbol rules, substantive lines (a blank
@@ -380,12 +381,17 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     review also split the scan into `service/scanning.py`, so `verifying.py` stays under 200 lines
     once S6 adds the exam.
 23. **S4 review, day 4:** the planning session stopped mid-slice on provider timeouts, so a fresh
-    session took over as planner; the old one stays, for the logs. The review found 16 points, all
-    fixed: the fingerprint's key order and `describe_change`'s kind 7 broke planning §7,
-    `gap --add 88` failed, Rich cut the panel's title at 80 columns (the reason now opens the
-    panel's body), Typer added `--no-…` flags, and some tests broke when the temporary folder sits
-    under home. The planner wrote the builder's other choices into the specs: `discover` refuses a
-    start that isn't a folder, repositories sort by their expanded root, the schema's columns bind
-    but not its layout, an empty skills table shows its header, and CLI tests run at
-    `COLUMNS=1000` and compare squashed text. `command_session` carries no `noqa`: ruff doesn't
-    flag a handler that re-raises, and RUF100 rejects an unused one.
+    session took over as planner; the old one stays, for the logs. The review found 16 points.
+    Fourteen were fixed: among them, the fingerprint's key order and `describe_change`'s kind 7
+    broke planning §7, `gap --add 88` failed, Rich cut the panel's title at 80 columns (the reason
+    now opens the panel's body), Typer added `--no-…` flags, and some tests broke when the
+    temporary folder sits under home. Two were ruled instead. `command_session` carries no `noqa`,
+    because ruff doesn't flag a handler that re-raises and RUF100 rejects an unused one. The minus
+    and times signs stay escaped, because RUF001 flags them as look-alikes of `-` and `x`. The
+    planner wrote the builder's other choices into the specs: `discover` refuses a start that
+    isn't a folder, repositories sort by their expanded root, the schema's columns bind but not
+    its layout, an empty skills table shows its header, and CLI tests run at `COLUMNS=1000` and
+    compare squashed text. The re-review caught a refactor that wrote the new profile before
+    reading the repository's head; the reads come first again. Two fix commits, `c4d3011` and
+    `91e201c`, fail their own tests, because a failing test landed before its fix in `2b72567`.
+    History stays as it is, and the conventions now put a test and its fix in one commit.
