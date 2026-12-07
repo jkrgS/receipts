@@ -4,29 +4,44 @@ from tests.evidence.detectors.cases import find_spans, find_symbols
 
 
 @pytest.mark.parametrize(
-    ("source", "expected"),
+    ("path", "source", "expected"),
     [
-        pytest.param("import psycopg2\n", ["<module>"], id="psycopg2"),
-        pytest.param("import psycopg\n", ["<module>"], id="psycopg"),
-        pytest.param("import psycopg2.extras\n", ["<module>"], id="submodule"),
-        pytest.param("import asyncpg\n", ["<module>"], id="asyncpg"),
-        pytest.param("from psycopg import connect\n", ["<module>"], id="from-import"),
-        pytest.param("from asyncpg.pool import Pool\n", ["<module>"], id="from-submodule"),
-        pytest.param("def f():\n    import psycopg\n", ["f"], id="import-in-a-function"),
-        pytest.param('URL = "postgresql://u:p@h/db"\n', ["<module>"], id="postgresql-url"),
-        pytest.param('URL = "postgresql+psycopg://u@h/db"\n', ["<module>"], id="driver-url"),
-        pytest.param('URL = "postgres://u@h/db"\n', ["<module>"], id="postgres-url"),
-        pytest.param('def f(u):\n    return f"postgresql://{u}@h/db"\n', ["f"], id="f-string-url"),
-        pytest.param("import sqlite3\n", [], id="sqlite"),
-        pytest.param("import psycopg_pool\n", [], id="longer-module-name"),
-        pytest.param("from .psycopg import x\n", [], id="relative-import"),
-        pytest.param('URL = "mysql://u@h/db"\n', [], id="another-database"),
-        pytest.param('NOTE = "see postgresql://h/db"\n', [], id="url-not-at-the-start"),
-        pytest.param("# import psycopg2\n", [], id="comment"),
+        pytest.param("app/db.py", "import psycopg2\n", ["<module>"], id="psycopg2"),
+        pytest.param("app/db.py", "import psycopg\n", ["<module>"], id="psycopg"),
+        pytest.param("app/db.py", "import psycopg2.extras\n", ["<module>"], id="submodule"),
+        pytest.param("app/db.py", "import asyncpg\n", ["<module>"], id="asyncpg"),
+        pytest.param("app/db.py", "from psycopg import connect\n", ["<module>"], id="from-import"),
+        pytest.param(
+            "app/db.py", "from asyncpg.pool import Pool\n", ["<module>"], id="from-submodule"
+        ),
+        pytest.param(
+            "app/db.py", "def f():\n    import psycopg\n", ["f"], id="import-in-a-function"
+        ),
+        pytest.param(
+            "app/db.py", 'URL = "postgresql://u:p@h/db"\n', ["<module>"], id="postgresql-url"
+        ),
+        pytest.param(
+            "app/db.py", 'URL = "postgresql+psycopg://u@h/db"\n', ["<module>"], id="driver-url"
+        ),
+        pytest.param("app/db.py", 'URL = "postgres://u@h/db"\n', ["<module>"], id="postgres-url"),
+        pytest.param(
+            "app/db.py",
+            'def f(u):\n    return f"postgresql://{u}@h/db"\n',
+            ["f"],
+            id="f-string-url",
+        ),
+        pytest.param("app/db.py", "import sqlite3\n", [], id="sqlite"),
+        pytest.param("app/db.py", "import psycopg_pool\n", [], id="longer-module-name"),
+        pytest.param("app/db.py", "from .psycopg import x\n", [], id="relative-import"),
+        pytest.param("app/db.py", 'URL = "mysql://u@h/db"\n', [], id="another-database"),
+        pytest.param(
+            "app/db.py", 'NOTE = "see postgresql://h/db"\n', [], id="url-not-at-the-start"
+        ),
+        pytest.param("app/db.py", "# import psycopg2\n", [], id="comment"),
     ],
 )
-def test_driver_in_python(source: str, expected: list[str]) -> None:
-    assert find_symbols("postgresql.driver", "app/db.py", source) == expected
+def test_driver_in_python(path: str, source: str, expected: list[str]) -> None:
+    assert find_symbols("postgresql.driver", path, source) == expected
 
 
 @pytest.mark.parametrize(

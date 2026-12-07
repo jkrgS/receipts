@@ -55,27 +55,30 @@ def test_multistage_runs_from_the_first_from_to_the_last_copy_from() -> None:
 
 
 @pytest.mark.parametrize(
-    ("source", "expected"),
+    ("path", "source", "expected"),
     [
-        pytest.param("FROM a\nUSER app\n", ["Dockerfile"], id="named-user"),
-        pytest.param("FROM a\nUSER app:app\n", ["Dockerfile"], id="user-and-group"),
-        pytest.param("FROM a\nUSER 1000\n", ["Dockerfile"], id="numeric-id"),
-        pytest.param("FROM a\nuser app\n", ["Dockerfile"], id="lowercase"),
-        pytest.param("FROM a\nUSER ${APP_USER}\n", ["Dockerfile"], id="variable"),
+        pytest.param("Dockerfile", "FROM a\nUSER app\n", ["Dockerfile"], id="named-user"),
+        pytest.param("Dockerfile", "FROM a\nUSER app:app\n", ["Dockerfile"], id="user-and-group"),
+        pytest.param("Dockerfile", "FROM a\nUSER 1000\n", ["Dockerfile"], id="numeric-id"),
+        pytest.param("Dockerfile", "FROM a\nuser app\n", ["Dockerfile"], id="lowercase"),
+        pytest.param("Dockerfile", "FROM a\nUSER ${APP_USER}\n", ["Dockerfile"], id="variable"),
         pytest.param(
-            "FROM a\nUSER root\nRUN x\nUSER app\n", ["Dockerfile"], id="only-the-non-root-line"
+            "Dockerfile",
+            "FROM a\nUSER root\nRUN x\nUSER app\n",
+            ["Dockerfile"],
+            id="only-the-non-root-line",
         ),
-        pytest.param("FROM a\nUSER root\n", [], id="root"),
-        pytest.param("FROM a\nUSER 0\n", [], id="zero"),
-        pytest.param("FROM a\nUSER root:root\n", [], id="root-and-group"),
-        pytest.param("FROM a\nUSER 0:0\n", [], id="zero-and-group"),
-        pytest.param("FROM a\n# USER app\n", [], id="comment"),
-        pytest.param("FROM a\nRUN useradd app\n", [], id="no-user-line"),
-        pytest.param("FROM a\nRUN echo USER app\n", [], id="user-in-a-run"),
+        pytest.param("Dockerfile", "FROM a\nUSER root\n", [], id="root"),
+        pytest.param("Dockerfile", "FROM a\nUSER 0\n", [], id="zero"),
+        pytest.param("Dockerfile", "FROM a\nUSER root:root\n", [], id="root-and-group"),
+        pytest.param("Dockerfile", "FROM a\nUSER 0:0\n", [], id="zero-and-group"),
+        pytest.param("Dockerfile", "FROM a\n# USER app\n", [], id="comment"),
+        pytest.param("Dockerfile", "FROM a\nRUN useradd app\n", [], id="no-user-line"),
+        pytest.param("Dockerfile", "FROM a\nRUN echo USER app\n", [], id="user-in-a-run"),
     ],
 )
-def test_non_root(source: str, expected: list[str]) -> None:
-    assert find_symbols("docker.non_root", "Dockerfile", source) == expected
+def test_non_root(path: str, source: str, expected: list[str]) -> None:
+    assert find_symbols("docker.non_root", path, source) == expected
 
 
 def test_non_root_matches_the_user_line() -> None:
