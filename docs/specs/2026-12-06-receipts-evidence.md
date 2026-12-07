@@ -91,7 +91,8 @@ S4 builds `discover`, `head` and `remote_url`, which `receipts link` needs, and 
   repository at that root. When git exits non-zero, it raises `NotAGitRepoError(start)` with the
   resolved path, a `ReceiptsError` with the message
   `f"{format_path(start)} is not inside a git repository."` and the hint
-  `"Run git init there, or pass a path inside a repository."`.
+  `"Run git init there, or pass a path inside a repository."`. A start that isn't an existing
+  folder raises the same error before git runs.
 - `head()` runs `git rev-parse --verify --quiet HEAD`, and returns `None` when git exits
   non-zero, as it does before the first commit.
 - `remote_url()` runs `git remote get-url origin`, and returns `None` when git exits non-zero.
@@ -411,35 +412,99 @@ def pick_evidence(reqs: Sequence[Requirement], hits: Sequence[StoredHit], limit:
   `min_hits`; it stops at `limit`, and returns the hits in the order taken. So
   `python.typed_functions ×3` shows three functions.
 
-## 6. Verify (`service/verifying.py`)
+## 6. Verify (`service/scanning.py`, `service/verifying.py`)
+
+S5b builds `verify` without the exam, so every receipt it issues waits for one, unless `exam_mode`
+is `off`. S6 adds the exam (step 7), the keyword `exam: bool` and `--no-exam`; S7 adds the commit
+detectors (step 4) and `--hook` (§7). Steps 2 to 4 live in `service/scanning.py`, so neither
+module passes 200 lines.
 
 ```python
 @dataclass(frozen=True, slots=True)
-class VerifyReport:
-    scanned_commits: int; new_hits: int; issued: tuple[IssuedReceipt, ...]
-    path_change: PathDiff | None; progress: Progress; warnings: tuple[str, ...]
+class ScanReport:                                               # service/scanning.py
+    head: str | None; scanned_commits: int; new_hits: int; warnings: tuple[str, ...]
 
-def verify(session: Session, profile: Profile, repo: RepoLink, *, exam: bool) -> VerifyReport
+def scan_repo(session: Session, repo: RepoLink) -> ScanReport   # steps 2 to 4
+
+@dataclass(frozen=True, slots=True)
+class IssuedReceipt:                                            # service/verifying.py
+    step: Step; receipt: Receipt; hits: tuple[StoredHit, ...]   # the hits that met its proof
+
+@dataclass(frozen=True, slots=True)
+class VerifyReport:
+    repo: RepoLink; scan: ScanReport; issued: tuple[IssuedReceipt, ...]; view: PathView | None
+
+def find_repo(session: Session, profile: Profile, start: Path) -> RepoLink
+def verify(session: Session, profile: Profile, repo: RepoLink) -> VerifyReport
 ```
 
-1. `head = git.head()`. With no commits, the report says "No commits yet" and nothing else
-   happens.
-2. **Range.** Scan from `cursor` when it is an ancestor of HEAD. Otherwise scan from `baseline`
-   when that is an ancestor, and warn "history changed; rescanning from the baseline". Otherwise
-   scan all of HEAD and warn. Hits are unique, so a rescan never duplicates them.
-3. **Scan.** For every commit: run the commit detectors, then read each change's blob and run the
-   file detectors. Save the hits in batches. Then `set_cursor(head)`.
-4. **Plan.** Call `refresh_path` (planning spec §7), which replans when the inputs or the planner
-   changed. Load the receipts and the hits of every detector the path needs.
-5. **Issue receipts.** For each step with no receipt, or with only `claimed` and no skip:
-   `requirements_met`. If it is met, save a receipt with `proof = evidenced`, the most recent hit's
-   `commit_sha`, the hits linked, and `exam_status = pending` (or `none` when exams are off).
-6. **Exam.** In `inline` mode with an LLM available, examine each new receipt (examiner spec §5) and
-   update it. In `background` mode (the hook), start `receipts exam --pending --quiet` as a
+`find_repo` discovers the repository around `start` (§1) and returns the profile's link to its
+root. A root that the profile doesn't link raises
+`ReceiptsError(f"{format_path(root)} is not linked to {handle}.", f"Run receipts link
+{format_path(root)} first.")`.
+
+`verify` works in these steps:
+
+1. **Goal.** `require_goal(profile)` (planning §7) raises for a profile without a goal, before
+   anything is scanned.
+2. **Head.** `head = git.head()`, on `GitRepo.discover(repo.root)`. With no commits, the scan
+   report has `head=None` and nothing else, the report has no view and no receipts, and nothing is
+   written.
+3. **Range.** The scan starts after the cursor when it is set and an ancestor of HEAD. Otherwise:
+   - a cursor that is set but isn't an ancestor adds the warning
+     `History changed since the last scan; scanning again.`;
+   - the scan starts after the baseline when it is set and an ancestor of HEAD;
+   - a baseline that is set but isn't an ancestor adds the warning
+     `The baseline commit is gone from history; scanning every commit.`, and the scan covers all of
+     HEAD, as it does when there is no baseline.
+
+   Hits are unique (architecture §5), so scanning a commit again never stores a hit twice.
+4. **Scan.** For each commit `changes(since)` yields, in order: read each change's text through one
+   `BlobReader`, skip a change whose text is `None`, run `run_file` on the rest, and save that
+   commit's hits with `Hits.save`. From S7, the commit detectors run first. Then
+   `Repos.set_cursor(repo.id, head)`. `scanned_commits` counts the commits, and `new_hits` the rows
+   `Hits.save` added.
+5. **Plan.** `planned = refresh_path(session, profile)` (planning §7), which replans when the inputs
+   or the planner changed.
+6. **Issue receipts.** Load the profile's receipts, and its hits for every detector that a step of
+   the path names. Then, for each step, in path order, the first rule that fits decides:
+   - A rejected receipt, skipped or not, counts only the hits stored after the newest hit it links
+     (an `id` above all of theirs), or every hit when it links none. So new code can earn a
+     receipt and the rejected code can't earn it again; S6 and `skip` keep a rejected receipt's
+     links.
+   - Any other receipt with a `skipped_reason` is left as it is.
+   - A step with no receipt, or with a claimed one, counts every hit.
+   - Any other step is left as it is.
+
+   For a step that counts hits:
+   - When `requirements_met(step.template.proof, hits)` returns hits, save a receipt for the step,
+     linked to exactly those hits: `proof=EVIDENCED`, the `repo_id` and `commit_sha` of the most
+     recent of them (§5), no note and no skip, and `exam_status` `NONE` when `settings.exam_mode` is
+     `off` and `PENDING` otherwise. It replaces the step's earlier receipt (architecture §5).
+7. **Exam** (S6). In `inline` mode with an LLM available, examine each new receipt (examiner spec
+   §5) and update it. In `background` mode (the hook), start `receipts exam --pending --quiet` as a
    detached process with `start_new_session=True`, writing to `settings.log_path`. Otherwise the
    receipt stays pending, and the report says why.
-7. Return the report. The CLI renders it: the issued receipts with excerpts and verdicts, the next
-   step, progress and the ETA.
+8. **Report.** `view` is `refresh_path` called again, with `planned`'s diff put back
+   (`dataclasses.replace(..., diff=planned.diff)`): its progress counts the receipts just issued,
+   and its panel shows any revision step 5 saved. `issued` follows path order, and the CLI renders
+   the report (architecture §6).
+
+`build_permalink(remote_url: str | None, hit: Hit) -> str | None`, in `domain/hits.py`, links a
+hit's lines on GitHub:
+
+- It reads the owner and the repository from a remote on `github.com`, in any case: a URL with a
+  scheme whose path is `/{owner}/{repo}`, or an scp-style `[user@]github.com:{owner}/{repo}`. A
+  trailing `/` and then a trailing `.git` are removed first.
+- It returns `f"https://github.com/{owner}/{repo}/blob/{hit.commit_sha}/{path}#L{start}-L{end}"`,
+  with `#L{start}` alone when the hit is one line, and the path through `urllib.parse.quote`.
+- It returns `None` for no remote, another host, any other path shape, or a commit hit (`path`
+  empty).
+
+`number_lines(line_start: int, lines: Sequence[str], added: Collection[int]) -> list[str]`, also
+in `domain/hits.py`, numbers an excerpt's lines for both the CLI and the examiner (examiner §2):
+`f"{number:>4} {mark} | {text}"`, counting from `line_start`, where the mark is `+` for a line in
+`added` and a space otherwise. A hit's lines are `hit.excerpt.split("\n")`.
 
 ## 7. Post-commit hook (`service/hooks.py`, E1)
 

@@ -136,25 +136,25 @@ detector matches, for writing the tasks).
 
 Specs: architecture §1–3, §5, §6 and §7; planning §7; evidence §1 (the part S4 builds).
 
-- [ ] `store/db.py` (`connect`, `MIGRATIONS` with schema v1, `now`); `store/store.py` and the
+- [x] `store/db.py` (`connect`, `MIGRATIONS` with schema v1, `now`); `store/store.py` and the
   `profiles`, `overrides`, `repos` and `paths` classes, each tested on a temporary database through
   the `store` fixture; `tests/conftest.py` also removes `COLUMNS` and `TERM` at import
   (architecture §7)
-- [ ] `errors.format_path`, tested on the home directory itself, a path inside it and one outside;
+- [x] `errors.format_path`, tested on the home directory itself, a path inside it and one outside;
   `errors.mask_home`, tested on text with and without the home path; `RepoLink` in
   `domain/profile.py`
-- [ ] `domain/replan.py`: `PlanInputs` with its JSON round trip and fingerprint, `plan_inputs`, and
+- [x] `domain/replan.py`: `PlanInputs` with its JSON round trip and fingerprint, `plan_inputs`, and
   `describe_change`, with a test for each kind of change in the reason
-- [ ] `evidence/git.py`: `GitRepo.discover`, `head` and `remote_url` with `NotAGitRepoError`,
+- [x] `evidence/git.py`: `GitRepo.discover`, `head` and `remote_url` with `NotAGitRepoError`,
   tested on temporary repos: a remote URL whose credentials are removed, an scp-style address, a
   local remote that gives `None`, and git missing from `PATH`
-- [ ] `service/session.py`, `service/profiles.py` and `service/planning.py` (`change_gap`,
+- [x] `service/session.py`, `service/profiles.py` and `service/planning.py` (`change_gap`,
   `refresh_path`), with a test for every error the services raise, and one showing that a failed
   call writes nothing
-- [ ] `cli/context.py`, the global options, and `init`, `profile …`, `goals`, `link`, `gap` and
+- [x] `cli/context.py`, the global options, and `init`, `profile …`, `goals`, `link`, `gap` and
   `path`, printing through `cli/render/`; a CliRunner test for each command's output and errors,
   and for an unexpected error with and without `--debug`
-- [ ] The flow test of architecture §6, with its numbers
+- [x] The flow test of architecture §6, with its numbers
 - [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
   findings, and CI is green after the owner pushes
 - [ ] **Checkpoint:** capabilities 1–3 work in the terminal, ready for the owner to try.
@@ -182,13 +182,40 @@ Specs: evidence §1–5; architecture §1–3 and §7.
 
 ### S5b Receipts (day 4 night, about 3 h). `Decision: D1`, `Decision: D2`, `Decision: D6`
 
-Specs: evidence §6 and the store's `hits` and `receipts`, settled before S5b starts.
+Specs: evidence §2 (`Hit` and `added`), §5 (`requirements_met`, recency) and §6; planning §5
+("Finding a step"), §6 and §7; architecture §1–3, §5 ("S5b's store"), §6 (S5b's services, output
+and flow test) and §7.
 
-- [ ] The store's `hits` and `receipts`; `service/verifying.py`; the CLI commands `verify`,
-  `next`, `status`, `receipt`, `claim` and `skip`
-- [ ] Flow test: commit the FastAPI files in a temporary repo → `verify` issues the receipt →
-  `next` moves on
-- [ ] **Checkpoint:** capabilities 1–4 work with no LLM. Push.
+- [ ] `domain/receipts.py` (`ExamStatus`, `Receipt`, `view_receipts`), `find_step` in
+  `domain/path.py`, and `build_permalink` and `number_lines` in `domain/hits.py`. Tests:
+  `view_receipts`; each `find_step` rule and error, casefolding included; each permalink case (a
+  URL with a scheme, an scp-style address, any case, a trailing `/` and `.git`, a one-line hit, a
+  path that needs quoting, another host, another path shape, no remote, a commit hit); and
+  `number_lines` with added and context lines
+- [ ] `store/hits.py` (with `read_hit`) and `store/receipts.py`, and the ETA methods on `Profiles`,
+  each tested on a temporary database: `INSERT OR IGNORE` and the rows it adds, `added` and
+  `committed_at` read back as saved, `list_for` across the profile's repositories and detectors, a
+  receipt inserted and then updated with its `created_at` kept, links replaced by `()` and kept by
+  `None`, `list_hits`, and the ETA's round trip, with `None` deleting the key
+- [ ] `refresh_path` reads the stored receipts (planning §7), tested for the progress and `carried`
+  they give, and `require_goal` turns public; `service/scanning.py` (`scan_repo`) and
+  `service/verifying.py` (`find_repo`, `verify`), tested on temporary repos: each range rule and
+  its warning, no commits, an unlinked root, no goal, a change whose text is `None`, receipts
+  issued in path order, a claimed step backed by evidence, a skipped step left alone, both
+  rejected-step rules, a rejected receipt that is skipped and then earned by new code, and
+  `exam_mode` off
+- [ ] `service/progress.py` (`show_status`, `describe_proof`) and `service/receipts.py`
+  (`claim_step`, `skip_step`, `show_receipt`): a test for every error they raise, `eta_change`
+  (first check, later, earlier, unchanged, nothing left), `describe_proof` (` ×n`, a symbol, an id
+  no registry has), and a rejected receipt that is skipped and then claimed
+- [ ] `cli/progress.py` (`verify`, `next`, `status`) and `cli/receipts.py` (`receipt`, `claim`,
+  `skip`), printing through `cli/render/progress.py`, `cli/render/receipts.py`, `pluralize` and the
+  three public helpers of `cli/render/plans.py`; a CliRunner test for each command's output and
+  errors, and for the revision panel each prints
+- [ ] The flow test of architecture §6 (`tests/cli/test_flow_receipts.py`), with its numbers
+- [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
+  findings, and CI is green after the owner pushes
+- [ ] **Checkpoint:** capabilities 1–4 work with no LLM, ready for the owner to try.
 
 ### S6 Examiner (day 5 morning, about 3 h). `Decision: D7`
 
@@ -341,3 +368,24 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     gained exact match ranges and symbols, SQL text may sit in a variable, `sql.index` also takes
     Alembic's `op.create_index`, and the same code edited in several commits counts once, while
     the code above it doesn't move.
+22. **S5b, day 4:** before S5b, the planner settled what evidence §6 left open: `Receipt` and
+    `ExamStatus` in `domain/receipts.py`, the `hits` and `receipts` store classes, `verify` in
+    eight steps with its two warnings, `find_step`, `build_permalink`, the services, and the words
+    of the six commands. `verify` issues receipts without the exam, which S6 adds, so each one
+    waits as pending unless `exam_mode` is `off`. A rejected step counts only hits stored after
+    the rejection, and a skip keeps its links, so the same code can't earn it twice. The last ETA
+    lives in `settings`, so schema v1 stays. Every command that refreshes the path prints a new
+    revision's panel, as `path` does. The flow test's minutes come from running S4's `path` on
+    Maya's profile, and its hits from the detector rules; a spec review recomputed both. That
+    review also split the scan into `service/scanning.py`, so `verifying.py` stays under 200 lines
+    once S6 adds the exam.
+23. **S4 review, day 4:** the planning session stopped mid-slice on provider timeouts, so a fresh
+    session took over as planner; the old one stays, for the logs. The review found 16 points, all
+    fixed: the fingerprint's key order and `describe_change`'s kind 7 broke planning §7,
+    `gap --add 88` failed, Rich cut the panel's title at 80 columns (the reason now opens the
+    panel's body), Typer added `--no-…` flags, and some tests broke when the temporary folder sits
+    under home. The planner wrote the builder's other choices into the specs: `discover` refuses a
+    start that isn't a folder, repositories sort by their expanded root, the schema's columns bind
+    but not its layout, an empty skills table shows its header, and CLI tests run at
+    `COLUMNS=1000` and compare squashed text. `command_session` carries no `noqa`: ruff doesn't
+    flag a handler that re-raises, and RUF100 rejects an unused one.

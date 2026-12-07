@@ -26,10 +26,11 @@ src/receipts/
     profile.py             Profile, SkillLevel, Goal, GoalKind, LEVEL_NAMES, RepoLink
     catalog.py             Catalog, GoalTemplate, Analogue, StepTemplate, Requirement, generic_step(), UnknownGoalError
     gap.py                 GapOverrides, Transfer, GapItem, Gap, compute_gap()
-    path.py                Step, LearningPath, plan_path()
+    path.py                Step, LearningPath, plan_path(); find_step() from S5b
     progress.py            Proof, StepState, ReceiptView, StepProgress, Progress, PathDiff, progress(), path_diff(), eta(), sessions()
     replan.py              PlanInputs, plan_inputs(), describe_change() (planning spec §7)
-    hits.py                Hit, StoredHit: what detectors find and what the store keeps
+    hits.py                Hit, StoredHit: what detectors find and what the store keeps; build_permalink(), number_lines() from S5b
+    receipts.py            ExamStatus, Receipt, view_receipts() (§5), from S5b
   catalog/                 packaged data to domain types, validated with Pydantic, cached with functools.cache
     loader.py              build_graph(), build_catalog(); cached load_graph(), load_catalog(); exports CatalogError
     _read.py               CatalogError, read_file(), find_skill(), require_unique(): the readers' shared helpers, private to the package
@@ -56,20 +57,23 @@ src/receipts/
   store/
     db.py                  connect(), MIGRATIONS, now()
     store.py               Store: one connection, one object per table (§5)
-    profiles.py  overrides.py  repos.py  paths.py   from S4; hits.py  receipts.py from S5
+    profiles.py  overrides.py  repos.py  paths.py   from S4; hits.py  receipts.py from S5b
   service/                 use cases the CLI calls; the only layer that combines IO and domain
     session.py             Session, open_session(): what one command works with (§6)
-    profiles.py  planning.py  verifying.py  examining.py  hooks.py  demo.py
+    profiles.py  planning.py   from S4; scanning.py  verifying.py  progress.py  receipts.py from S5b
+    examining.py  hooks.py  demo.py   from S6 and S7
   cli/
     __init__.py            app = typer.Typer(...), the global options; registers every command
     context.py             Options, command_session(): settings, the session, and error handling
     profile.py             init and the `profile` sub-app
     gap.py  link.py  path.py   goals and gap; link; path
-    progress.py  exam.py  hook.py  demo.py   from S5 on
+    progress.py            verify, next and status, from S5b
+    receipts.py            receipt, claim and skip, from S5b
+    exam.py  hook.py  demo.py   from S6 and S7
     render/                the Rich consoles, tables and panels: all output, no decisions (S4 turns
                            the S1 module render.py into this package)
-      __init__.py          console, err_console (stderr), print_error(), print_version()
-      profiles.py  plans.py   from S4; one module per group of commands after that
+      __init__.py          console, err_console (stderr), print_error(), print_version(); pluralize() from S5b
+      profiles.py  plans.py   from S4; progress.py  receipts.py from S5b; one module per group after that
   data/
     skills.json            byte-identical to /skills.json (a test enforces it)
     catalog/edges.toml  roles.toml  transfer.toml  steps/<skill-slug>.toml
@@ -130,9 +134,10 @@ microseconds and keeps IO at the edges.
 - `functools.cache` on catalog loaders, and generators for streaming commits and hits.
 - Errors use `ReceiptsError(message: str, hint: str | None = None)`. The CLI prints the message and
   the hint and exits 1. Tracebacks are shown only with `--debug`: two places catch blindly, each at
-  its boundary and with `# noqa: BLE001`. `examiner/service.py` turns any failure into a failure
-  text, and `command_session` (`cli/context.py`, §6) prints an error and a hint, not a traceback,
-  for any other unexpected error.
+  its boundary. `examiner/service.py` turns any failure into a failure text, with
+  `# noqa: BLE001`. `command_session` (`cli/context.py`, §6) prints an error and a hint, not a
+  traceback, for any other unexpected error; it re-raises under `--debug`, so ruff doesn't flag it,
+  and it carries no `noqa`, which RUF100 would reject as unused.
 - No `print` outside `cli/render`. Library code returns data.
 - Messages and output show a path inside the home directory as `~/…`, so no screen, log or video
   shows a user name. `errors.format_path(path)` does it for a path, and `errors.mask_home(text)`
@@ -196,7 +201,8 @@ never reads a key's value beyond that check, never stores it, and never logs it.
 `PRAGMA user_version` ≤ i. Units of work use `with conn:`. `db.now()` returns the current UTC time
 as ISO 8601 text to the second, for the timestamp columns.
 
-Schema v1 (all timestamps are ISO 8601 UTC text):
+Schema v1 (all timestamps are ISO 8601 UTC text). Its tables, columns and constraints bind; its
+layout and comments don't, so `db.py` may wrap it differently and leave the comments here:
 
 ```sql
 CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);            -- active_profile
@@ -252,7 +258,7 @@ lets receipts carry over. A skipped step is a receipt row with `proof='claimed'`
 
 `Store` owns one connection and groups the typed reads and writes by table: one small class per
 module, each given the connection, so no module passes 200 lines. Methods start with a verb. S4
-builds the schema and the four classes below; S5 adds `hits` and `receipts` (evidence spec §5–6).
+builds the schema and the four classes below; S5b adds `hits` and `receipts` ("S5b's store").
 
 ```python
 class Store:                                     # store/store.py
@@ -281,7 +287,7 @@ class Overrides:                                 # store/overrides.py
 
 class Repos:                                     # store/repos.py
     def link(self, profile_id: int, root: Path, baseline: str | None, remote: str | None) -> RepoLink
-    def list_for(self, profile_id: int) -> list[RepoLink]   # by root
+    def list_for(self, profile_id: int) -> list[RepoLink]   # by root, as an expanded Path
     def set_cursor(self, repo_id: int, sha: str) -> None
 
 class Paths:                                     # store/paths.py
@@ -324,6 +330,52 @@ class StoredPath:     revision: int; fingerprint: str; reason: str; created_at: 
 `StoredHit` (a `Hit` plus `id` and `repo_id`) lives in `domain/hits.py`, because
 `evidence/match.py` reads it too (§2).
 
+**S5b's store.** S5b adds two classes, and `Store` gains `hits: Hits` and `receipts: Receipts`:
+
+```python
+class Hits:                                      # store/hits.py
+    def save(self, repo_id: int, hits: Iterable[Hit]) -> int     # INSERT OR IGNORE; the rows added
+    def list_for(self, profile_id: int, detectors: Collection[str]) -> list[StoredHit]   # by id
+
+def read_hit(row: sqlite3.Row) -> StoredHit                      # store/hits.py; receipts.py too
+
+class Receipts:                                  # store/receipts.py
+    def list_for(self, profile_id: int) -> dict[str, Receipt]    # by step key
+    def save(self, receipt: Receipt, hit_ids: Sequence[int] | None = None) -> Receipt
+    def list_hits(self, receipt_id: int) -> list[StoredHit]       # the linked hits, by id
+```
+
+`Receipt` and `ExamStatus` live in `domain/receipts.py`, because the CLI shows receipts (§2):
+
+```python
+class ExamStatus(StrEnum): NONE, PENDING, DONE    # auto(): "none", "pending", "done"
+
+@dataclass(frozen=True, slots=True)
+class Receipt:
+    id: int | None; profile_id: int; step_key: str; skill_id: int; level: int; proof: Proof
+    repo_id: int | None; commit_sha: str | None; exam_status: ExamStatus; exam_note: str | None
+    skipped_reason: str | None; verdict_json: str | None = None; defense_json: str | None = None
+    created_at: datetime | None = None; updated_at: datetime | None = None
+
+def view_receipts(receipts: Mapping[str, Receipt]) -> dict[str, ReceiptView]
+```
+
+`view_receipts` keeps each key, and maps each receipt to
+`ReceiptView(proof, exam_status is PENDING, skipped_reason, exam_note)` (planning §6).
+
+- `Hits.save` stores `added` as a JSON list in `added_lines`, and `committed_at` as ISO 8601 text.
+  `list_for` reads the hits, from every repository the profile links, whose detector is in
+  `detectors`. `read_hit` turns a `hits` row back into a `StoredHit`, for both classes.
+- `Receipts.save` ignores the receipt's own `id`, `created_at` and `updated_at`. It inserts a
+  receipt whose `(profile_id, step_key)` is new, and otherwise updates every column of that row but
+  its `id`, `profile_id`, `step_key` and `created_at`. It sets `updated_at`, and `created_at` on
+  insert, with `db.now()`. With `hit_ids`, its links become exactly those, so saving a claim with
+  `()` removes the links an earlier receipt had; `None` keeps the links the row has, none for a new
+  one. It returns the receipt as stored, with its `id` and times, all in one transaction.
+- `Profiles` gains `get_last_eta(profile_id) -> date | None` and
+  `set_last_eta(profile_id, eta: date | None) -> None`. They keep the ETA that `status` last showed
+  in `settings`, under `f"eta:{profile_id}"`, as an ISO date; `None` deletes the key.
+
 ## 6. CLI surface (`cli/`)
 
 Global options: `--profile/-p HANDLE` (default: the active profile), `--home PATH` (overrides
@@ -345,10 +397,10 @@ usage error.
 | `receipts link [PATH] [--all-history]` | Link a practice repo. PATH defaults to the current folder and must be an existing folder (`typer.Argument(exists=True, file_okay=False)`). `--all-history` sets no baseline, so old commits count. |
 | `receipts gap [--add SKILL[:LEVEL]]... [--remove SKILL]... [--reset]` | Show the gap. The flags persist overrides first. LEVEL defaults to one above the profile's level for that skill, at most 5. |
 | `receipts path [--replan]` | Show the current path. A replan happens automatically when the inputs change (planning spec §7); `--replan` forces one. A new revision prints its diff. |
-| `receipts verify [--repo PATH] [--hook] [--no-exam]` | Scan new commits, issue receipts, examine them (per `exam_mode`), and print the report. `--hook` means terse output, background exams and always exit 0. |
-| `receipts next` | The next step: task, proof needed, sessions, and the last micro-task if any. |
+| `receipts verify [--repo PATH] [--hook] [--no-exam]` | Scan new commits, issue receipts, examine them (per `exam_mode`), and print the report. PATH, an existing folder, defaults to the current one and selects the linked repository around it (evidence §6). `--no-exam` (S6) skips the exam this time and leaves it pending. `--hook` (S7) means terse output, background exams and always exit 0. |
+| `receipts next` | The next step: task, proof needed, sessions, and from S6 the last micro-task if any. |
 | `receipts status` | Progress by proof level, proven level per skill, ETA, and pending exams. |
-| `receipts receipt STEP` | One receipt: hits with excerpts, verdict, defence, and a permalink if the remote is GitHub. |
+| `receipts receipt STEP` | One receipt: hits with excerpts, a permalink if the remote is GitHub, and from S6 and S7 the verdict and defence. |
 | `receipts claim STEP` / `skip STEP --reason TEXT` | Mark a step done without evidence. |
 | `receipts exam [STEP] [--pending] [--quiet]` | Examine one receipt, or all pending ones. `--quiet` prints nothing (the hook's background run). |
 | `receipts defend STEP` | Explain-back (E2). |
@@ -357,9 +409,9 @@ usage error.
 | `receipts export [--out FILE]` | Proof portfolio (E5). |
 | `receipts doctor` | git version, DB path, whether an LLM key is present (never its value), the active fault. |
 
-STEP is a 1-based position in the current path or a unique prefix of a step key. Exit codes: 0 for
-success, 1 for `ReceiptsError`, 2 for usage errors (from Typer). `verify --hook` always exits 0, so
-it never blocks a commit.
+STEP is a 1-based position in the current path, a step key, or a unique prefix of one (planning
+§5, "Finding a step"). Exit codes: 0 for success, 1 for `ReceiptsError`, 2 for usage errors (from
+Typer). `verify --hook` always exits 0, so it never blocks a commit.
 
 **Sessions and errors.** Every command body runs inside `with command_session(ctx) as session:`
 (`cli/context.py`). It reads `Settings.from_env()`, passing `--home`, when given, as
@@ -407,7 +459,9 @@ def change_gap(session: Session, profile: Profile, *, add: Sequence[str] = (),
 ```
 
 - **Order.** Each service resolves and checks every input, and discovers any repository, before its
-  first write, so a command that fails changes nothing.
+  first write, so a command that fails changes nothing. From S5b, one write may come before a
+  check: the revision that `refresh_path` saves (planning §7), because `find_step` looks the step
+  up in the path it returns. Inputs that need no path, such as `skip`'s reason, are checked first.
 - **Handles** match `^[a-z0-9][a-z0-9_-]{0,31}$`, or raise `ReceiptsError("A handle is 1 to 32
   lowercase letters, digits, - or _, and starts with a letter or digit.")`. A taken handle raises
   `ReceiptsError(f"A profile named '{handle}' already exists.", f"Run receipts profile use
@@ -444,7 +498,8 @@ words are fixed. Every `{root}` is `format_path(root)`.
   Then `Next: receipts profile skill set SKILL LEVEL for each skill you have, then receipts gap.`
 - `profile show`: the heading `{handle} · {years:g} years · {daily} min a day · goal: {title}`,
   which ends `· no goal yet` instead without a goal; a table Skill | Level | Years in casefolded
-  name order, with levels shown as `2 Working`; and `Linked: {root}` for each repository.
+  name order, with levels shown as `2 Working`, which is only its header when there are no skills;
+  and `Linked: {root}` for each repository.
 - `profile list`: a table Handle | Goal | Skills. The Handle cell reads `* maya` for the active
   profile and `  sam`, with two spaces, for the others. Goal is the goal's title or `none`, and
   Skills counts the profile's skills.
@@ -462,7 +517,8 @@ words are fixed. Every `{root}` is `format_path(root)`.
   `Nothing to learn: {handle} already covers {goal title}.` instead of the table. Below come each
   transfer's note as `{from} → {to}: {note}`, then `Covered: {names}` and `Removed: {names}` when
   they aren't empty, then each warning. Names are joined by `, ` in the gap's order.
-- `path`: when the view has a diff, first a panel `Revision {n}: {reason}` with the line
+- `path`: when the view has a diff, first the revision panel. It has no title, because Rich cuts a
+  title to the width, and its lines are `Revision {n}: {reason}`,
   `{added} added · {removed} removed · {kept} kept · {carried} carried over`, each added step as
   `+ {title} ({skill} {level})`, and each removed one as `- {key}`. Then the heading
   `Path for {handle} → {goal title} · revision {n}` and a table # | Step | Skill | Minutes | Proof |
@@ -493,6 +549,169 @@ commands:
   Kubernetes is still added, and removing GitHub Actions changes nothing for this goal.
 - The third shows revision 2 again, with no panel.
 
+**The services behind S5b's commands.** `verify` and `find_repo` are evidence §6's. The others:
+
+```python
+@dataclass(frozen=True, slots=True)
+class StatusView:                                # service/progress.py
+    view: PathView; eta_change: int | None       # days later (+) or earlier (-) than last time
+
+def show_status(session: Session, profile: Profile) -> StatusView
+def describe_proof(step: Step) -> tuple[str, ...]
+
+@dataclass(frozen=True, slots=True)
+class StepChange:                                # service/receipts.py
+    view: PathView; step: Step; receipt: Receipt  # the receipt as saved
+
+@dataclass(frozen=True, slots=True)
+class ReceiptDetail:                             # service/receipts.py
+    view: PathView; step: Step; receipt: Receipt; hits: tuple[StoredHit, ...]
+    permalinks: tuple[str | None, ...]           # one per hit
+
+def claim_step(session: Session, profile: Profile, step_text: str) -> StepChange
+def skip_step(session: Session, profile: Profile, step_text: str, reason: str) -> StepChange
+def show_receipt(session: Session, profile: Profile, step_text: str) -> ReceiptDetail
+```
+
+- `show_status` refreshes the path (planning §7), compares its ETA with `get_last_eta`, and then
+  stores the new one with `set_last_eta`, `None` included when nothing remains. `eta_change` is
+  the new ETA minus the old one in days, or `None` when either is missing.
+- `describe_proof` reads each requirement as its detector's `description` from `REGISTRY` (from
+  S7, also `COMMIT_REGISTRY`), or as the detector's id when no registry has it yet (S7's
+  detectors), then ` ×{min_hits}` when that is above 1, then ` ({symbol})` when the requirement
+  has a symbol.
+- Each `step_text` goes through `find_step` (planning §5) on the path that `refresh_path` returns,
+  and `view` is that view, from before the change. Below, `{title}` is the step's title and
+  `{proof}` its receipt's proof.
+- `claim_step` saves a receipt with `proof=CLAIMED`, `exam_status=NONE`, no repo, commit, note or
+  skip, and `hit_ids=()`. A step with no receipt, or with a skipped claim, can be claimed.
+  Otherwise:
+  - a claimed one raises `ReceiptsError(f"{title} is already claimed.")`;
+  - a rejected one, skipped or not, raises `ReceiptsError(f"{title} was rejected.", "Commit code
+    that shows the skill, then run receipts verify.")`, because only new code answers a rejection
+    (evidence §6);
+  - a higher proof raises `ReceiptsError(f"{title} already has a receipt: {proof}.")`.
+- `skip_step` strips the reason before anything else: a blank one raises
+  `ReceiptsError("A skip needs a reason.", "Pass --reason TEXT.")`. A step with no receipt, or a
+  claimed one, gets the receipt a claim saves, with the reason as `skipped_reason`. A rejected or a
+  skipped receipt keeps everything else, its proof, note and links included, and takes the reason,
+  so rejected code can never earn the step later (`hit_ids=None`). A higher proof raises
+  `ReceiptsError(f"{title} already has a receipt: {proof}.", "A step with evidence counts as done;
+  there is nothing to skip.")`.
+- `show_receipt` raises `ReceiptsError(f"{title} has no receipt yet.", "Commit the code, then run
+  receipts verify.")` for a step without one. `hits` are the receipt's linked hits, and
+  `permalinks` holds, for each, `build_permalink` (evidence §6) with the remote of its repository.
+
+**What S5b's commands print.** `cli/render/progress.py` prints `verify`, `next` and `status`, and
+`cli/render/receipts.py` prints `receipt`, `claim` and `skip`. The words are fixed, as for S4, and
+the render reads counts and positions off the views, as S4's does.
+
+- `cli/render/plans.py` makes three of `path`'s parts public, and `path` prints through them too:
+  `print_revision_panel(view, graph)`, `print_progress_line(view, profile)` and
+  `print_next_line(view)`.
+- `pluralize(n, word)`, in `cli/render/__init__.py`, gives `1 commit` or `2 commits`: the number,
+  the word, and an `s` when the number isn't 1. From S5b, the progress line counts its sessions
+  with it.
+- When the view has a diff, each of the six commands prints the revision panel: `verify` after its
+  scan line and warnings, the other five first (planning §7).
+- `{lines}` below is `{line_start}-{line_end}`, or `{line_start}` alone for a hit of one line.
+
+- `verify`: `No commits yet in {root}.` when the repository has none. Otherwise
+  `Scanned {pluralize(n, "commit")} in {root}: {pluralize(k, "new hit")}.`, then each warning on
+  its own line, then the panel. Then, for each issued receipt,
+  `Receipt: {title} ({skill} {level}) · evidenced · {sha[:7]}`, followed by each of its hits as
+  `  {path}:{lines} · {detector}`. Last come the progress line and the `Next:` line.
+- `next`: with a NEXT step, five lines: `Next: {title} ({skill} {level}) · step {n} of {total}`,
+  where `n` is the step's position in the path; the objective; `Task: {task}`;
+  `Proof needed: {describe_proof, joined by "; "}`; and
+  `About {minutes} minutes: {pluralize(sessions(minutes, daily), "session")} at {daily} min a day.`
+  Without one: `Nothing left: every step is done or skipped.`
+- `status`: `Status for {handle} → {goal title} · revision {n}`; then
+  `Proof: claimed {a} · evidenced {b} · examined {c} · defended {d} · rejected {e}`;
+  `Skipped: {s}` when steps are skipped; `Proven: {name} {level}, …` in `proven_levels` order, or
+  `Proven: none yet`; the progress line that `path` prints; and, when `eta_change` isn't `None`,
+  `ETA {pluralize(d, "day")} later than at the last check.`, `… earlier than …` for a negative
+  change, with `d` its size, or `ETA unchanged since the last check.` Last, `Pending exams: {k}`
+  when `k`, the path's steps with `exam_pending`, is above 0.
+- `receipt STEP`: `{title} ({skill} {level}) · {proof}`, then ` · {sha[:7]}` when the receipt has
+  a commit. Then `Skipped: {reason}` for a skip, then, when the exam status isn't `none`,
+  `Exam: {status}`, plus `: {note}` when there is a note. Then, for each hit, a blank line,
+  `{path}:{lines} · {detector}`, its permalink on its own line when there is one, and its excerpt
+  as `number_lines` numbers it (evidence §6), the way the examiner reads it.
+- `claim STEP`: `Claimed {title}. It counts as done; commit the code and run receipts verify to back
+  it with evidence.`
+- `skip STEP --reason TEXT`: `Skipped {title}: {reason}`, with the reason as saved. `--reason` is a
+  required `typer.Option`, so leaving it out is a usage error (exit 2).
+
+**S5b's flow test** (`tests/cli/test_flow_receipts.py`) runs in `git_repo_in_cwd`, with `--home` in
+another folder of `tmp_path` and today fixed at 2026-12-07, as S4's does. It removes every
+inherited `RECEIPTS_*` variable, so `exam_mode` is `inline`. `{root}` is `format_path` of the root
+that `discover` finds. Output is compared squashed, as in S4's flow test, except where step 6 says.
+`init --handle maya --goal python-backend --daily-minutes 20 --years 5` links the empty repository
+with no baseline, and `profile skill set` gives Maya her ten skills. Then:
+
+1. Commit `app/util.py`, holding exactly the three functions below, and run `verify`. It prints
+   `Scanned 1 commit in {root}: 3 new hits.`, then
+   `Receipt: Typed functions and modules (Python 1) · evidenced · {sha[:7]}` with three
+   `python.typed_functions` hits, then `692 of 724 minutes to go · 35 sessions at 20 min a day ·
+   ETA 2027-01-11`. `next` prints `Next: First endpoints (FastAPI 1) · step 2 of 17`.
+2. Commit `app/main.py`, holding exactly the app below, and run `verify`. It prints
+   `Scanned 1 commit in {root}: 5 new hits.` (one `fastapi.app`, two `fastapi.route` and two
+   `python.typed_functions`), then `Receipt: First endpoints (FastAPI 1) · evidenced · {sha[:7]}`.
+   `next` prints `Next: Resource routes with the right verbs (REST API 1) · step 3 of 17`.
+3. `status` prints `Proof: claimed 0 · evidenced 2 · examined 0 · defended 0 · rejected 0`,
+   `Proven: Python 1, FastAPI 1`, `665 of 724 minutes to go · 34 sessions at 20 min a day ·
+   ETA 2027-01-10` and `Pending exams: 2`, with no ETA line.
+4. `claim 4` prints `Claimed Your first pytest tests. …`, and
+   `skip postgresql:1 --reason "I run Postgres at work."` prints
+   `Skipped Run Postgres and connect: I run Postgres at work.`
+5. `status` prints `Proof: claimed 1 · evidenced 2 · …`, `Skipped: 1`,
+   `619 of 724 minutes to go · 31 sessions at 20 min a day · ETA 2027-01-07`,
+   `ETA 3 days earlier than at the last check.` and `Pending exams: 2`.
+6. `receipt 1` prints `Typed functions and modules (Python 1) · evidenced · {sha[:7]}` and
+   `Exam: pending`, then the three hits, each line of their excerpts marked `+`. The first reads as
+   below, compared line by line in `Text.from_ansi(result.stdout).plain`, without squashing:
+
+   ```text
+   app/util.py:1-2 · python.typed_functions
+      1 + | def add(a: int, b: int) -> int:
+      2 + |     return a + b
+   ```
+
+7. `path` shows rows 1, 2 and 4 as `done`, row 3 as `next` and row 5 as `skipped`, and no other row
+   has a state.
+
+```python
+# app/util.py
+def add(a: int, b: int) -> int:
+    return a + b
+
+
+def greet(name: str) -> str:
+    return f"Hello, {name}!"
+
+
+def is_even(number: int) -> bool:
+    return number % 2 == 0
+```
+
+```python
+# app/main.py
+from fastapi import FastAPI
+
+app = FastAPI()
+
+
+@app.get("/items")
+def list_items() -> list[str]:
+    return ["a", "b"]
+
+
+@app.post("/items")
+def create_item(name: str) -> str:
+    return name
+```
+
 ## 7. Tests (`tests/`)
 
 - They mirror the package layout, use plain `assert`, and put case tables in
@@ -517,10 +736,16 @@ commands:
 - No network: `pydantic_ai.models.ALLOW_MODEL_REQUESTS = False` is set in `conftest.py`. LLM
   behaviour is tested with `FunctionModel`.
 - CLI flows run through `typer.testing.CliRunner`, with `--home` or `RECEIPTS_HOME` in `tmp_path`,
-  and with `env={"COLUMNS": "200"}` on each `invoke`, so table cells don't wrap and tests can match
-  whole lines. The render consoles read `COLUMNS` on every print only if it was unset when they
-  were built, and `TERM=dumb` holds them at 80 columns. So `tests/conftest.py` removes `COLUMNS`
-  and `TERM` from `os.environ` as it is imported, before any test imports `receipts.cli`.
+  and with `env={"COLUMNS": "1000"}` on each `invoke`, so no line wraps: the `Next:` line and the
+  transfer notes pass 200 characters. Tests compare the output with its whitespace squashed and
+  table rules dropped (`tests/cli/runner.py`), and compare raw lines of
+  `Text.from_ansi(result.stdout).plain` where spacing is the contract, such as `profile list`'s
+  Handle cell. Golden outputs in `tests/cli/golden/` come from the code's own output, and the flow
+  tests check the spec's numbers in them. A test that is about wrapping sets its own width, as the
+  revision panel's test does at 80. The render consoles read `COLUMNS` on every print only if it
+  was unset when they were built, and `TERM=dumb` holds them at 80 columns. So
+  `tests/conftest.py` removes `COLUMNS` and `TERM` from `os.environ` as it is imported, before any
+  test imports `receipts.cli`.
 - `tests/test_architecture.py` enforces §2. `tests/catalog/test_catalog.py` checks that
   `data/skills.json` equals `/skills.json` byte for byte when the repo root is present.
 - `tests/evidence/test_coverage.py` checks that every detector a planned step needs exists. In S5

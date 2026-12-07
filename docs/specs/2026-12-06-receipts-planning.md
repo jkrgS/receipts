@@ -640,6 +640,20 @@ These three paths were computed from the rules above by a simulation run on S2's
 implementation disagrees with one, the implementer stops and flags it; the rule doesn't bend to
 fit the code.
 
+**Finding a step** (from S5b). The commands that take a STEP find it with
+`find_step(path: LearningPath, text: str) -> Step`. It strips `text`, matches on its casefolded
+form, so `FastAPI:1` finds `fastapi:1:first-endpoints` (keys are lowercase), and quotes the
+stripped text as typed in its errors:
+
+- Digits (`isdecimal()`) are a 1-based position in the path. A position outside the path raises
+  `ReceiptsError(f"Step {n} is not in the path.", "Run receipts path to see its steps.")`.
+- Other text is a step key, or the start of one. A key equal to the text wins; otherwise the one
+  key that starts with it does. Blank text, or text no key starts with, raises
+  `ReceiptsError(f"No step matches '{text}'.", "Use a step's number from receipts path, or the
+  start of its key, such as fastapi:1.")`. Text that several keys start with raises
+  `ReceiptsError(f"'{text}' matches {k} steps: {keys}.", "Type more of the key.")`, with the keys
+  in path order, joined by `, `.
+
 ## 6. Progress and change (`domain/progress.py`)
 
 ```python
@@ -647,7 +661,7 @@ class Proof(StrEnum): CLAIMED, EVIDENCED, EXAMINED, DEFENDED, REJECTED   # auto(
 class StepState(StrEnum): TODO, NEXT, DONE, SKIPPED                      # auto(): "todo", …
 
 @dataclass(frozen=True, slots=True)
-class ReceiptView:                       # what progress needs from a receipt; S4 maps stored ones
+class ReceiptView:                       # what progress needs from a receipt; view_receipts() maps them
     proof: Proof; exam_pending: bool; skipped_reason: str | None; note: str | None
 
 @dataclass(frozen=True, slots=True)
@@ -742,8 +756,8 @@ path, with the golden path's keys as `old_keys`, is:
 
 These numbers come from the same simulation as §5, and bind the same way.
 
-From S5, `status` also prints how far the ETA moved since the last check, using the previous ETA
-stored in `settings`.
+From S5b, `status` also prints how far the ETA moved since the last check, using the previous ETA
+stored in `settings` (architecture §5 and §6).
 
 ## 7. Replanning (`domain/replan.py`, `service/planning.py`)
 
@@ -803,7 +817,8 @@ def refresh_path(session: Session, profile: Profile, *, force: bool = False) -> 
 
 1. A profile without a goal raises `ReceiptsError(f"{handle} has no goal yet.",
    "Run receipts profile goal set GOAL; receipts goals lists them.")`. `change_gap` raises the
-   same (architecture §6).
+   same (architecture §6). From S5b, `require_goal(profile) -> Goal` is public in
+   `service/planning.py`, so `verify` can check the goal before it scans.
 2. Compute the gap with the stored overrides, plan the path, and build its `PlanInputs`.
 3. Read the current revision. Save a new one when there is none, when its fingerprint differs from
    the new inputs', when its step keys differ from the new path's (in order), or when `force` is
@@ -814,8 +829,11 @@ def refresh_path(session: Session, profile: Profile, *, force: bool = False) -> 
    first revision has no diff.
 4. Otherwise the view takes the current revision's number and reason, with no diff.
 5. The view always shows the path just planned, whose step keys match the current revision's.
-   `progress` uses the profile's daily minutes and `session.today`, and `receipts` is empty until
-   S5, which passes the stored receipts.
+   `progress` uses the profile's daily minutes and `session.today`. In S4, `path_diff` and
+   `progress` get no receipts. From S5b, both get the profile's stored receipts, as
+   `view_receipts(session.store.receipts.list_for(profile.id))` (architecture §5), read once.
 
-`path` calls it in S4; `next`, `status` and `verify` call it from S5, so whichever command runs
-first after a change saves the revision and prints the diff once.
+`path` calls it in S4. From S5b, `verify`, `next`, `status`, `receipt`, `claim` and `skip` call it
+too, and each prints the revision panel when the view has a diff: `verify` after its scan line and
+warnings, the others first, as `path` does (architecture §6). So whichever command runs first
+after a change saves the revision and prints its diff once.
