@@ -30,43 +30,53 @@ def examine_python_1(session: Session, profile: Profile) -> tuple[Proof, ExamSta
 
 
 @pytest.mark.parametrize(
-    ("outcome", "proof", "note"),
+    ("outcome", "proof", "exam_status", "note"),
     [
-        ("pass", Proof.EXAMINED, None),
-        ("needs_work", Proof.EVIDENCED, None),
-        ("not_evidence", Proof.REJECTED, "Both parameters and the return type are annotated."),
+        ("pass", Proof.EXAMINED, ExamStatus.DONE, None),
+        ("needs_work", Proof.EVIDENCED, ExamStatus.DONE, None),
+        (
+            "not_evidence",
+            Proof.REJECTED,
+            ExamStatus.DONE,
+            "Both parameters and the return type are annotated.",
+        ),
+        (None, Proof.EVIDENCED, ExamStatus.PENDING, OFFLINE),
     ],
+    ids=["pass", "needs_work", "not_evidence", "failure"],
 )
-def test_each_outcome_maps_to_a_proof_a_done_exam_and_a_note(
+def test_each_row_of_the_mapping_sets_the_proof_status_and_note_and_keeps_the_links(
     issued: tuple[Session, Profile],
     monkeypatch: pytest.MonkeyPatch,
-    outcome: str,
+    outcome: str | None,
     proof: Proof,
+    exam_status: ExamStatus,
     note: str | None,
-) -> None:
-    session, profile = issued
-    use_examiner(monkeypatch, make_verdict(outcome))
-
-    assert examine_python_1(session, profile) == (proof, ExamStatus.DONE, note)
-
-
-def test_a_verdict_is_kept_with_the_model_and_the_links_stay(
-    issued: tuple[Session, Profile], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     session, profile = issued
     before = session.store.receipts.list_for(profile.id)[PYTHON_1]
     assert before.id is not None
     linked = session.store.receipts.list_hits(before.id)
+    if outcome is not None:
+        use_examiner(monkeypatch, make_verdict(outcome))
+
+    assert examine_python_1(session, profile) == (proof, exam_status, note)
+
+    after = session.store.receipts.list_for(profile.id)[PYTHON_1]
+    assert after.id is not None
+    assert session.store.receipts.list_hits(after.id) == linked
+
+
+def test_a_verdict_is_kept_with_the_model(
+    issued: tuple[Session, Profile], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    session, profile = issued
     use_examiner(monkeypatch, make_verdict("needs_work"), name="fake-examiner")
 
     examine_python_1(session, profile)
 
-    after = session.store.receipts.list_for(profile.id)[PYTHON_1]
-    record = read_record(after)
+    record = read_record(session.store.receipts.list_for(profile.id)[PYTHON_1])
     assert record is not None
     assert (record.model, record.verdict.outcome) == ("fake-examiner", "needs_work")
-    assert after.id is not None
-    assert session.store.receipts.list_hits(after.id) == linked
 
 
 def test_the_result_holds_the_view_of_the_verdict_and_the_hits_examined(
