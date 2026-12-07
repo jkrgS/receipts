@@ -77,8 +77,8 @@ Specs: architecture §1–4, §7, §8 and §9.
   `uv run receipts --version`, and the four checks
 - [x] Done when `uv run receipts --version` and the four gates pass locally, and the end-to-end
   test rejects a commit with `Decision: D99`
-- [x] CI green on GitHub after the owner pushes: run #2 on `299dd56`, once the owner had fixed the
-  account's billing (rulings 8 and 9)
+- [x] CI green on GitHub after the owner pushes: run #2 on `299dd56`, once Actions ran on the
+  account (rulings 8 and 9)
 
 Trailers: commits for the scaffold, settings, CLI, architecture test and README carry
 `Decision: D4`; the git hooks carry `Decision: D8`; CI carries both. Hooks are tried only in
@@ -392,15 +392,15 @@ Choices made while building, a short paragraph each. Real decisions also go in t
    had `astral-sh/setup-uv@v10`, but setup-uv publishes no floating major tag; the planner caught
    it before the first push by resolving each ref through GitHub.
 8. **S1, day 3:** GitHub refused CI's first run (`startup_failure`, no jobs): Actions is blocked on
-   the owner's account for billing, not by the workflow. The owner kept the repo private, and the
-   planner paused the workflow (`gh workflow disable CI`) so pushes don't pile up failed runs.
-   Until S8 turns it back on, the local gates and git hooks are the bar. The same CI steps passed
-   once in a Linux container (Debian arm64, non-root user, fresh clone): format, lint, types, 188
-   tests, and the commit rules over the whole history (43 commits).
-9. **S1, day 3:** the owner fixed the billing the same evening, and CI is back on. Its first real
-   run failed one test that only fails under GitHub Actions: Typer forces color when
-   `GITHUB_ACTIONS` is set, and the color codes split `--version`, which the container couldn't
-   show. `299dd56` compares plain text instead; run #2 passed every step, and CI is the bar again.
+   the account, not by the workflow. The owner kept the repo private, and the planner paused the
+   workflow (`gh workflow disable CI`) so pushes don't pile up failed runs. Until S8 turns it back
+   on, the local gates and git hooks are the bar. The same CI steps passed once in a Linux container
+   (Debian arm64, non-root user, fresh clone): format, lint, types, 188 tests, and the commit rules
+   over the whole history (43 commits).
+9. **S1, day 3:** Actions was unblocked the same evening, and CI is back on. Its first real run
+   failed one test that only fails under GitHub Actions: Typer forces color when `GITHUB_ACTIONS` is
+   set, and the color codes split `--version`, which the container couldn't show. `299dd56` compares
+   plain text instead; run #2 passed every step, and CI is the bar again.
 10. **S2, day 3:** before S2, the planner settled the graph, catalog and gap contracts (planning
     §1–4): the exact resolve and goal rules with their errors, the loader's builders, the full goal
     and edge data, a work-queue prerequisite closure, Maya's golden gap, and one name order
