@@ -106,16 +106,16 @@ def _find_receipt(
 def _save_claim(session: Session, profile: Profile, step: Step, reason: str | None) -> Receipt:
     """Save the receipt of a claim, which has no repository, commit, note or links."""
     claim = Receipt(
-        None,
-        profile.id,
-        step.key,
-        step.template.skill_id,
-        step.template.level,
-        Proof.CLAIMED,
-        None,
-        None,
-        ExamStatus.NONE,
-        None,
-        reason,
+        id=None,
+        profile_id=profile.id,
+        step_key=step.key,
+        skill_id=step.template.skill_id,
+        level=step.template.level,
+        proof=Proof.CLAIMED,
+        repo_id=None,
+        commit_sha=None,
+        exam_status=ExamStatus.NONE,
+        exam_note=None,
+        skipped_reason=reason,
     )
     return session.store.receipts.save(claim, ())

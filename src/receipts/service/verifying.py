@@ -79,17 +79,17 @@ def _issue_receipts(
             continue
         newest = max(met, key=lambda hit: (hit.committed_at, hit.id))
         receipt = Receipt(
-            None,
-            profile.id,
-            step.key,
-            step.template.skill_id,
-            step.template.level,
-            Proof.EVIDENCED,
-            newest.repo_id,
-            newest.commit_sha,
-            status,
-            None,
-            None,
+            id=None,
+            profile_id=profile.id,
+            step_key=step.key,
+            skill_id=step.template.skill_id,
+            level=step.template.level,
+            proof=Proof.EVIDENCED,
+            repo_id=newest.repo_id,
+            commit_sha=newest.commit_sha,
+            exam_status=status,
+            exam_note=None,
+            skipped_reason=None,
         )
         saved = store.receipts.save(receipt, [hit.id for hit in met])
         issued.append(IssuedReceipt(step, saved, met))
