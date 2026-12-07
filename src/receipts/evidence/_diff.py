@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 # A record starts at a separator that a sha follows, so a stray separator in a diff line is text.
-_RECORD = re.compile(r"\x1e(?=[0-9a-f]{40,64}\x1f)")
+_RECORD = re.compile(r"\x1e(?=(?:[0-9a-f]{40}|[0-9a-f]{64})\x1f)")
 _HUNK = re.compile(r"@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
 
 

@@ -90,3 +90,17 @@ def test_each_record_is_one_commit() -> None:
     commits = [(commit.sha, len(changes)) for commit, changes in parse_log(first + second)]
 
     assert commits == [("a" * 40, 0), ("b" * 40, 1)]
+
+
+def test_a_sha256_commit_id_is_a_record() -> None:
+    sha = "c" * 64
+    body = "diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -0,0 +1 @@\n+one\n"
+
+    commits = [(commit.sha, len(changes)) for commit, changes in parse_log(record(body, sha))]
+
+    assert commits == [(sha, 1)]
+
+
+@pytest.mark.parametrize("length", [39, 41, 63, 65])
+def test_a_hex_run_of_another_length_is_not_a_record(length: int) -> None:
+    assert list(parse_log(record("", "d" * length))) == []
