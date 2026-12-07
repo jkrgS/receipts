@@ -117,3 +117,16 @@ def test_a_defense_that_still_cannot_be_graded_keeps_waiting(
 
 def test_with_no_defense_waiting_nothing_is_graded(session: Session, stored_maya: Profile) -> None:
     assert grade_pending_defenses(session, stored_maya) == ()
+
+
+def test_a_defense_whose_grading_fails_again_is_not_saved_again(
+    session: Session, waiting: Profile, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    before = session.store.receipts.list_for(waiting.id)
+    monkeypatch.setattr("receipts.store.receipts.now", lambda: "2099-01-01T00:00:00+00:00")
+
+    results = grade_pending_defenses(session, waiting)
+
+    assert {result.grade.failure for result in results} == {OFFLINE}
+    assert [result.receipt for result in results] == [before[PYTHON_1], before[FASTAPI_1]]
+    assert session.store.receipts.list_for(waiting.id) == before

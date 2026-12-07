@@ -110,7 +110,14 @@ def grade_pending_defenses(session: Session, profile: Profile) -> tuple[DefenseR
         if receipt is not None and defense is not None and defense.grade is None:
             target = DefenseTarget(view, step, receipt, list_linked(session, receipt))
             results.append(
-                _grade_answer(session, target, defense.question, defense.asked_by, defense.answer)
+                _grade_answer(
+                    session,
+                    target,
+                    defense.question,
+                    defense.asked_by,
+                    defense.answer,
+                    save_failure=False,
+                )
             )
     return tuple(results)
 
@@ -121,10 +128,16 @@ def _grade_answer(
     question: Question,
     asked_by: str | None,
     answer: str,
+    *,
+    save_failure: bool = True,
 ) -> DefenseResult:
-    """Grade a clean answer and save the defense on the receipt as it is stored now."""
+    """Grade a clean answer and save the defense; a failed grading is saved only if asked to."""
     evidence = build_context(session, target.step, target.hits).evidence
     graded = grade(GradeContext(question, answer, evidence), session.settings)
+    # An exam may have saved the receipt while the grader ran, so its proof is read again.
+    current = session.store.receipts.list_for(target.receipt.profile_id)[target.step.key]
+    if graded.output is None and not save_failure:
+        return DefenseResult(target.step, current, view_grade(graded))
     defense = Defense(
         question=question,
         answer=answer,
@@ -132,8 +145,6 @@ def _grade_answer(
         grade=graded.output,
         graded_by=graded.model,
     )
-    # An exam may have saved the receipt while the grader ran, so its proof is read again.
-    current = session.store.receipts.list_for(target.receipt.profile_id)[target.step.key]
     lifted = (
         graded.output is not None
         and graded.output.outcome == "pass"
