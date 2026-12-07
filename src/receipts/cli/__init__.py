@@ -8,6 +8,7 @@ import typer
 from receipts import __version__
 from receipts.cli import render
 from receipts.cli.context import Options
+from receipts.cli.link import link_repo
 from receipts.cli.profile import init_profile, profile_app
 
 app = typer.Typer(
@@ -19,6 +20,7 @@ app = typer.Typer(
 )
 app.command("init")(init_profile)
 app.add_typer(profile_app, name="profile")
+app.command("link")(link_repo)
 
 
 def _show_version(requested: bool) -> None:
