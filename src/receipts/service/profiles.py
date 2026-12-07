@@ -37,24 +37,19 @@ def create_profile(
         repo = GitRepo.discover(here)
     except NotAGitRepoError:
         repo = None
-    baseline = repo.head() if repo is not None else None
-    remote = repo.remote_url() if repo is not None else None
 
     stored = session.store.profiles.create(
         handle, years, daily_minutes, goal.key if goal is not None else None
     )
     session.store.profiles.set_active(handle)
-    link = (
-        session.store.repos.link(stored.id, repo.root, baseline, remote)
-        if repo is not None
-        else None
-    )
+    link = _store_link(session, stored.id, repo, all_history=False) if repo is not None else None
     return _make_profile(session, stored), link
 
 
 def load_profile(session: Session, handle: str | None) -> Profile:
     """Return the profile with this handle, or the active one when no handle is given."""
-    handle = handle or session.store.profiles.get_active_handle()
+    if handle is None:
+        handle = session.store.profiles.get_active_handle()
     if handle is None:
         raise ReceiptsError("No profile yet.", "Run receipts init.")
     stored = session.store.profiles.get(handle)
@@ -115,8 +110,13 @@ def link_repo(session: Session, profile: Profile, start: Path, *, all_history: b
     repo = GitRepo.discover(start)
     if any(link.root == repo.root for link in list_repos(session, profile)):
         raise ReceiptsError(f"{format_path(repo.root)} is already linked.")
+    return _store_link(session, profile.id, repo, all_history=all_history)
+
+
+def _store_link(session: Session, profile_id: int, repo: GitRepo, *, all_history: bool) -> RepoLink:
+    """Store a link to the repository, counting commits from its HEAD unless `all_history`."""
     baseline = None if all_history else repo.head()
-    return session.store.repos.link(profile.id, repo.root, baseline, repo.remote_url())
+    return session.store.repos.link(profile_id, repo.root, baseline, repo.remote_url())
 
 
 def _make_profile(session: Session, stored: StoredProfile) -> Profile:
