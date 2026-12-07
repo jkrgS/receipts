@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import pytest
+from rich.text import Text
 
 from receipts.domain.profile import SkillLevel
 from receipts.service.profiles import create_profile, load_profile
@@ -99,7 +100,7 @@ def test_list_marks_the_active_profile(
     result = run_cli(tmp_path, "profile", "list")
 
     assert result.exit_code == 0
-    assert result.stdout.splitlines()[3:5] == [
+    assert Text.from_ansi(result.stdout).plain.splitlines()[3:5] == [
         " * maya   Python backend engineer   10     ",
         "   sam    none                      0      ",
     ]
