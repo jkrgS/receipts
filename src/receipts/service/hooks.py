@@ -23,7 +23,7 @@ class HookChange:
     repo: RepoLink
     hook: Path
     changed: bool  # the hook was written or removed
-    chained: bool  # install: a post-commit.local exists; uninstall: it was put back
+    chained: bool  # install or no change: a post-commit.local is there; uninstall: put back
 
 
 def install_hook(session: Session, profile: Profile, start: Path, *, force: bool) -> HookChange:
