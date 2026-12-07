@@ -39,7 +39,7 @@ level = 3
 key = "depends-and-routers"
 title = "Dependencies and routers"
 objective = "Share resources across routes with dependency injection, and split the app with routers."
-task = "Add a get_session dependency that yields a database session, use it in two routes through Depends, and move those routes into an APIRouter that the app includes."
+task = "Add a get_session dependency that yields a database session and closes it after the request, use it in two routes through Depends, and move those routes into an APIRouter that the app includes."
 minutes = 75
 rubric = [
   "A dependency is injected with Depends in at least two route signatures",

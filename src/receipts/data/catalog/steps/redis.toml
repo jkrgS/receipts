@@ -9,7 +9,7 @@ task = "Create a Redis client with Redis or redis.from_url, and cache the result
 minutes = 40
 rubric = [
   "A Redis client is created with Redis or redis.from_url",
-  "A cached value is stored under a clear key with an expiry",
+  "A cached value is stored under a key with an expiry",
   "The code reads the cache first and computes only on a miss",
 ]
 proof = [
