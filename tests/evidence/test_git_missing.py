@@ -14,6 +14,9 @@ from tests.repos import TempRepo
         pytest.param(lambda repo: GitRepo.discover(repo.root), id="discover"),
         pytest.param(lambda repo: repo.head(), id="head"),
         pytest.param(lambda repo: repo.remote_url(), id="remote-url"),
+        pytest.param(lambda repo: repo.is_ancestor("a", "b"), id="is-ancestor"),
+        pytest.param(lambda repo: repo.changes(None), id="changes"),
+        pytest.param(lambda repo: repo.blobs(), id="blobs"),
     ],
 )
 def test_every_call_reports_a_missing_git_executable(

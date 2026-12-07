@@ -1,16 +1,36 @@
-"""Reading git: the repository around a folder, its HEAD and its remote."""
+"""Reading git: the repository around a folder, its HEAD, its remote, its commits and its files."""
 
 import re
 import shutil
 import subprocess
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Self
+from types import TracebackType
+from typing import IO, Self, cast
 from urllib.parse import urlsplit
 
 from receipts.errors import ReceiptsError, format_path, mask_home
+from receipts.evidence._diff import Commit, FileChange, parse_log
+
+__all__ = ["BlobReader", "Commit", "FileChange", "GitRepo", "NotAGitRepoError"]
 
 _SCP_ADDRESS = re.compile(r"(?:[^@/:]+@)?[^@/:]+:.*")
+_MAX_BLOB_BYTES = 524_288
+_DRAIN_CHUNK = 65_536
+# Without --diff-filter, because in `git log` it also drops empty and delete-only commits.
+_LOG_ARGS = (
+    "--reverse",
+    "--no-merges",
+    "--find-renames",
+    "--unified=0",
+    "--no-color",
+    "--no-ext-diff",
+    "--src-prefix=a/",
+    "--dst-prefix=b/",
+    "--format=%x1e%H%x1f%cI%x1f%s",
+    "-p",
+)
 
 
 class NotAGitRepoError(ReceiptsError):
@@ -22,6 +42,66 @@ class NotAGitRepoError(ReceiptsError):
             "Run git init there, or pass a path inside a repository.",
         )
         self.start = start
+
+
+def _require_git() -> None:
+    if shutil.which("git") is None:
+        raise ReceiptsError(
+            "git is not installed or not on PATH.", "Install git, then run the command again."
+        )
+
+
+class BlobReader:
+    """One `git cat-file --batch` process that reads files as a commit held them."""
+
+    def __init__(self, process: subprocess.Popen[bytes]) -> None:
+        self._process = process
+        self._requests = cast("IO[bytes]", process.stdin)
+        self._answers = cast("IO[bytes]", process.stdout)
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> None:
+        self._process.__exit__(exc_type, exc, traceback)
+
+    def read(self, sha: str, path: str) -> str | None:
+        """Return a file's text at a commit, or None if missing, binary, large or not UTF-8."""
+        if "\n" in path:
+            return None
+        try:
+            self._requests.write(f"{sha}:{path}\n".encode())
+            self._requests.flush()
+            header = self._answers.readline()
+        except BrokenPipeError:
+            header = b""
+        if not header:
+            raise ReceiptsError("git cat-file stopped unexpectedly.")
+        match header.decode(errors="replace").split():
+            case [_, kind, size_text] if size_text.isdecimal():
+                size = int(size_text)
+            case _:
+                return None
+        if kind != "blob" or size > _MAX_BLOB_BYTES:
+            self._drop(size + 1)
+            return None
+        content = self._answers.read(size + 1)[:-1]
+        if b"\0" in content:
+            return None
+        try:
+            return content.decode("utf-8")
+        except UnicodeDecodeError:
+            return None
+
+    def _drop(self, count: int) -> None:
+        """Read and discard `count` bytes, so the next answer starts at its header."""
+        while count > 0 and (chunk := self._answers.read(min(count, _DRAIN_CHUNK))):
+            count -= len(chunk)
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,19 +121,23 @@ class GitRepo:
             raise NotAGitRepoError(start)
         return cls(Path(result.stdout.strip()))
 
-    def _run(self, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
+    def _run(
+        self, subcommand: str, *args: str, check: bool = True, options: tuple[str, ...] = ()
+    ) -> subprocess.CompletedProcess[str]:
         """Run git in the repository; with `check`, a failure becomes a `ReceiptsError`."""
-        if shutil.which("git") is None:
-            raise ReceiptsError(
-                "git is not installed or not on PATH.", "Install git, then run the command again."
-            )
+        _require_git()
         try:
             return subprocess.run(
-                ["git", *args], cwd=self.root, check=check, capture_output=True, encoding="utf-8"
+                ["git", *options, subcommand, *args],
+                cwd=self.root,
+                check=check,
+                capture_output=True,
+                encoding="utf-8",
+                errors="replace",
             )
         except subprocess.CalledProcessError as error:
             raise ReceiptsError(
-                f"git {args[0]} failed: {mask_home(error.stderr.strip())}"
+                f"git {subcommand} failed: {mask_home(error.stderr.strip())}"
             ) from None
 
     def head(self) -> str | None:
@@ -65,6 +149,29 @@ class GitRepo:
         """Return the origin's address if it is on a network host, without credentials."""
         result = self._run("remote", "get-url", "origin", check=False)
         return _keep_network_address(result.stdout.strip()) if result.returncode == 0 else None
+
+    def is_ancestor(self, older: str, newer: str) -> bool:
+        """Return whether `older` is `newer` or one of its ancestors; an unknown commit is not."""
+        return self._run("merge-base", "--is-ancestor", older, newer, check=False).returncode == 0
+
+    def changes(self, since: str | None) -> Iterator[tuple[Commit, list[FileChange]]]:
+        """Return the commits after `since`, or all of HEAD, oldest first, with added lines."""
+        revisions = "HEAD" if since is None else f"{since}..HEAD"
+        result = self._run("log", *_LOG_ARGS, revisions, "--", options=("-c", "core.quotepath=off"))
+        return parse_log(result.stdout)
+
+    def blobs(self) -> BlobReader:
+        """Return a context manager that reads committed files and ends its git process on exit."""
+        _require_git()
+        return BlobReader(
+            subprocess.Popen(
+                ["git", "cat-file", "--batch"],
+                cwd=self.root,
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+            )
+        )
 
 
 def _keep_network_address(url: str) -> str | None:
