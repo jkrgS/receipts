@@ -2,9 +2,18 @@
 
 from typing import Literal
 
-from receipts.examiner.schema import Citation, ExamContext, Excerpt, Verdict
+from receipts.examiner.schema import (
+    Citation,
+    ExamContext,
+    Excerpt,
+    Grade,
+    GradeContext,
+    Question,
+    Verdict,
+)
 
 type Outcome = Literal["pass", "needs_work", "not_evidence"]
+type Mark = Literal["pass", "partial", "fail"]
 
 CODE = ("def add(a: int, b: int) -> int:", "    return a + b")
 
@@ -54,3 +63,24 @@ def make_verdict(
             "next_micro_task": "Annotate the next function in app/util.py.",
         }
     )
+
+
+def make_question(focus: Citation | None = None) -> Question:
+    """Build a question about the second line of the sample excerpt unless told otherwise."""
+    return Question(
+        question="What does this line return, and why does the function need it?",
+        focus=focus or make_citation(2, "return a + b"),
+        key_points=["it returns the sum", "without it the function returns None"],
+    )
+
+
+def make_grade(outcome: Mark = "pass", *, missed: list[str] | None = None) -> Grade:
+    """Build a grade of `outcome`; `missed` lists the key points the answer missed."""
+    return Grade(outcome=outcome, feedback="You named what it returns.", missed_points=missed or [])
+
+
+def make_grade_context(
+    answer: str = "It returns the sum, so callers get a number.", *evidence: Excerpt
+) -> GradeContext:
+    """Build the grader's deps: the sample question, `answer` and the sample excerpt by default."""
+    return GradeContext(make_question(), answer, evidence or (make_excerpt(),))

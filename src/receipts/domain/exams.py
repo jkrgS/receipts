@@ -42,3 +42,41 @@ class ExamView:
 
     verdict: VerdictView | None
     failure: str | None
+
+
+class GradeMark(StrEnum):
+    """How the examiner graded a developer's answer."""
+
+    PASS = auto()
+    PARTIAL = auto()
+    FAIL = auto()
+
+
+@dataclass(frozen=True, slots=True)
+class QuestionView:
+    """The question a defense asks, with who asked it, or why the template did."""
+
+    text: str
+    focus: CitedLine
+    asked_by: str | None
+    failure: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class GradeView:
+    """A graded answer: exactly one of a mark or the reason there is none."""
+
+    mark: GradeMark | None
+    feedback: str
+    missed: tuple[str, ...]
+    graded_by: str | None
+    failure: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class DefenseView:
+    """A defense as the learner reads it; no grade yet means grading waits."""
+
+    question: str
+    answer: str
+    grade: GradeView | None

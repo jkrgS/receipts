@@ -2,7 +2,15 @@ import dataclasses
 
 import pytest
 
-from receipts.domain.exams import CitedLine, VerdictOutcome, VerdictView
+from receipts.domain.exams import (
+    CitedLine,
+    DefenseView,
+    GradeMark,
+    GradeView,
+    QuestionView,
+    VerdictOutcome,
+    VerdictView,
+)
 
 
 def test_outcome_values_are_the_lowercase_member_names() -> None:
@@ -24,3 +32,21 @@ def test_the_views_are_frozen() -> None:
 
     with pytest.raises(dataclasses.FrozenInstanceError):
         verdict.level = 2  # type: ignore[misc]  # a frozen dataclass refuses the write on purpose
+
+
+def test_mark_values_are_the_lowercase_member_names() -> None:
+    assert [mark.value for mark in GradeMark] == ["pass", "partial", "fail"]
+
+
+def test_the_defense_views_are_frozen() -> None:
+    focus = CitedLine("app/util.py", 2, "return a + b")
+    grade = GradeView(GradeMark.PASS, "Right.", (), "fake-grader", None)
+    views: list[QuestionView | GradeView | DefenseView] = [
+        QuestionView("What does it do?", focus, "fake-examiner", None),
+        grade,
+        DefenseView("What does it do?", "It adds.", grade),
+    ]
+
+    for view in views:
+        with pytest.raises(dataclasses.FrozenInstanceError):
+            setattr(view, dataclasses.fields(view)[0].name, None)

@@ -26,6 +26,22 @@ class Verdict(BaseModel):
     next_micro_task: str = Field(max_length=240)
 
 
+class Question(BaseModel):
+    """One question about a line the developer wrote."""
+
+    question: str = Field(max_length=300)
+    focus: Citation
+    key_points: list[str] = Field(min_length=2, max_length=4)  # never shown before grading
+
+
+class Grade(BaseModel):
+    """The grader's judgement of one answer."""
+
+    outcome: Literal["pass", "partial", "fail"]
+    feedback: str = Field(max_length=400)
+    missed_points: list[str] = Field(default_factory=list, max_length=4)
+
+
 @dataclass(frozen=True, slots=True)
 class Excerpt:
     """Lines of one commit's file, already cut and redacted, with the ones the commit added."""
@@ -68,3 +84,24 @@ class ExamRecord(BaseModel):
     verdict: Verdict
     model: str
     failed_models: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class GradeContext:
+    """The question, the answer and the code: the grader's deps."""
+
+    question: Question
+    answer: str
+    evidence: tuple[Excerpt, ...]
+
+
+class Defense(BaseModel):
+    """What a receipt keeps in `defense_json`; no grade yet means grading waits."""
+
+    model_config = ConfigDict(frozen=True)
+
+    question: Question
+    answer: str
+    asked_by: str | None  # None: the template question
+    grade: Grade | None = None
+    graded_by: str | None = None
