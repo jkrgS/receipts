@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from receipts.domain.profile import Profile
@@ -12,7 +14,7 @@ from tests.practice import MATH
 from tests.repos import TempRepo
 from tests.service.examining import PYTHON_1, issue_python_1, use_examiner
 from tests.service.receipts import KEY, save_proof
-from tests.service.repos import verify_repo
+from tests.service.repos import link_practice, verify_repo
 
 PYTEST_STEP = "Your first pytest tests"
 
@@ -95,6 +97,30 @@ def test_newer_code_that_meets_the_proof_is_linked_before_the_exam(
     assert {hit.path for hit in result.hits} == {"app/math.py"}
     assert result.receipt.id is not None
     assert session.store.receipts.list_hits(result.receipt.id) == list(result.hits)
+
+
+def test_newer_code_in_another_linked_repository_moves_the_receipt_to_it(
+    session: Session,
+    stored_maya: Profile,
+    git_repo: TempRepo,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    first = issue_python_1(session, stored_maya, git_repo)
+    other = TempRepo(tmp_path / "other")
+    other.root.mkdir()
+    other.git("init", "--initial-branch", "main")
+    link = link_practice(session, stored_maya, other)
+    second = other.commit({"app/math.py": MATH}, "Add math")
+    verify_repo(session, stored_maya, other)
+    use_examiner(monkeypatch, make_verdict("pass"))
+
+    _, result = examine_step(session, stored_maya, PYTHON_1)
+
+    assert first.repo_id != link.id
+    saved = session.store.receipts.list_for(stored_maya.id)[PYTHON_1]
+    assert result.receipt == saved
+    assert (saved.repo_id, saved.commit_sha) == (link.id, second)
 
 
 def test_the_same_evidence_keeps_the_receipts_commit(
