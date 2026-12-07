@@ -9,6 +9,7 @@ from receipts.evidence.detectors import REGISTRY
 from receipts.service.planning import PathView, refresh_path
 from receipts.service.session import Session
 
+# Escaped: ruff's RUF001 flags this as a look-alike of x.
 _TIMES = "\u00d7"
 
 

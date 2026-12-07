@@ -1,6 +1,7 @@
 """Verifying a repository: scan its new commits, then issue a receipt for each step they prove."""
 
 import dataclasses
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -97,8 +98,8 @@ def _issue_receipts(
 
 
 def _list_counted_hits(
-    session: Session, receipt: Receipt | None, hits: list[StoredHit]
-) -> list[StoredHit]:
+    session: Session, receipt: Receipt | None, hits: Sequence[StoredHit]
+) -> Sequence[StoredHit]:
     """Return the hits that may earn a step: all of them, none, or those after a rejection."""
     if receipt is None or (receipt.proof is Proof.CLAIMED and receipt.skipped_reason is None):
         return hits
