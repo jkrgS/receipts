@@ -21,7 +21,7 @@ from tests.examiner.fakes import Script, make_agent, make_settings
 from tests.examiner.samples import make_context
 
 
-def _http(
+def _make_http_error(
     category: type[ModelRateLimitError | ModelServerError | ModelAuthenticationError] | None,
     status: int,
 ) -> ModelHTTPError:
@@ -33,12 +33,18 @@ def _http(
     [
         pytest.param(ModelRequestTimeout("m", 2.5), "timed out after 2.5 s", id="timeout"),
         pytest.param(ModelRequestTimeout("m", 45.0), "timed out after 45 s", id="timeout-whole"),
-        pytest.param(_http(ModelAuthenticationError, 401), "the API key was rejected", id="401"),
-        pytest.param(_http(ModelAuthenticationError, 403), "the API key was rejected", id="403"),
-        pytest.param(_http(None, 401), "the API key was rejected", id="plain-401"),
-        pytest.param(_http(ModelRateLimitError, 429), "rate limited by the provider", id="429"),
-        pytest.param(_http(ModelServerError, 503), "provider error (503)", id="503"),
-        pytest.param(_http(None, 404), "provider error (404)", id="404"),
+        pytest.param(
+            _make_http_error(ModelAuthenticationError, 401), "the API key was rejected", id="401"
+        ),
+        pytest.param(
+            _make_http_error(ModelAuthenticationError, 403), "the API key was rejected", id="403"
+        ),
+        pytest.param(_make_http_error(None, 401), "the API key was rejected", id="plain-401"),
+        pytest.param(
+            _make_http_error(ModelRateLimitError, 429), "rate limited by the provider", id="429"
+        ),
+        pytest.param(_make_http_error(ModelServerError, 503), "provider error (503)", id="503"),
+        pytest.param(_make_http_error(None, 404), "provider error (404)", id="404"),
         pytest.param(ModelAPIError("m", "x"), "provider error (ModelAPIError)", id="plain-api"),
         pytest.param(
             ModelEmptyResponseError("m", "x"),
@@ -79,8 +85,12 @@ def test_the_run_limit_is_three_request_timeouts(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("error", "expected"),
     [
-        pytest.param(_http(ModelAuthenticationError, 401), "the API key was rejected", id="401"),
-        pytest.param(_http(ModelRateLimitError, 429), "rate limited by the provider", id="429"),
+        pytest.param(
+            _make_http_error(ModelAuthenticationError, 401), "the API key was rejected", id="401"
+        ),
+        pytest.param(
+            _make_http_error(ModelRateLimitError, 429), "rate limited by the provider", id="429"
+        ),
         pytest.param(
             RuntimeError("boom"),
             "unexpected examiner error (details in receipts.log)",

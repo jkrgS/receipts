@@ -16,11 +16,11 @@ _REJECTED = "its answer was rejected (refused, empty or cut off)"
 _UNMATCHED = "the examiner's answers did not match your code after 3 tries"
 
 
-def _both(reason: str) -> str:
+def _name_both_models(reason: str) -> str:
     return f"both models failed: {_PRIMARY}: {reason}; {_SECONDARY}: {reason}"
 
 
-def _failure(home: Path, fault: str, timeout: str = "0.2", **env: str) -> str | None:
+def _get_failure(home: Path, fault: str, timeout: str = "0.2", **env: str) -> str | None:
     settings = make_settings(home, RECEIPTS_LLM_FAULT=fault, RECEIPTS_LLM_TIMEOUT=timeout, **env)
     return examine(make_context(), settings).failure
 
@@ -28,16 +28,16 @@ def _failure(home: Path, fault: str, timeout: str = "0.2", **env: str) -> str | 
 @pytest.mark.parametrize(
     ("fault", "timeout", "with_fallback", "without_fallback"),
     [
-        ("timeout", "1", _both("timed out after 1 s"), "timed out after 1 s"),
+        ("timeout", "1", _name_both_models("timed out after 1 s"), "timed out after 1 s"),
         (
             "api_error",
             "0.2",
-            _both("provider error (ModelAPIError)"),
+            _name_both_models("provider error (ModelAPIError)"),
             "provider error (ModelAPIError)",
         ),
         ("ungrounded", "0.2", _UNMATCHED, _UNMATCHED),
         ("invalid", "0.2", _UNMATCHED, _UNMATCHED),
-        ("refusal", "0.2", _both(_REJECTED), "the model declined to review this code"),
+        ("refusal", "0.2", _name_both_models(_REJECTED), "the model declined to review this code"),
         ("primary_down", "0.2", None, "provider error (ModelAPIError)"),
     ],
 )
@@ -51,15 +51,15 @@ def test_each_fault_gives_its_failure_text(
 ) -> None:
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
 
-    assert _failure(tmp_path, fault, timeout, **_NO_FALLBACK) == without_fallback
+    assert _get_failure(tmp_path, fault, timeout, **_NO_FALLBACK) == without_fallback
     if with_fallback is not None:
-        assert _failure(tmp_path, fault, timeout) == with_fallback
+        assert _get_failure(tmp_path, fault, timeout) == with_fallback
 
 
 def test_a_timeout_fake_with_no_fallback_times_out_after_the_request_timeout(
     tmp_path: Path,
 ) -> None:
-    assert _failure(tmp_path, "timeout", **_NO_FALLBACK) == "timed out after 0.2 s"
+    assert _get_failure(tmp_path, "timeout", **_NO_FALLBACK) == "timed out after 0.2 s"
 
 
 def test_primary_down_without_the_fallbacks_key_is_offline(
@@ -67,7 +67,9 @@ def test_primary_down_without_the_fallbacks_key_is_offline(
 ) -> None:
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
 
-    assert _failure(tmp_path, "primary_down") == "examiner offline: ANTHROPIC_API_KEY is not set"
+    assert (
+        _get_failure(tmp_path, "primary_down") == "examiner offline: ANTHROPIC_API_KEY is not set"
+    )
 
 
 def test_primary_down_is_answered_by_the_fallback(

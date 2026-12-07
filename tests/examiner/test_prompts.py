@@ -3,7 +3,7 @@ from receipts.examiner.schema import Excerpt
 from tests.examiner.samples import make_context, make_excerpt
 
 
-def _excerpt_of_length(path: str, size: int) -> Excerpt:
+def _make_excerpt_of_length(path: str, size: int) -> Excerpt:
     """Build an excerpt whose rendered section is exactly `size` characters."""
     bare = len(render_evidence([make_excerpt(path, lines=("",))])[0])
     return make_excerpt(path, lines=("x" * (size - bare),))
@@ -76,8 +76,8 @@ def test_a_suspected_prompt_ends_with_the_note() -> None:
 
 
 def test_the_block_stops_before_the_section_that_would_pass_the_cap() -> None:
-    evidence = [_excerpt_of_length(name, 3_000) for name in ("a.py", "b.py", "c.py")]
-    evidence.append(_excerpt_of_length("d.py", 100))
+    evidence = [_make_excerpt_of_length(name, 3_000) for name in ("a.py", "b.py", "c.py")]
+    evidence.append(_make_excerpt_of_length("d.py", 100))
 
     sections = render_evidence(evidence)
 
@@ -86,15 +86,15 @@ def test_the_block_stops_before_the_section_that_would_pass_the_cap() -> None:
 
 
 def test_the_block_may_reach_the_cap_exactly() -> None:
-    fits = [_excerpt_of_length("a.py", 4_000), _excerpt_of_length("b.py", 3_999)]
-    over = [_excerpt_of_length("a.py", 4_000), _excerpt_of_length("b.py", 4_000)]
+    fits = [_make_excerpt_of_length("a.py", 4_000), _make_excerpt_of_length("b.py", 3_999)]
+    over = [_make_excerpt_of_length("a.py", 4_000), _make_excerpt_of_length("b.py", 4_000)]
 
     assert len("\n".join(render_evidence(fits))) == 8_000
     assert len(render_evidence(over)) == 1
 
 
 def test_the_first_section_is_always_taken_whole() -> None:
-    sections = render_evidence([_excerpt_of_length("a.py", 9_000), make_excerpt("b.py")])
+    sections = render_evidence([_make_excerpt_of_length("a.py", 9_000), make_excerpt("b.py")])
 
     assert [len(section) for section in sections] == [9_000]
 

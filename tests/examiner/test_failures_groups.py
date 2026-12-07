@@ -22,7 +22,7 @@ _KEY = ModelHTTPError.for_category(
 )
 
 
-def _failure(primary: Script, fallback: Script, home: Path) -> str | None:
+def _get_failure(primary: Script, fallback: Script, home: Path) -> str | None:
     answer = run_agent(
         lambda: make_agent(primary, fallback), "p", make_context(), make_settings(home)
     )
@@ -34,7 +34,7 @@ def test_a_group_reads_each_models_reason_in_attempt_order(tmp_path: Path) -> No
     primary = Script([_REFUSAL], "first")
     fallback = Script([ModelAPIError("second", "down")], "second")
 
-    assert _failure(primary, fallback, tmp_path) == (
+    assert _get_failure(primary, fallback, tmp_path) == (
         f"both models failed: first: {_REJECTED}; second: provider error (ModelAPIError)"
     )
 
@@ -43,7 +43,7 @@ def test_a_group_pairs_errors_with_the_attempts_that_raised(tmp_path: Path) -> N
     primary = Script([ModelAPIError("first", "down")], "first")
     fallback = Script([_REFUSAL], "second")
 
-    assert _failure(primary, fallback, tmp_path) == (
+    assert _get_failure(primary, fallback, tmp_path) == (
         f"both models failed: first: provider error (ModelAPIError); second: {_REJECTED}"
     )
 
@@ -51,7 +51,7 @@ def test_a_group_pairs_errors_with_the_attempts_that_raised(tmp_path: Path) -> N
 def test_a_wrong_key_names_the_rejection_twice(tmp_path: Path) -> None:
     primary, fallback = Script([_KEY], "first"), Script([_KEY], "second")
 
-    assert _failure(primary, fallback, tmp_path) == (
+    assert _get_failure(primary, fallback, tmp_path) == (
         "both models failed: first: the API key was rejected; second: the API key was rejected"
     )
 
@@ -87,7 +87,7 @@ def test_a_fallback_that_answers_leaves_no_failure(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("fallback_step", [_KEY, _REFUSAL], ids=["error", "refusal"])
 def test_two_failures_are_two_reasons(fallback_step: Step, tmp_path: Path) -> None:
-    failure = _failure(Script([_KEY], "a"), Script([fallback_step], "b"), tmp_path)
+    failure = _get_failure(Script([_KEY], "a"), Script([fallback_step], "b"), tmp_path)
 
     assert failure is not None
     assert failure.startswith("both models failed: a: ")
