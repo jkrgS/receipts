@@ -53,8 +53,8 @@ in `docs/`.
   pre-existing, and a gate that can't run counts as failing until whatever stops it is fixed. If
   you think a finding is wrong, tell the owner why instead of leaving it.
 - **Agent permissions** (`opencode.jsonc`, `.claude/settings.json`) ask before every push and every
-  spec edit, and deny history rewrites, `.env` reads and edits to the starter kit's files. Never
-  work around a denial: ask the owner.
+  spec edit, and deny history rewrites, `.env` reads, local eval runs and edits to the starter kit's
+  files. Never work around a denial: ask the owner.
 - **Decisions.** Every real choice gets a `Dn` entry in `.worklog/README.md`, in the same commit as
   the first work that carries it out, or earlier. Every commit that carries it out ends with a
   `Decision: Dn` trailer. Keep entries to about 12 lines, because the log must stay under 200.

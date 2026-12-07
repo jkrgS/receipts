@@ -53,7 +53,10 @@
       "Bash(git filter-repo *)",
       "Bash(git replace *)",
       "Bash(git update-ref *)",
-      "Bash(gh repo delete *)"
+      "Bash(gh repo delete *)",
+      "Bash(*-m eval*)",
+      "Bash(*-m 'eval*)",
+      "Bash(*-m \"eval*)"
     ]
   }
 }

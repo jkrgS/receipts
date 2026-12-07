@@ -51,5 +51,10 @@
     { "action": "shell", "resource": "git replace *", "effect": "deny" },
     { "action": "shell", "resource": "git update-ref *", "effect": "deny" },
     { "action": "shell", "resource": "gh repo delete *", "effect": "deny" },
+
+    // The shell may hold a real key, so the evals run on GitHub only, through evals.yml.
+    { "action": "shell", "resource": "*-m eval*", "effect": "deny" },
+    { "action": "shell", "resource": "*-m 'eval*", "effect": "deny" },
+    { "action": "shell", "resource": "*-m \"eval*", "effect": "deny" },
   ],
 }
