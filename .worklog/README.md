@@ -29,7 +29,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
   detectors only cover code skills, so the other skills use a written note as their artifact.
 - **Agent's role:** I asked for three options that stand out from the crowd. The agent read the
   starter kit and 16 rival READMEs, proposed three concepts and recommended this one. I chose it.
-- **Commits:** `caa5264`, `7536431`, `bfe3f76`, `ddb27c7`
+- **Commits:** `caa5264`, `7536431`, `bfe3f76`, `ddb27c7`, `8b7808f`, `12798fd`, `9b704f0`, `73ace99`, `4801a2d`, `2af4652`, `f6c5139`, `99365a9`, `b60a10e`, `9e9682a`, `1b0f4f9`, `65b2250`, `a5d827a`, `00f9ada`, `13d1010`, `d6545a9`, `02b65f4`, `cd2ffcb`, `55706f3`, `5ea9e8c`, `6bf1983`, `9a79815`, `482ab70`, `03cafff`, `f06efd0`, `f7c3299`, `9ca1a12`, `8f827da`, `1184a15`, `56e7b51`, `ede90fa`, `cbf8504`, `f1c6014`, `bcb4458`
 - **Looking back:**
 
 ### D2. Track proof as a ladder, not a done flag
@@ -44,7 +44,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
   LLM). A score would hide the reason. The LLM can raise a receipt or void it but never create one,
   so the core stays deterministic and works offline.
 - **Agent's role:** proposed by the agent while writing the PRD, which I asked to be detailed.
-- **Commits:** `caa5264`, `795b321`, `921ba44`, `287ed1a`, `cbbce10`, `97bc27f`, `a2f3d20`, `bfe3f76`, `ddb27c7`
+- **Commits:** `caa5264`, `795b321`, `921ba44`, `287ed1a`, `cbbce10`, `97bc27f`, `a2f3d20`, `bfe3f76`, `ddb27c7`, `658c489`, `65b2250`, `39d46e1`
 - **Looking back:**
 
 ### D3. A CLI that runs in the learner's repo, plus a post-commit hook
@@ -57,7 +57,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
   idiomatic Python and the smallest surface to keep clean. Trade-off: less visual than a web UI;
   Rich tables and panels carry the video.
 - **Agent's role:** the agent laid out the three options with their costs; I chose this one.
-- **Commits:** `795b321`, `0470323`, `3ed3b6e`, `d135b3b`, `dae85fa`, `3d0bace`, `f1a3275`, `97ebf7b`, `fa47ec3`, `7ddd24f`, `b2244dd`, `8f41a49`, `d3d7457`, `c6a85e1`, `725cd49`, `41fda3f`, `856e6d6`, `01d246f`, `c4d3011`, `91e201c`, `2b72567`, `50e9697`, `ddb27c7`, `9227b32`, `00f4f92`, `5ca002b`, `a12503a`
+- **Commits:** `795b321`, `0470323`, `3ed3b6e`, `d135b3b`, `dae85fa`, `3d0bace`, `f1a3275`, `97ebf7b`, `fa47ec3`, `7ddd24f`, `b2244dd`, `8f41a49`, `d3d7457`, `c6a85e1`, `725cd49`, `41fda3f`, `856e6d6`, `01d246f`, `c4d3011`, `91e201c`, `2b72567`, `50e9697`, `ddb27c7`, `9227b32`, `00f4f92`, `5ca002b`, `a12503a`, `39d46e1`
 - **Looking back:**
 
 ### D4. Python 3.13 with uv, ruff, mypy --strict and pytest; standard library first
@@ -118,7 +118,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
   Grounding stops invented praise. Trade-off: one more dependency, pinned.
 - **Agent's role:** the agent checked the current pydantic-ai docs (fallback, timeouts, testing)
   before writing the spec.
-- **Commits:** `795b321`, `7536431`
+- **Commits:** `795b321`, `7536431`, `658c489`, `39d46e1`, `13d1010`, `496df98`, `3468e34`
 - **Looking back:**
 
 ### D8. Specs first, then a fresh Sonnet session per slice, guarded by tools
@@ -150,7 +150,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
   review rounds per slice.
 - **Agent's role:** the agent had let some minors through; I overruled it ("fix everything,
   always"). It wrote the rule into `AGENTS.md`, the reviewer, `/check` and a test.
-- **Commits:** `7b4dd24`, `faded47`, `b2e4c7b`, `8f54bd6`, `6ca4e21`, `092a777`, `5d607bf`, `7449b75`, `a12503a`, `9883a33`
+- **Commits:** `7b4dd24`, `faded47`, `b2e4c7b`, `8f54bd6`, `6ca4e21`, `092a777`, `5d607bf`, `7449b75`, `a12503a`, `9883a33`, `8f827da`
 - **Looking back:**
 
 ### D10. Order the path core first, in waves, and replan by fingerprint
@@ -178,7 +178,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
 - **Why:** the rules forbid personal data, and a path in a public video can't be taken back.
   Trade-off: a second blind `except`, at the CLI's boundary.
 - **Agent's role:** the spec review found three leaks; the agent chose to close them at the edges.
-- **Commits:** `0470323`, `02d21b0`, `bfe3f76`, `833717c`, `771dafe`, `d135b3b`, `3d0bace`, `fa47ec3`, `7ddd24f`, `dc6cca9`
+- **Commits:** `0470323`, `02d21b0`, `bfe3f76`, `833717c`, `771dafe`, `d135b3b`, `3d0bace`, `fa47ec3`, `7ddd24f`, `dc6cca9`, `73ace99`, `39d46e1`, `13d1010`, `496df98`, `9ca1a12`, `3468e34`
 - **Looking back:**
 
 ### D12. Let the local gates stand in for CI between pushes
@@ -190,7 +190,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
 - **Why:** the local gates run CI's own commands, and the git hooks guard every commit. Trade-off: a
   failure that only CI sees shows up one push later.
 - **Agent's role:** the planner proposed it; the owner approved.
-- **Commits:**
+- **Commits:** `39d46e1`, `1184a15`, `a95d98c`, `37b19de`
 - **Looking back:**
 
 ## Anything else

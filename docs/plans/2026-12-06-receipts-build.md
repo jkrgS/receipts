@@ -179,7 +179,7 @@ Specs: evidence §1–5; architecture §1–3 and §7.
   a negative case, and `tests/evidence/test_coverage.py` (architecture §7)
 - [x] `evidence/redact.py` and `evidence/match.py`, with tests for line-keeping redaction, the
   value-only secret, recency, the same code counted once, and `pick_evidence`
-- [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
+- [x] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
   findings, and CI is green after the owner pushes
 
 ### S5b Receipts (day 4 night, about 3 h). `Decision: D1`, `Decision: D2`, `Decision: D6`
