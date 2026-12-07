@@ -2,7 +2,7 @@ from collections.abc import Iterator
 
 import pytest
 
-from receipts.evidence.detectors import Detector, FileContext, Match, build_context, detector
+from receipts.evidence.detectors import Detector, FileContext, Match, detector
 
 
 def no_matches(_: FileContext) -> Iterator[Match]:
@@ -63,10 +63,3 @@ def test_a_repeated_id_is_refused(empty_registry: dict[str, Detector]) -> None:
 )
 def test_applies_to(globs: tuple[str, ...], path: str, expected: bool) -> None:
     assert Detector("demo", "a demo thing", globs, no_matches).applies_to(path) is expected
-
-
-def test_the_context_of_a_file_is_what_run_file_gives_finders() -> None:
-    context = build_context("a.py", "x = 1\n")
-
-    assert context == FileContext("a.py", "x = 1\n", ("x = 1",), context.tree)
-    assert context.tree is not None

@@ -72,11 +72,11 @@ def test_the_notes_detector_serves_the_generic_steps_of_the_override_variant(
 
 
 def test_every_detector_has_a_short_noun_phrase_for_the_learner() -> None:
-    for found in REGISTRY.values():
-        assert re.fullmatch(r"[a-z_]+\.[a-z_]+", found.id), found.id
-        assert 0 < len(found.description) < 60, found.id
-        assert not found.description.endswith("."), found.id
-        assert found.paths, found.id
+    for registered in REGISTRY.values():
+        assert re.fullmatch(r"[a-z_]+\.[a-z_]+", registered.id), registered.id
+        assert 0 < len(registered.description) < 60, registered.id
+        assert not registered.description.endswith("."), registered.id
+        assert registered.paths, registered.id
 
 
 def test_every_finder_says_in_one_line_what_it_matches() -> None:

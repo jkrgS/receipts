@@ -36,7 +36,7 @@ def find_spans(detector_id: str, path: str, text: str) -> list[tuple[int, int]]:
 
 
 def _matches(detector_id: str, path: str, text: str) -> list[Match]:
-    found = REGISTRY[detector_id]
-    if not found.applies_to(path):
+    registered = REGISTRY[detector_id]
+    if not registered.applies_to(path):
         return []
-    return list(found.find(build_context(path, text)))
+    return list(registered.find(build_context(path, text)))

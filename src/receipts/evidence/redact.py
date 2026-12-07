@@ -22,7 +22,7 @@ def redact(text: str) -> str:
     """Replace each secret and email address with `«redacted»`, keeping the line count."""
     for pattern in _PATTERNS:
         text = pattern.sub(_redact_lines, text)
-    text = ASSIGNED_SECRET.sub(lambda found: f"{found[1]}{found[2]}{_REDACTED}{found[2]}", text)
+    text = ASSIGNED_SECRET.sub(rf"\1\2{_REDACTED}\2", text)
     return _EMAIL.sub(_redact_lines, text)
 
 

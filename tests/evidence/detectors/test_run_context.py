@@ -2,7 +2,7 @@ import ast
 
 import pytest
 
-from receipts.evidence.detectors import build_context
+from receipts.evidence.detectors import FileContext, build_context
 
 
 @pytest.mark.parametrize(
@@ -50,3 +50,10 @@ def test_a_syntax_warning_stays_silent(recwarn: pytest.WarningsRecorder) -> None
 
     assert context.tree is not None
     assert len(recwarn) == 0
+
+
+def test_the_context_of_a_file_is_what_run_file_gives_finders() -> None:
+    context = build_context("a.py", "x = 1\n")
+
+    assert context == FileContext("a.py", "x = 1\n", ("x = 1",), context.tree)
+    assert context.tree is not None

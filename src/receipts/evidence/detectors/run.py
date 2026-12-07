@@ -43,15 +43,15 @@ def run_file(change: FileChange, text: str) -> Iterator[Hit]:
     context = build_context(change.path, text)
     substantive = _list_substantive_lines(context, change.added)
     added = sorted(change.added)
-    for found in REGISTRY.values():
-        if found.applies_to(change.path):
-            for match in found.find(context):
+    for registered in REGISTRY.values():
+        if registered.applies_to(change.path):
+            for match in registered.find(context):
                 if lines := _pick_lines(match, substantive):
-                    yield _make_hit(found, change, context, match, lines, added)
+                    yield _make_hit(registered, change, context, match, lines, added)
 
 
 def _make_hit(
-    found: Detector,
+    registered: Detector,
     change: FileChange,
     context: FileContext,
     match: Match,
@@ -63,15 +63,15 @@ def _make_hit(
     kept = tuple(added[bisect_left(added, start) : bisect_right(added, end)])
     commit = change.commit
     return Hit(
-        found.id,
-        commit.sha,
-        commit.committed_at,
-        change.path,
-        start,
-        end,
-        match.symbol,
-        excerpt,
-        kept,
+        detector=registered.id,
+        commit_sha=commit.sha,
+        committed_at=commit.committed_at,
+        path=change.path,
+        line_start=start,
+        line_end=end,
+        symbol=match.symbol,
+        excerpt=excerpt,
+        added=kept,
     )
 
 
