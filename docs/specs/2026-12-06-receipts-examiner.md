@@ -378,12 +378,13 @@ def hold_exam_lock(settings: Settings) -> Iterator[None]
 
 - `examine_receipt` calls `examine(build_context(...), session.settings)`, then reads the receipt
   again by its step key, because `defend` may have saved a defense during the call (§7), and saves
-  that copy as the table says, linked to `hits`. A verdict sets `exam_status=DONE` and
-  `verdict_json` to the `ExamRecord` of the outcome's verdict, model and failed models, as JSON
-  (`model_dump_json()`). `pass` makes the proof `EXAMINED` with no note, `needs_work` keeps the
-  proof with no note, and `not_evidence` makes it `REJECTED` with the reasoning as the note. A
-  failure sets `exam_status=PENDING` and the failure text as the note, and keeps the proof and
-  `verdict_json`.
+  that copy as the table says, linked to `hits`, keeping the `repo_id` and `commit_sha` of the
+  receipt it was given, which `examine_step` may have moved to newer evidence. A verdict sets
+  `exam_status=DONE` and `verdict_json` to the `ExamRecord` of the outcome's verdict, model and
+  failed models, as JSON (`model_dump_json()`). `pass` makes the proof `EXAMINED` with no note,
+  `needs_work` keeps the proof with no note, and `not_evidence` makes it `REJECTED` with the
+  reasoning as the note. A failure sets `exam_status=PENDING` and the failure text as the note, and
+  keeps the proof and `verdict_json`.
 - `examine_step` finds the step (planning §5) in the path that `refresh_path` returns, and returns
   that view with the result, so the CLI can print a new revision's panel. Its receipt must be
   evidenced. It raises the two errors that `service/receipts.py` defines for S5b's commands
