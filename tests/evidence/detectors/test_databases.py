@@ -6,10 +6,10 @@ from tests.evidence.detectors.cases import find_spans, find_symbols
 @pytest.mark.parametrize(
     ("path", "source", "expected"),
     [
-        pytest.param("app/db.py", "import psycopg2\n", ["<module>"], id="psycopg2"),
+        pytest.param("db/session.py", "import psycopg2\n", ["<module>"], id="psycopg2"),
         pytest.param("app/db.py", "import psycopg\n", ["<module>"], id="psycopg"),
         pytest.param("app/db.py", "import psycopg2.extras\n", ["<module>"], id="submodule"),
-        pytest.param("app/db.py", "import asyncpg\n", ["<module>"], id="asyncpg"),
+        pytest.param("migrations_helper.py", "import asyncpg\n", ["<module>"], id="asyncpg"),
         pytest.param("app/db.py", "from psycopg import connect\n", ["<module>"], id="from-import"),
         pytest.param(
             "app/db.py", "from asyncpg.pool import Pool\n", ["<module>"], id="from-submodule"

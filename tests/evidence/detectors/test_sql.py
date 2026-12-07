@@ -7,13 +7,13 @@ from tests.evidence.detectors.cases import find_spans, find_symbols
     ("path", "source", "expected"),
     [
         pytest.param(
-            "app/db.py",
+            "db/session.py",
             'conn.execute("CREATE INDEX ix ON t (a)")\n',
             ["<module>"],
             id="create-index",
         ),
         pytest.param(
-            "app/db.py",
+            "migrations_helper.py",
             'conn.execute("create unique index ix on t (a)")\n',
             ["<module>"],
             id="unique",

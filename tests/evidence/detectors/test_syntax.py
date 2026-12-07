@@ -118,7 +118,7 @@ def test_list_decorators_name_what_a_called_decorator_calls() -> None:
     assert list_decorators(function) == ["app.get", "cache", "a.b.c"]
 
 
-def test_routes_are_functions_with_a_decorator_that_calls_an_http_verb() -> None:
+def test_find_routes_gives_functions_with_a_decorator_that_calls_an_http_verb() -> None:
     tree = ast.parse(
         dedent(
             """\

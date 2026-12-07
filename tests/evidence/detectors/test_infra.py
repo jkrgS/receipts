@@ -57,9 +57,14 @@ def test_multistage_runs_from_the_first_from_to_the_last_copy_from() -> None:
 @pytest.mark.parametrize(
     ("path", "source", "expected"),
     [
-        pytest.param("Dockerfile", "FROM a\nUSER app\n", ["Dockerfile"], id="named-user"),
+        pytest.param(
+            "docker/Dockerfile.prod",
+            "FROM a\nUSER app\n",
+            ["docker/Dockerfile.prod"],
+            id="named-user",
+        ),
         pytest.param("Dockerfile", "FROM a\nUSER app:app\n", ["Dockerfile"], id="user-and-group"),
-        pytest.param("Dockerfile", "FROM a\nUSER 1000\n", ["Dockerfile"], id="numeric-id"),
+        pytest.param("api.Dockerfile", "FROM a\nUSER 1000\n", ["api.Dockerfile"], id="numeric-id"),
         pytest.param("Dockerfile", "FROM a\nuser app\n", ["Dockerfile"], id="lowercase"),
         pytest.param("Dockerfile", "FROM a\nUSER ${APP_USER}\n", ["Dockerfile"], id="variable"),
         pytest.param(
