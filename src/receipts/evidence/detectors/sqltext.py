@@ -53,18 +53,20 @@ def _collect_bindings(scope: ast.Module | Function) -> dict[str, list[str | None
                 bound[arg.arg].append(None)
     nodes = list(walk_own_nodes(scope))
     constants = {
-        id(target): _read_string(value) for node in nodes for target, value in _plain(node)
+        id(target): _read_string(value)
+        for node in nodes
+        for target, value in _find_plain_assignments(node)
     }
     for node in nodes:
         if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
             bound[node.id].append(constants.get(id(node)))
         else:
-            for name in _declared(node):
+            for name in _list_declared_names(node):
                 bound[name].append(None)
     return dict(bound)
 
 
-def _plain(node: ast.AST) -> Iterator[tuple[ast.Name, ast.expr]]:
+def _find_plain_assignments(node: ast.AST) -> Iterator[tuple[ast.Name, ast.expr]]:
     """Yield each name an assignment gives its value as a whole: `a = b = v` and `a: T = v`."""
     if isinstance(node, ast.Assign):
         yield from ((target, node.value) for target in node.targets if isinstance(target, ast.Name))
@@ -72,7 +74,7 @@ def _plain(node: ast.AST) -> Iterator[tuple[ast.Name, ast.expr]]:
         yield node.target, node.value
 
 
-def _declared(node: ast.AST) -> list[str]:
+def _list_declared_names(node: ast.AST) -> list[str]:
     """Return the names a node binds without a `Name` in a store context."""
     match node:
         case ast.Import(names=aliases) | ast.ImportFrom(names=aliases):
