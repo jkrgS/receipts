@@ -21,6 +21,7 @@ def test_changes_names_awkward_paths_as_they_are(git_repo: TempRepo, name: str) 
 
 
 def test_a_pure_rename_adds_no_lines(git_repo: TempRepo) -> None:
+    git_repo.git("config", "diff.renames", "false")
     git_repo.commit({"old.py": "".join(f"line {n}\n" for n in range(10))}, "feat: old")
     git_repo.git("mv", "old.py", "new.py")
     git_repo.git("commit", "--message", "refactor: move")
@@ -29,6 +30,7 @@ def test_a_pure_rename_adds_no_lines(git_repo: TempRepo) -> None:
 
 
 def test_a_renamed_and_edited_file_adds_only_its_edited_lines(git_repo: TempRepo) -> None:
+    git_repo.git("config", "diff.renames", "false")
     text = "".join(f"line {n}\n" for n in range(10))
     git_repo.commit({"old.py": text}, "feat: old")
     git_repo.git("mv", "old.py", "new.py")
