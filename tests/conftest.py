@@ -17,6 +17,7 @@ from receipts.settings import Settings
 from receipts.store.store import Store
 from tests.personas import MAYA_SKILLS
 from tests.repos import TempRepo
+from tests.service.maya import add_maya
 
 models.ALLOW_MODEL_REQUESTS = False
 # The render consoles read these once, when `receipts.cli` is imported, so they go first.
@@ -103,3 +104,9 @@ def session(store: Store, graph: SkillGraph, catalog: Catalog, tmp_path: Path) -
     """A session on the `store` fixture, with the packaged data and 2026-12-07 as today."""
     settings = Settings.from_env({"RECEIPTS_HOME": str(tmp_path)})
     return Session(store, graph, catalog, settings, date(2026, 12, 7))
+
+
+@pytest.fixture
+def stored_maya(session: Session, plain_folder: Path) -> Profile:
+    """Maya, created and loaded through the profile use cases, outside any repository."""
+    return add_maya(session, plain_folder)
