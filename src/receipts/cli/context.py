@@ -45,10 +45,7 @@ def get_options(ctx: typer.Context) -> Options:
 
 @contextmanager
 def command_session(ctx: typer.Context, *, hook: bool = False) -> Iterator[Session]:
-    """Open a session for one command, and turn its failures into a message and exit code 1.
-
-    In a hook, a failure is one line on stderr and the command still exits 0.
-    """
+    """Open a session for one command, and turn its failures into a message and an exit code."""
     options = get_options(ctx)
     env = (
         {**os.environ, "RECEIPTS_HOME": str(options.home)}

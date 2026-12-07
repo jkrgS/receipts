@@ -66,10 +66,7 @@ def verify(
     exam: bool = True,
     background: bool = False,
 ) -> VerifyReport:
-    """Scan the new commits, issue a receipt for each step they prove, and examine them.
-
-    With `background`, an inline exam starts apart from this run instead, as in the hook.
-    """
+    """Scan the new commits, issue a receipt for each step they prove, and examine them."""
     require_goal(profile)
     scan = scan_repo(session, repo)
     if scan.head is None:
@@ -94,10 +91,7 @@ def _examine_issued(
     exam: bool,
     background: bool,
 ) -> tuple[tuple[IssuedReceipt, ...], str | None, bool]:
-    """Examine the new receipts now, start their exams in the background, or say why not.
-
-    Returns the receipts, why no exam ran here, and whether a background exam started.
-    """
+    """Examine the new receipts now, start their exams in the background, or say why not."""
     mode = session.settings.exam_mode
     if background and mode is ExamMode.INLINE:
         mode = ExamMode.BACKGROUND
