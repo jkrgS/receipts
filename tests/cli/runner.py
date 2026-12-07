@@ -21,6 +21,11 @@ def squash(output: str) -> str:
     return "\n".join(line for line in lines if line.strip("─"))
 
 
+def plain_lines(output: str) -> list[str]:
+    """Return output as plain text, line by line, with no spacing or rules touched."""
+    return Text.from_ansi(output).plain.splitlines()
+
+
 def read_golden(name: str) -> str:
     """Return a golden output from `tests/cli/golden/`, without its final newline."""
     return (Path(__file__).parent / "golden" / name).read_text(encoding="utf-8").rstrip("\n")
@@ -30,4 +35,4 @@ def read_plain(home: Path, *command: str) -> list[str]:
     """Run a command that must succeed cleanly, and return its plain output, line by line."""
     result = run_cli(home, *command)
     assert (result.exit_code, result.stderr) == (0, "")
-    return Text.from_ansi(result.stdout).plain.splitlines()
+    return plain_lines(result.stdout)

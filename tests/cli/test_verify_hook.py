@@ -5,10 +5,11 @@ import pytest
 from receipts.domain.profile import Profile
 from receipts.errors import ReceiptsError, format_path
 from receipts.service.session import Session
-from tests.cli.runner import run_cli
+from tests.cli.runner import plain_lines, run_cli, squash
+from tests.examiner.samples import make_verdict
 from tests.practice import UTIL
 from tests.repos import TempRepo
-from tests.service.examining import fake_popen
+from tests.service.examining import fake_popen, use_examiner
 from tests.service.repos import link_practice
 
 RECEIPT = "receipts: receipt for Typed functions and modules (Python 1)"
@@ -23,21 +24,34 @@ def test_the_hook_prints_one_line_per_receipt_and_that_the_exam_runs_in_the_back
 
     result = run_cli(home, "verify", "--hook")
 
-    assert (result.exit_code, result.stderr) == (0, "")
-    assert result.stdout.splitlines() == [RECEIPT, BACKGROUND]
+    assert result.exit_code == 0
+    assert (plain_lines(result.stdout), plain_lines(result.stderr)) == ([RECEIPT, BACKGROUND], [])
     [process] = started
     assert process.command[-3:] == ["exam", "--pending", "--quiet"]
+
+
+def test_the_hook_keeps_each_line_whole_on_a_narrow_terminal(
+    committed: tuple[Path, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    home, _ = committed
+    fake_popen(monkeypatch)
+
+    result = run_cli(home, "verify", "--hook", columns=20)
+
+    assert plain_lines(result.stdout) == [RECEIPT, BACKGROUND]
 
 
 def test_the_hook_runs_no_exam_inline_so_the_receipt_waits(
     committed: tuple[Path, str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     home, _ = committed
+    script = use_examiner(monkeypatch, make_verdict("pass"))
     fake_popen(monkeypatch)
 
     run_cli(home, "verify", "--hook")
 
-    assert "Pending exams: 1" in run_cli(home, "status").stdout
+    assert script.calls == 0
+    assert "Pending exams: 1" in squash(run_cli(home, "status").stdout)
 
 
 def test_the_hook_with_exams_off_prints_the_receipt_and_starts_nothing(
@@ -49,7 +63,7 @@ def test_the_hook_with_exams_off_prints_the_receipt_and_starts_nothing(
 
     result = run_cli(home, "verify", "--hook")
 
-    assert (result.stdout.splitlines(), started) == ([RECEIPT], [])
+    assert (plain_lines(result.stdout), started) == ([RECEIPT], [])
 
 
 def test_the_hook_with_no_exam_prints_only_the_receipt(
@@ -60,7 +74,7 @@ def test_the_hook_with_no_exam_prints_only_the_receipt(
 
     result = run_cli(home, "verify", "--hook", "--no-exam")
 
-    assert (result.stdout.splitlines(), started) == ([RECEIPT], [])
+    assert (plain_lines(result.stdout), started) == ([RECEIPT], [])
 
 
 def test_the_hook_prints_nothing_when_a_commit_earns_no_receipt(
@@ -73,7 +87,8 @@ def test_the_hook_prints_nothing_when_a_commit_earns_no_receipt(
 
     result = run_cli(home, "verify", "--hook")
 
-    assert (result.exit_code, result.stdout, result.stderr, started) == (0, "", "", [])
+    assert result.exit_code == 0
+    assert (plain_lines(result.stdout), plain_lines(result.stderr), started) == ([], [], [])
 
 
 def test_the_hook_prints_nothing_in_a_repository_with_no_commits(
@@ -83,7 +98,8 @@ def test_the_hook_prints_nothing_in_a_repository_with_no_commits(
 
     result = run_cli(tmp_path, "verify", "--hook")
 
-    assert (result.exit_code, result.stdout, result.stderr) == (0, "", "")
+    assert result.exit_code == 0
+    assert (plain_lines(result.stdout), plain_lines(result.stderr)) == ([], [])
 
 
 @pytest.mark.usefixtures("stored_maya")
@@ -96,8 +112,8 @@ def test_a_failure_in_the_hook_is_one_line_on_stderr_with_no_hint_and_exit_0(
 
     root = format_path(git_repo_in_cwd.root.resolve())
     assert result.exit_code == 0
-    assert result.stdout == ""
-    assert result.stderr.splitlines() == [f"receipts: {root} is not linked to maya."]
+    assert plain_lines(result.stdout) == []
+    assert plain_lines(result.stderr) == [f"receipts: {root} is not linked to maya."]
 
 
 def test_an_unexpected_failure_in_the_hook_names_only_its_type_and_exits_0(
@@ -113,7 +129,7 @@ def test_an_unexpected_failure_in_the_hook_names_only_its_type_and_exits_0(
     result = run_cli(home, "verify", "--hook")
 
     assert result.exit_code == 0
-    assert result.stderr.splitlines() == ["receipts: unexpected failure (RuntimeError)."]
+    assert plain_lines(result.stderr) == ["receipts: unexpected failure (RuntimeError)."]
 
 
 def test_a_failure_before_the_session_opens_is_a_hook_line_too(
@@ -125,8 +141,8 @@ def test_a_failure_before_the_session_opens_is_a_hook_line_too(
     result = run_cli(home, "verify", "--hook")
 
     assert result.exit_code == 0
-    assert result.stdout == ""
-    [line] = result.stderr.splitlines()
+    assert plain_lines(result.stdout) == []
+    [line] = plain_lines(result.stderr)
     assert line.startswith("receipts: ")
     assert "RECEIPTS_EXAM_MODE" in line
 

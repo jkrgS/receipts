@@ -109,8 +109,9 @@ def test_install_names_the_repository_with_repo(
 
     lines = read_plain(tmp_path, "hook", "install", "--repo", str(linked.root))
 
-    assert lines[0].startswith("Installed the post-commit hook in ")
-    assert (hooks_folder(linked) / "post-commit").is_file()
+    hook = hooks_folder(linked) / "post-commit"
+    assert lines == [f"Installed the post-commit hook in {format_path(hook)}.", INSTALLED]
+    assert hook.is_file()
 
 
 @pytest.mark.usefixtures("stored_maya")
