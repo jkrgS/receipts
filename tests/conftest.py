@@ -2,6 +2,7 @@
 
 import os
 from collections.abc import Iterator
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -11,6 +12,8 @@ from receipts.catalog.loader import load_catalog, load_graph
 from receipts.domain.catalog import Catalog
 from receipts.domain.profile import Profile, SkillLevel
 from receipts.domain.skills import SkillGraph
+from receipts.service.session import Session
+from receipts.settings import Settings
 from receipts.store.store import Store
 from tests.repos import TempRepo
 
@@ -97,3 +100,10 @@ def maya(graph: SkillGraph, catalog: Catalog) -> Profile:
         skill_id = graph.resolve(name).id
         skills[skill_id] = SkillLevel(skill_id, level, years)
     return Profile(1, "maya", 5, 20, skills, catalog.goal("python-backend", graph))
+
+
+@pytest.fixture
+def session(store: Store, graph: SkillGraph, catalog: Catalog, tmp_path: Path) -> Session:
+    """A session on the `store` fixture, with the packaged data and 2026-12-07 as today."""
+    settings = Settings.from_env({"RECEIPTS_HOME": str(tmp_path)})
+    return Session(store, graph, catalog, settings, date(2026, 12, 7))
