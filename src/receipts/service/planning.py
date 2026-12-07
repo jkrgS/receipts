@@ -7,6 +7,7 @@ from receipts.domain.gap import Gap, compute_gap
 from receipts.domain.path import LearningPath, plan_path
 from receipts.domain.profile import Goal, Profile
 from receipts.domain.progress import PathDiff, Progress, path_diff, progress, sessions
+from receipts.domain.receipts import view_receipts
 from receipts.domain.replan import describe_change, plan_inputs
 from receipts.domain.skills import Skill
 from receipts.errors import ReceiptsError
@@ -36,7 +37,7 @@ def change_gap(
     reset: bool = False,
 ) -> Gap:
     """Store the overrides given, resetting first when asked, and return the resulting gap."""
-    goal = _require_goal(profile)
+    goal = require_goal(profile)
     removals = [session.graph.resolve(text) for text in remove]
     additions = [_parse_addition(session, profile, text) for text in add]
     clashing = {skill.id for skill in removals} & {skill.id for skill, _ in additions}
@@ -56,12 +57,13 @@ def change_gap(
 
 def refresh_path(session: Session, profile: Profile, *, force: bool = False) -> PathView:
     """Plan the profile's path and save a new revision when its inputs or steps changed."""
-    goal = _require_goal(profile)
+    goal = require_goal(profile)
     graph, catalog, paths = session.graph, session.catalog, session.store.paths
     overrides = session.store.overrides.get(profile.id)
     path = plan_path(compute_gap(profile, goal, graph, catalog, overrides), graph, catalog)
     inputs = plan_inputs(profile, goal, overrides, catalog)
 
+    receipts = view_receipts(session.store.receipts.list_for(profile.id))
     current = paths.get_current(profile.id)
     current_keys = [step.key for step in current.steps] if current is not None else []
     new_keys = [step.key for step in path.steps]
@@ -75,9 +77,9 @@ def refresh_path(session: Session, profile: Profile, *, force: bool = False) -> 
             else describe_change(current.inputs if current else None, inputs, graph)
         )
         revision = paths.save(profile.id, path, inputs, reason).revision
-        diff = path_diff(current_keys, path, {}) if current is not None else None
+        diff = path_diff(current_keys, path, receipts) if current is not None else None
 
-    state = progress(path, {}, profile.daily_minutes, session.today)
+    state = progress(path, receipts, profile.daily_minutes, session.today)
     return PathView(
         path,
         revision,
@@ -88,7 +90,7 @@ def refresh_path(session: Session, profile: Profile, *, force: bool = False) -> 
     )
 
 
-def _require_goal(profile: Profile) -> Goal:
+def require_goal(profile: Profile) -> Goal:
     """Return the profile's goal, or raise when it has none."""
     if profile.goal is None:
         raise ReceiptsError(
