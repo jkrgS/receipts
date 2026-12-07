@@ -392,6 +392,7 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     isn't a folder, repositories sort by their expanded root, the schema's columns bind but not
     its layout, an empty skills table shows its header, and CLI tests run at `COLUMNS=1000` and
     compare squashed text. The re-review caught a refactor that wrote the new profile before
-    reading the repository's head; the reads come first again. Two fix commits, `c4d3011` and
-    `91e201c`, fail their own tests, because a failing test landed before its fix in `2b72567`.
-    History stays as it is, and the conventions now put a test and its fix in one commit.
+    reading the repository's head; the reads come first again. Two commits of the fix round,
+    `c4d3011` and `91e201c`, fail their own tests, because a failing test landed before its fix in
+    `2b72567`. History stays as it is, and the conventions now put a test and its fix in one
+    commit.
