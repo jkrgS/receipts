@@ -528,3 +528,7 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     every commit of the round until the next docs commit rewrapped it. `pytest.parametrize` keeps
     its node check, because a call is what it matches; and fastapi's own `find_routes` finder
     became `find_route_functions`, since the helper took the name.
+30. **Pushes, day 4:** the owner approved every push in advance. A slice is pushed as soon as its
+    review approves, so CI checks each slice again, and ruling 26's morning backlog shrinks to
+    what the night builds. The tool still asks before each push; the owner answers it once for the
+    session. Spec edits keep asking.

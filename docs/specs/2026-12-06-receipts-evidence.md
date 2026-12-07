@@ -54,10 +54,10 @@ It decodes git's output as UTF-8 with `errors="replace"`, because diff lines of 
 must not stop a scan; only the headers below are read. There is no `--diff-filter`: in `git log`
 it also filters commits, and would drop an empty commit or one that only deletes files. Parsing:
 
-- Split stdout into records at each `\x1e` that a sha of 40 hex digits and `\x1f` follow, so a
-  stray `\x1e` inside a diff line is no boundary, and drop the empty text before the first record.
-  The first line of each record is `sha\x1fdate\x1fsubject`, and `date` is read with
-  `datetime.fromisoformat`. The parser, with `Commit` and `FileChange`, lives in the private
+- Split stdout into records at each `\x1e` that a sha of 40 or 64 hex digits (SHA-1 or SHA-256) and
+  `\x1f` follow, so a stray `\x1e` inside a diff line is no boundary, and drop the empty text before
+  the first record. The first line of each record is `sha\x1fdate\x1fsubject`, and `date` is read
+  with `datetime.fromisoformat`. The parser, with `Commit` and `FileChange`, lives in the private
   `evidence/_diff.py`, and `git.py` re-exports both types in `__all__`.
 - A `diff --git` line starts a file's header, which ends at its first hunk header. Only inside a
   header does a line starting with `+++ ` name the file, because an added line of code that begins
@@ -138,8 +138,8 @@ by concern, so no module passes 200 lines:
   the `FileContext` a file's detectors read.
 - One module per family of detectors, as §3 lists them.
 - `__init__.py` imports every detector module, which registers its detectors, and re-exports the
-  framework's names, `run_file` and `run_commit`. It lists the detector modules in `__all__` with
-  the rest, so the imports count as used.
+  framework's names, `run_file`, `run_commit` and `build_context`. It lists the detector modules in
+  `__all__` with the rest, so the imports count as used.
 
 ```python
 @dataclass(frozen=True, slots=True)

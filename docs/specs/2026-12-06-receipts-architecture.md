@@ -44,7 +44,7 @@ src/receipts/
   evidence/                git to hits
     git.py                 GitRepo, Commit, FileChange, BlobReader, NotAGitRepoError; GitRepo.hooks_dir(), common_dir() from E1
     _diff.py               Commit, FileChange and the log's parser, private; git.py re-exports the two types
-    detectors/__init__.py  imports every detector module; re-exports the framework, run_file(), run_commit()
+    detectors/__init__.py  imports every detector module; re-exports the framework, run_file(), run_commit(), build_context()
     detectors/framework.py Match, FileContext, Detector, CommitDetector, REGISTRY, COMMIT_REGISTRY, detector(), commit_detector()
     detectors/syntax.py    the shared AST helpers: imports(), format_dotted(), list_decorators(), find_routes(), walk_scoped()
     detectors/sqltext.py   find_sql_texts(): SQL text in Python calls
