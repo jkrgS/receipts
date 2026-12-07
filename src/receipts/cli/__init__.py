@@ -10,6 +10,7 @@ from receipts.cli import render
 from receipts.cli.context import Options
 from receipts.cli.exam import exam_receipts
 from receipts.cli.gap import list_goals, show_gap
+from receipts.cli.hook import hook_app
 from receipts.cli.link import link_repo
 from receipts.cli.path import show_path
 from receipts.cli.profile import init_profile, profile_app
@@ -36,6 +37,7 @@ app.command("receipt")(show_receipt)
 app.command("claim")(claim_step)
 app.command("skip")(skip_step)
 app.command("exam")(exam_receipts)
+app.add_typer(hook_app, name="hook")
 
 
 def _show_version(requested: bool) -> None:
