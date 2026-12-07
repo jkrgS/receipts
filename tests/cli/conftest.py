@@ -30,3 +30,10 @@ def committed(
     """A home where Maya linked the working repository and committed `app/util.py`."""
     link_practice(session, stored_maya, git_repo_in_cwd)
     return tmp_path, git_repo_in_cwd.commit({"app/util.py": UTIL}, "Add util")
+
+
+@pytest.fixture
+def linked_in_cwd(linked_repo: TempRepo, monkeypatch: pytest.MonkeyPatch) -> TempRepo:
+    """`linked_repo`, with the working directory moved to its root."""
+    monkeypatch.chdir(linked_repo.root)
+    return linked_repo

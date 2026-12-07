@@ -9,19 +9,19 @@ from tests.cli.runner import plain_lines
 from tests.practice import UTIL
 from tests.repos import TempRepo
 from tests.service.hooks import find_hooks_folder, write_foreign_hook
-from tests.service.repos import link_practice
 
 
 @pytest.fixture
 def hooked(
-    session: Session, stored_maya: Profile, git_repo: TempRepo, monkeypatch: pytest.MonkeyPatch
+    session: Session, stored_maya: Profile, linked_repo: TempRepo, monkeypatch: pytest.MonkeyPatch
 ) -> TempRepo:
     """A linked repository whose own hook was kept as post-commit.local, and receipts' installed."""
-    link_practice(session, stored_maya, git_repo)
-    write_foreign_hook(find_hooks_folder(git_repo), text="#!/bin/sh\necho ran > .git/local-ran\n")
-    install_hook(session, stored_maya, git_repo.root, force=True)
+    write_foreign_hook(
+        find_hooks_folder(linked_repo), text="#!/bin/sh\necho ran > .git/local-ran\n"
+    )
+    install_hook(session, stored_maya, linked_repo.root, force=True)
     monkeypatch.setenv("RECEIPTS_EXAM_MODE", "off")
-    return git_repo
+    return linked_repo
 
 
 def commit_util(repo: TempRepo) -> subprocess.CompletedProcess[str]:
