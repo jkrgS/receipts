@@ -144,7 +144,7 @@ def _write_template_text(excerpt: Excerpt, number: int, quote: str) -> str:
     if len(where) > _PLACE_CAP:
         where = "…" + where[-(_PLACE_CAP - 1) :]
     head = f"In {where} you wrote: "
-    room = max(_TEXT_CAP - len(head) - len(_TEMPLATE_ASK), 0)
+    room = _TEXT_CAP - len(head) - len(_TEMPLATE_ASK)
     return f"{head}{quote[:room]}{_TEMPLATE_ASK}"
 
 

@@ -39,18 +39,19 @@ _FAULTS = {
 }
 
 
-@pytest.mark.parametrize(
-    ("fault", "env", "expected"),
-    [
-        pytest.param(fault, env, texts[index], id=f"{fault}, {label}")
-        for fault, texts in _FAULTS.items()
-        for index, (label, env) in enumerate((("fallback", {}), ("no fallback", _NO_FALLBACK)))
-    ],
-)
+@pytest.mark.parametrize("fault", _FAULTS)
+@pytest.mark.parametrize("fallback", [True, False], ids=["fallback", "no fallback"])
 def test_each_fault_gives_the_same_text_for_asking_and_grading(
-    fault: str, env: dict[str, str], expected: str, tmp_path: Path
+    fault: str, tmp_path: Path, *, fallback: bool
 ) -> None:
-    settings = make_settings(tmp_path, RECEIPTS_LLM_FAULT=fault, RECEIPTS_LLM_TIMEOUT="0.2", **env)
+    with_fallback, without_fallback = _FAULTS[fault]
+    settings = make_settings(
+        tmp_path,
+        RECEIPTS_LLM_FAULT=fault,
+        RECEIPTS_LLM_TIMEOUT="0.2",
+        **({} if fallback else _NO_FALLBACK),
+    )
+    expected = with_fallback if fallback else without_fallback
 
     assert ask(make_context(), settings).failure == expected
     assert grade(make_grade_context(), settings).failure == expected

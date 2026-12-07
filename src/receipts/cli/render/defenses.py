@@ -54,9 +54,9 @@ def print_grade_block(grade: GradeView, indent: int) -> None:
 def print_result(result: DefenseResult, view: PathView) -> None:
     """Show the grade block, then what the proof saved says: defended, rejected or not yet."""
     print_grade_block(result.grade, 0)
-    title = result.step.template.title
     if result.grade.mark is None:
         return
+    title = result.step.template.title
     match result.receipt.proof:
         case Proof.DEFENDED:
             console.print(f"Defended: {title} is now defended.")
