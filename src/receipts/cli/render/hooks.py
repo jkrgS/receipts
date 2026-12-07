@@ -5,7 +5,7 @@ from receipts.cli.render.plans import describe_step
 from receipts.domain.skills import SkillGraph
 from receipts.errors import format_path
 from receipts.service.hooks import HookChange
-from receipts.service.verifying import IN_BACKGROUND, VerifyReport
+from receipts.service.verifying import VerifyReport
 
 
 def print_installed(change: HookChange) -> None:
@@ -30,7 +30,7 @@ def print_hook_report(report: VerifyReport, graph: SkillGraph) -> None:
     """Show one line per receipt a commit earned, and that their exams run in the background."""
     for issued in report.issued:
         console.print(f"receipts: receipt for {describe_step(issued.step, graph)}", soft_wrap=True)
-    if report.deferred == IN_BACKGROUND:
+    if report.background_started:
         console.print(
             "receipts: exams run in the background; receipts status shows them.", soft_wrap=True
         )
