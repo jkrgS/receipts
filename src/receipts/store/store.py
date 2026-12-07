@@ -6,9 +6,11 @@ from types import TracebackType
 from typing import Self
 
 from receipts.store.db import connect
+from receipts.store.hits import Hits
 from receipts.store.overrides import Overrides
 from receipts.store.paths import Paths
 from receipts.store.profiles import Profiles
+from receipts.store.receipts import Receipts
 from receipts.store.repos import Repos
 
 
@@ -21,6 +23,8 @@ class Store:
         self.overrides = Overrides(connection)
         self.repos = Repos(connection)
         self.paths = Paths(connection)
+        self.hits = Hits(connection)
+        self.receipts = Receipts(connection)
 
     @classmethod
     def open(cls, path: Path) -> Self:

@@ -3,6 +3,7 @@
 import sqlite3
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+from datetime import date
 
 from receipts.domain.profile import SkillLevel
 from receipts.store.db import now
@@ -34,6 +35,10 @@ def _build(row: sqlite3.Row, skills: Iterable[sqlite3.Row]) -> StoredProfile:
         levels,
         row["goal_key"],
     )
+
+
+def _eta_key(profile_id: int) -> str:
+    return f"eta:{profile_id}"
 
 
 class Profiles:
@@ -135,3 +140,23 @@ class Profiles:
                 (profile_id, skill_id),
             )
         return cursor.rowcount > 0
+
+    def get_last_eta(self, profile_id: int) -> date | None:
+        """Return the ETA that `status` last showed for the profile, or None."""
+        row = self._connection.execute(
+            "SELECT value FROM settings WHERE key = ?", (_eta_key(profile_id),)
+        ).fetchone()
+        return None if row is None else date.fromisoformat(row["value"])
+
+    def set_last_eta(self, profile_id: int, eta: date | None) -> None:
+        """Remember the ETA `status` showed; None forgets it."""
+        key = _eta_key(profile_id)
+        with self._connection:
+            if eta is None:
+                self._connection.execute("DELETE FROM settings WHERE key = ?", (key,))
+            else:
+                self._connection.execute(
+                    "INSERT INTO settings (key, value) VALUES (?, ?)"
+                    " ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+                    (key, eta.isoformat()),
+                )
