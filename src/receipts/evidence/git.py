@@ -1,6 +1,5 @@
 """Reading git: the repository around a folder, its HEAD, its remote, its commits and its files."""
 
-import re
 import shutil
 import subprocess
 from collections.abc import Iterator
@@ -9,14 +8,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from types import TracebackType
 from typing import IO, Self, cast
-from urllib.parse import urlsplit
 
 from receipts.errors import ReceiptsError, format_path, mask_home
 from receipts.evidence._diff import Commit, FileChange, parse_log
+from receipts.evidence._remote import keep_network_address
 
 __all__ = ["BlobReader", "Commit", "FileChange", "GitRepo", "NotAGitRepoError"]
 
-_SCP_ADDRESS = re.compile(r"(?:[^@/:]+@)?[^@/:]+:.*")
 _MAX_BLOB_BYTES = 524_288
 _DRAIN_CHUNK = 65_536
 _LOG_OPTIONS = ("-c", "core.quotepath=off", "-c", "log.showRoot=true")
@@ -156,7 +154,19 @@ class GitRepo:
     def remote_url(self) -> str | None:
         """Return the origin's address if it is on a network host, without credentials."""
         result = self._run("remote", "get-url", "origin", check=False)
-        return _keep_network_address(result.stdout.strip()) if result.returncode == 0 else None
+        return keep_network_address(result.stdout.strip()) if result.returncode == 0 else None
+
+    def hooks_dir(self) -> Path:
+        """Return the folder git runs hooks from, which `core.hooksPath` may move."""
+        return self._resolve_path("--git-path", "hooks")
+
+    def common_dir(self) -> Path:
+        """Return the git folder that every worktree of the repository shares."""
+        return self._resolve_path("--git-common-dir")
+
+    def _resolve_path(self, option: str, *args: str) -> Path:
+        """Run `git rev-parse` for a path, which git gives relative to the root or in full."""
+        return (self.root / self._run("rev-parse", option, *args).stdout.strip()).resolve()
 
     def is_ancestor(self, older: str, newer: str) -> bool:
         """Return whether `older` is `newer` or one of its ancestors; an unknown commit is not."""
@@ -180,13 +190,3 @@ class GitRepo:
                 stderr=subprocess.DEVNULL,
             )
         )
-
-
-def _keep_network_address(url: str) -> str | None:
-    """Drop the credentials of a URL, keep an scp-style address, and drop anything local."""
-    parts = urlsplit(url)
-    if parts.scheme == "file":
-        return None
-    if parts.scheme and parts.hostname:
-        return parts._replace(netloc=parts.netloc.rpartition("@")[2]).geturl()
-    return url if _SCP_ADDRESS.fullmatch(url) else None
