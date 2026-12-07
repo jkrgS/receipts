@@ -5,6 +5,7 @@ import pytest
 from receipts.domain.profile import Profile
 from receipts.service.hooks import install_hook
 from receipts.service.session import Session
+from tests.cli.runner import plain_lines
 from tests.practice import UTIL
 from tests.repos import TempRepo
 from tests.service.hooks import find_hooks_folder, write_foreign_hook
@@ -44,7 +45,7 @@ def test_a_commit_runs_the_old_hook_then_stores_the_receipt(
     )
     assert (hooked.root / ".git" / "local-ran").read_text(encoding="utf-8") == "ran\n"
     # git sends a hook's stdout to its own stderr
-    assert result.stderr.splitlines() == [
+    assert plain_lines(result.stderr) == [
         "receipts: receipt for Typed functions and modules (Python 1)"
     ]
 
@@ -57,6 +58,7 @@ def test_a_failing_hook_never_fails_the_commit(
     result = commit_util(hooked)
 
     assert result.returncode == 0
-    assert "receipts: " in result.stderr
-    assert "RECEIPTS_EXAM_MODE" in result.stderr
+    [line] = plain_lines(result.stderr)
+    assert line.startswith("receipts: ")
+    assert "RECEIPTS_EXAM_MODE" in line
     assert hooked.git("log", "--format=%s").stdout.strip() == "Add util"
