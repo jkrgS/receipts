@@ -30,13 +30,13 @@ def install_hook(session: Session, profile: Profile, start: Path, *, force: bool
     """Write the hook of the linked repository around `start`, chaining a hook that is there."""
     repo = find_repo(session, profile, start)
     hook, local = _locate_hook(repo)
-    if hook.exists() and not _is_ours(hook):
+    if _is_there(hook) and not _is_ours(hook):
         if not force:
             raise ReceiptsError(
                 f"{format_path(hook)} already exists.",
                 "Run receipts hook install --force to keep it: receipts calls it first.",
             )
-        if local.exists():
+        if _is_there(local):
             raise ReceiptsError(
                 f"{format_path(local)} already exists.",
                 "Move it away, then run the install again.",
@@ -45,7 +45,7 @@ def install_hook(session: Session, profile: Profile, start: Path, *, force: bool
     hook.parent.mkdir(parents=True, exist_ok=True)
     hook.write_text(_build_hook(session.settings, profile.handle, repo.root), encoding="utf-8")
     hook.chmod(0o755)
-    return HookChange(repo, hook, changed=True, chained=local.exists())
+    return HookChange(repo, hook, changed=True, chained=_is_there(local))
 
 
 def uninstall_hook(session: Session, profile: Profile, start: Path) -> HookChange:
@@ -53,9 +53,9 @@ def uninstall_hook(session: Session, profile: Profile, start: Path) -> HookChang
     repo = find_repo(session, profile, start)
     hook, local = _locate_hook(repo)
     if not _is_ours(hook):
-        return HookChange(repo, hook, changed=False, chained=local.exists())
+        return HookChange(repo, hook, changed=False, chained=_is_there(local))
     hook.unlink()
-    restored = local.exists()
+    restored = _is_there(local)
     if restored:
         local.rename(hook)
     return HookChange(repo, hook, changed=True, chained=restored)
@@ -73,10 +73,17 @@ def _locate_hook(repo: RepoLink) -> tuple[Path, Path]:
     return folder / "post-commit", folder / "post-commit.local"
 
 
+def _is_there(path: Path) -> bool:
+    """Return whether anything is at the path, a symbolic link that points nowhere included."""
+    return path.exists(follow_symlinks=False)
+
+
 def _is_ours(hook: Path) -> bool:
     """Return whether the file is a hook that receipts wrote, which carries its marker line."""
     return (
-        hook.is_file() and MARKER in hook.read_text(encoding="utf-8", errors="replace").splitlines()
+        hook.is_file()
+        and not hook.is_symlink()
+        and MARKER in hook.read_text(encoding="utf-8", errors="replace").splitlines()
     )
 
 
