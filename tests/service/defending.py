@@ -87,12 +87,13 @@ def change_during_grading(
     session: Session,
     profile: Profile,
     change: Callable[[Receipt], Receipt],
+    outcome: Mark = "pass",
 ) -> None:
-    """Grade every answer a pass, after saving python:1 as `change` makes it, as an exam might."""
+    """Grade every answer `outcome`, after saving python:1 as `change` makes it, as an exam may."""
 
     def grade_meanwhile(_ctx: GradeContext, _settings: Settings) -> Answer[Grade]:
         receipts = session.store.receipts
         receipts.save(change(receipts.list_for(profile.id)[PYTHON_1]), None)
-        return Answer(make_grade("pass"), "fake-grader", None)
+        return Answer(make_grade(outcome), "fake-grader", None)
 
     monkeypatch.setattr("receipts.service.defending.grade", grade_meanwhile)

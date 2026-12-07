@@ -4,7 +4,8 @@ from collections.abc import Sequence
 
 from receipts.cli.render import console
 from receipts.cli.render.plans import describe_step, print_revision_panel
-from receipts.domain.exams import DefenseView, GradeMark, GradeView
+from receipts.domain.exams import DefenseView, GradeView
+from receipts.domain.progress import Proof
 from receipts.domain.skills import SkillGraph
 from receipts.service.defending import DefenseResult, DefenseStart, DefenseTarget
 from receipts.service.planning import PathView
@@ -51,13 +52,23 @@ def print_grade_block(grade: GradeView, indent: int) -> None:
 
 
 def print_result(result: DefenseResult, view: PathView) -> None:
-    """Show the grade block, then whether the step is now defended."""
+    """Show the grade block, then what the proof saved says: defended, rejected or not yet."""
     print_grade_block(result.grade, 0)
-    if result.grade.mark is GradeMark.PASS:
-        console.print(f"Defended: {result.step.template.title} is now defended.")
-    elif result.grade.mark is not None:
-        position = 1 + [step.key for step in view.path.steps].index(result.step.key)
-        console.print(f"Not defended yet: run receipts defend {position} for a new question.")
+    title = result.step.template.title
+    if result.grade.mark is None:
+        return
+    match result.receipt.proof:
+        case Proof.DEFENDED:
+            console.print(f"Defended: {title} is now defended.")
+        case Proof.REJECTED:
+            console.print(
+                f"Still rejected: an exam rejected {title} meanwhile. "
+                "Commit code that shows the skill, then run receipts verify.",
+                soft_wrap=True,
+            )
+        case _:
+            position = view.path.steps.index(result.step) + 1
+            console.print(f"Not defended yet: run receipts defend {position} for a new question.")
 
 
 def print_defense_results(
