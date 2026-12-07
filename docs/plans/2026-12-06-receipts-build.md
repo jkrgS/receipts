@@ -272,9 +272,9 @@ Specs: evidence §6 and §7 (E1); examiner §5 (`start_background_exam`); archit
 
 Specs: examiner §1, §2, §4, §5, §6 and §7 (E2); evidence §4; architecture §1–3, §6 and §7.
 
-- [ ] First, in its own commit with `Decision: D9`: the commit hook checks each body line's width
+- [x] First, in its own commit with `Decision: D9`: the commit hook checks each body line's width
   (architecture §9, ruling 34)
-- [ ] The contracts and views, the two agents with their instructions, validators and prompt,
+- [x] The contracts and views, the two agents with their instructions, validators and prompt,
   `guard_grade`, `ask` and `grade`, `service/defending.py`, the views and template in
   `service/exam_records.py`, `receipts defend`, `exam --pending` grading defenses, the defense in
   `receipt`, `examine_receipt` keeping `DEFENDED`, and every test examiner §7 lists; S6's test and
@@ -570,3 +570,9 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     the commit hook rejects such a line in the message being written. The range mode leaves body
     width alone, because a new branch's push and the check skill's fallback read the whole history
     and would reject those 22.
+35. **S7b, day 5:** the review settled what explain-back's spec left open. The template question
+    quotes the first written line long enough for a citation, and cuts its place and quote to fit
+    the question's 300 characters. An exam reads its receipt again before saving, as `defend`
+    does, so neither erases the other's work; `defend` holds no lock while the learner types, so
+    the hook's background exams never wait on a person. `defend` reports a receipt an exam
+    rejected meanwhile as still rejected, since only new code answers a rejection.

@@ -376,9 +376,10 @@ def hold_exam_lock(settings: Settings) -> Iterator[None]
   Excerpt(hit.path, hit.commit_sha[:7], hit.line_start, tuple(hit.excerpt.split("\n")), frozenset(hit.added))
   ```
 
-- `examine_receipt` calls `examine(build_context(...), session.settings)` and saves the receipt as
-  the table says, linked to `hits`. A verdict sets `exam_status=DONE` and `verdict_json` to the
-  `ExamRecord` of the outcome's verdict, model and failed models, as JSON
+- `examine_receipt` calls `examine(build_context(...), session.settings)`, then reads the receipt
+  again by its step key, because `defend` may have saved a defense during the call (§7), and saves
+  that copy as the table says, linked to `hits`. A verdict sets `exam_status=DONE` and
+  `verdict_json` to the `ExamRecord` of the outcome's verdict, model and failed models, as JSON
   (`model_dump_json()`). `pass` makes the proof `EXAMINED` with no note, `needs_work` keeps the
   proof with no note, and `not_evidence` makes it `REJECTED` with the reasoning as the note. A
   failure sets `exam_status=PENDING` and the failure text as the note, and keeps the proof and
@@ -611,11 +612,15 @@ def view_defense(defense: Defense) -> DefenseView
   `ask` for the question. `shown` is `view_question(question, answer.model, None)`; `focus_line` is
   the focus line as `number_lines` numbers it, from the excerpt that holds it.
 - When `ask` fails, `build_template_question` gives the question, and `shown` is
-  `view_question(question, None, answer.failure)`. Its focus is the first excerpt's first line in
-  `added` that isn't blank: `Citation(path, line, quote)`, with the quote that line's text,
-  stripped and cut to 160 characters. Its key points are
-  `["what the line does", "what would break without it"]`, and its text reads as below; for a
-  commit hit (evidence §2), whose path is empty, it reads as the second line:
+  `view_question(question, None, answer.failure)`. Its focus is the first line in `added`,
+  excerpt by excerpt, whose stripped text holds at least 3 characters, the least a `Citation`
+  quote takes: `Citation(path, line, quote)`, with the quote that text cut to 160 characters. With
+  no such line it raises `ReceiptsError("The evidence holds no line you wrote to ask about.")`.
+  Its key points are `["what the line does", "what would break without it"]`, and its text reads
+  as below; for a commit hit (evidence §2), whose path is empty, it reads as the second line. The
+  text must fit `Question`'s 300 characters: a place (`{path} line {line}`, or `commit {commit}`)
+  longer than 120 characters keeps its last 119 after a `…`, and then the quote in the text, not
+  the focus's, is cut to the room left:
 
   ```python
   f"In {path} line {line} you wrote: {quote} What does it do, and what would break without it?"
@@ -637,10 +642,15 @@ def view_defense(defense: Defense) -> DefenseView
   ```
 
 - `grade_pending_defenses` grades every defense of the profile's receipts in the path whose
-  `Defense` has no grade, in path order, as `finish_defense` does, with the saved answer.
+  `Defense` has no grade, in path order, as `finish_defense` does, with the saved answer. A
+  defense whose grading fails again is left as it is, unsaved, so its receipt's `updated_at`
+  doesn't move.
 - From E2, `examine_receipt` (§5) keeps a `DEFENDED` proof on `pass` and `needs_work`;
-  `not_evidence` still rejects. And `exam --pending` grades the pending defenses after the exams,
-  inside the same `hold_exam_lock`.
+  `not_evidence` still rejects. Because it reads the receipt again before saving, a defense saved
+  during its call is kept, after a verdict and after a failure alike. And `exam --pending` grades
+  the pending defenses after the exams, inside the same `hold_exam_lock`. `defend` takes no lock:
+  holding it while the learner types would stall the hook's background exams, and both sides
+  read the receipt again before they save.
 
 **What `defend STEP` prints** (`cli/defend.py`, `cli/render/defenses.py`):
 
@@ -653,7 +663,10 @@ def view_defense(defense: Defense) -> DefenseView
    the end of input, and joins them with `\n`.
 4. `Grading your answer…`, printed only when the answer isn't blank, then the grade block:
    `Grade: {mark} · {graded_by}`, then, indented, the feedback and, when any,
-   `Missed: {points joined by "; "}`. Last, `Defended: {title} is now defended.` for a pass, or
+   `Missed: {points joined by "; "}`. Last, by the proof saved: `Defended: {title} is now
+   defended.` when it is `defended`; when it is `rejected`, because an exam rejected the receipt
+   while the learner answered, `Still rejected: an exam rejected {title} meanwhile. Commit code
+   that shows the skill, then run receipts verify.`; otherwise
    `Not defended yet: run receipts defend {n} for a new question.`, with `n` the step's position.
    For a failure: `Grading pending: {failure}`, then, indented,
    `Your answer is saved; receipts exam --pending grades it.`
@@ -663,7 +676,8 @@ grade block indented by two spaces, with the block's body by four, after the exa
 pending it prints `No exams or defenses pending.`, which replaces S6's `No exams pending.`
 
 `receipt STEP` shows a defense after the exam block: `Defense: {mark} · {graded_by}`, or
-`Defense: waiting for grading`, then, indented, `Q: {question}` and `A: {answer}`.
+`Defense: waiting for grading`, then, indented, `Q: {question}` and `A: {answer}`, an answer's
+later lines indented to line up under its first.
 `ReceiptDetail` gains `defense: DefenseView | None = None`.
 
 Tests (fakes, no network):
@@ -672,12 +686,14 @@ Tests (fakes, no network):
 - `render_grade_prompt`'s exact lines, an answer holding `</answer>` included.
 - `ask` and `grade` offline and under a fault.
 - `find_defense`'s four errors, and `ask_defense`'s template question, for a file hit and a commit
-  hit.
+  hit, for evidence with no line long enough to quote, and for a place too long to fit.
 - `finish_defense` for pass, partial and a failure, with the answer redacted, masked and capped;
   a receipt saved meanwhile by an exam kept; and a pass on a receipt rejected meanwhile, which
-  stays `REJECTED`.
-- `grade_pending_defenses`, and `exam --pending` printing defenses.
-- `examine_receipt` keeping `DEFENDED`.
+  stays `REJECTED` and prints `Still rejected`.
+- `grade_pending_defenses`, a defense whose grading fails again left unsaved, and
+  `exam --pending` printing defenses.
+- `examine_receipt` keeping `DEFENDED`, and keeping a defense saved during its call, after a
+  verdict and after a failure.
 - CliRunner tests answer through `input=`: asked by a model, the template, pass, partial, a
   failure, an empty answer, and `receipt`'s defense block.
 
