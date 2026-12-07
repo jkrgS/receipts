@@ -249,8 +249,13 @@ Commit hits show differently:
 - `export`'s evidence line reads ``- Evidence: commit [`{sha[:7]}`]({commit link}): {excerpt}``,
   with the link only for a GitHub remote.
 - `defend`'s template question reads `In commit {commit} you wrote: …` (examiner §7).
-- A citation with an empty path shows as `commit {sha[:7]}` instead of `{path}:{line}`, in the
-  exam block's `Cited` line and in `defend`'s focus line, whoever asked the question.
+- A citation with an empty path shows as `commit {commit}` instead of `{path}:{line}`, in the
+  exam block's `Cited` line and in `defend`'s focus line, whoever asked the question. Its
+  `CitedLine.commit` (examiner §5) holds the short sha: `view_record`, `view_outcome` and
+  `view_question` take the hits that the exam or the question read, and give each citation with
+  an empty path the `commit_sha[:7]` of the first of those hits with an empty path whose excerpt
+  holds the quote, or of the first with an empty path when none does. A citation with a path
+  keeps `commit` empty.
 
 ## 3. Detectors, v1
 

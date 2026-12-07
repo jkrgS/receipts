@@ -329,6 +329,7 @@ class VerdictOutcome(StrEnum): PASS, NEEDS_WORK, NOT_EVIDENCE   # domain/exams.p
 @dataclass(frozen=True, slots=True)
 class CitedLine:
     path: str; line: int; quote: str
+    commit: str = ""                                     # from S7: a commit citation's short sha
 
 @dataclass(frozen=True, slots=True)
 class VerdictView:
@@ -348,8 +349,8 @@ what receipts keep, and `service/examining.py` applies the table:
 ```python
 def read_record(receipt: Receipt) -> ExamRecord | None                  # service/exam_records.py
 def make_record(outcome: ExamOutcome) -> ExamRecord | None              # None for a failure
-def view_record(record: ExamRecord) -> VerdictView
-def view_outcome(outcome: ExamOutcome) -> ExamView
+def view_record(record: ExamRecord, hits: Sequence[Hit] = ()) -> VerdictView    # hits from S7
+def view_outcome(outcome: ExamOutcome, hits: Sequence[Hit] = ()) -> ExamView
 def find_last_micro_task(session: Session, profile: Profile, view: PathView) -> tuple[Step, str] | None
 
 @dataclass(frozen=True, slots=True)
@@ -597,7 +598,8 @@ def grade_pending_defenses(session: Session, profile: Profile) -> tuple[DefenseR
 
 def build_template_question(evidence: Sequence[Excerpt]) -> Question    # service/exam_records.py
 def read_defense(receipt: Receipt) -> Defense | None
-def view_question(question: Question, asked_by: str | None, failure: str | None) -> QuestionView
+def view_question(question: Question, asked_by: str | None, failure: str | None,
+                  hits: Sequence[Hit] = ()) -> QuestionView                  # hits from S7
 def view_grade(answer: Answer[Grade]) -> GradeView
 def view_defense(defense: Defense) -> DefenseView
 ```
