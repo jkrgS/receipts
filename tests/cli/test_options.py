@@ -134,3 +134,13 @@ def test_typers_own_exceptions_pass_through_the_boundary(
     assert result.exit_code == exit_code
     assert message in Text.from_ansi(result.output).plain
     assert "unexpected failure" not in result.output
+
+
+def test_help_lists_the_commands_and_the_global_options() -> None:
+    result = CliRunner().invoke(app, ["--help"], env={"COLUMNS": "200"})
+    help_text = Text.from_ansi(result.output).plain
+
+    for word in ("init", "profile", "goals", "link", "gap", "path"):
+        assert f"\n│ {word} " in help_text
+    for option in ("--profile", "-p", "--home", "--debug", "--version"):
+        assert option in help_text

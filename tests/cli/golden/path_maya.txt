@@ -1,0 +1,21 @@
+Path for maya → Python backend engineer · revision 1
+# Step Skill Minutes Proof State
+1 Typed functions and modules Python 1 32 (−29%) python.typed_functions ×3 next
+2 First endpoints FastAPI 1 27 (−40%) fastapi.app, fastapi.route ×2
+3 Resource routes with the right verbs REST API 1 40 rest.verbs
+4 Your first pytest tests Automation Testing 1 24 (−40%) pytest.test_function ×3
+5 Run Postgres and connect PostgreSQL 1 22 (−50%) postgresql.driver
+6 Model data: dataclasses, comprehensions, exceptions Python 2 43 (−29%) python.dataclass, python.comprehension ×2, python.custom_exception
+7 Validate input with Pydantic models FastAPI 2 36 (−40%) fastapi.request_model, fastapi.http_exception
+8 Status codes and error bodies REST API 2 45 rest.status_codes ×2
+9 CI on every push GitHub Actions 1 40 github_actions.workflow
+10 Issue and verify tokens JWT 1 45 jwt.encode_decode ×2
+11 Cache with Redis Redis 1 40 redis.client
+12 Fixtures and parametrize Automation Testing 2 30 (−40%) pytest.fixture, pytest.parametrize
+13 Slim, safe images and compose Docker 2 60 docker.multistage, docker.non_root, docker.compose
+14 Migrations and indexes PostgreSQL 2 30 (−50%) sql.index, postgresql.migration
+15 Generators, context managers, pattern matching Python 3 75 python.generator, python.context_manager, python.pattern_matching
+16 Dependencies and routers FastAPI 3 75 fastapi.depends ×2, fastapi.router
+17 Pagination and filtering REST API 3 60 rest.pagination
+724 of 724 minutes to go · 37 sessions at 20 min a day · ETA 2027-01-13
+Next: Typed functions and modules. Write a module with at least three functions whose names say what they do and whose parameters and return values are all annotated, and commit it. Import one of them from a second module to show how modules fit together.

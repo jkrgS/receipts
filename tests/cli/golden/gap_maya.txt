@@ -1,0 +1,16 @@
+Gap for maya → Python backend engineer
+Skill Now Target Why Transfer
+FastAPI 0 3 goal Express.js L4 −40%
+Python 0 3 goal TypeScript L4 −29%
+REST API 0 3 goal
+Automation Testing 0 2 goal Jest L3 −40%
+Docker 1 2 goal
+PostgreSQL 0 2 goal MySQL L3 −50%
+GitHub Actions 0 1 goal
+JWT 0 1 goal
+Redis 0 1 goal
+Express.js → FastAPI: Routing and middleware map directly; FastAPI adds type-driven validation and dependency injection.
+TypeScript → Python: Typed code, modules and async/await carry over; Python adds indentation-based blocks, duck typing and its own tooling.
+Jest → Automation Testing: Test structure, assertions and mocks carry over; pytest adds fixtures, parametrize and plain assert statements.
+MySQL → PostgreSQL: SQL, indexes and transactions carry over; Postgres adds stricter types, JSONB, RETURNING and its own tooling.
+Covered: Git, SQL

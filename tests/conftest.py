@@ -4,6 +4,7 @@ import os
 from collections.abc import Iterator
 from datetime import date
 from pathlib import Path
+from typing import Self
 
 import pytest
 from pydantic_ai import models
@@ -110,3 +111,19 @@ def session(store: Store, graph: SkillGraph, catalog: Catalog, tmp_path: Path) -
 def stored_maya(session: Session, plain_folder: Path) -> Profile:
     """Maya, created and loaded through the profile use cases, outside any repository."""
     return add_maya(session, plain_folder)
+
+
+@pytest.fixture
+def fixed_today(monkeypatch: pytest.MonkeyPatch) -> date:
+    """Make the CLI's `date.today()` return 2026-12-07, and return that day."""
+
+    class FixedDate(date):
+        """A date whose `today()` is the day the goldens were computed on."""
+
+        @classmethod
+        def today(cls) -> Self:
+            """Return 2026-12-07."""
+            return cls(2026, 12, 7)
+
+    monkeypatch.setattr("receipts.cli.context.date", FixedDate)
+    return FixedDate(2026, 12, 7)

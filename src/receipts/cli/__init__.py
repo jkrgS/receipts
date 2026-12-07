@@ -8,7 +8,9 @@ import typer
 from receipts import __version__
 from receipts.cli import render
 from receipts.cli.context import Options
+from receipts.cli.gap import list_goals, show_gap
 from receipts.cli.link import link_repo
+from receipts.cli.path import show_path
 from receipts.cli.profile import init_profile, profile_app
 
 app = typer.Typer(
@@ -20,7 +22,10 @@ app = typer.Typer(
 )
 app.command("init")(init_profile)
 app.add_typer(profile_app, name="profile")
+app.command("goals")(list_goals)
 app.command("link")(link_repo)
+app.command("gap")(show_gap)
+app.command("path")(show_path)
 
 
 def _show_version(requested: bool) -> None:

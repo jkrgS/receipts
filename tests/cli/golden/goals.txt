@@ -1,0 +1,8 @@
+Key Kind Title Targets
+python-backend role Python backend engineer Python 3, FastAPI 3, REST API 3, SQL 2, PostgreSQL 2, Automation Testing 2, Docker 2, Git 2, GitHub Actions 1, JWT 1, Redis 1
+ai-engineer-python role AI engineer (Python) Python 3, AI Engineering 3, OpenAI API 2, Prompt Engineering 2, RAG 2, LangChain 1, FastAPI 2, Docker 1, Git 2
+data-engineer role Data engineer Python 3, SQL 3, PostgreSQL 2, Pandas 3, Data Engineering 2, Docker 2, AWS 1, Git 2
+typescript-fullstack role Full-stack TypeScript TypeScript 3, React.js 3, Node.js 3, Next.js 2, REST API 2, PostgreSQL 2, Jest 2, Docker 1, Git 2
+platform-engineer role Platform engineer Linux 3, Bash 2, Docker 3, Kubernetes 2, Terraform 2, GitHub Actions 3, AWS 2, Grafana 1, Git 3
+rag-chatbot project A RAG chatbot over your docs Python 2, AI Engineering 2, RAG 3, OpenAI API 2, FastAPI 2, Docker 1
+rest-api-service project A REST API with auth and a database REST API 3, FastAPI 2, Python 2, SQL 2, PostgreSQL 2, JWT 2, Automation Testing 2, Docker 1
