@@ -18,7 +18,10 @@ def link_repo(
         Path, typer.Argument(exists=True, file_okay=False, help="A folder inside the repository.")
     ] = _HERE,
     all_history: Annotated[
-        bool, typer.Option(help="Count the commits that already exist, not only new ones.")
+        bool,
+        typer.Option(
+            "--all-history", help="Count the commits that already exist, not only new ones."
+        ),
     ] = False,
 ) -> None:
     """Link a practice repository; the current folder by default."""

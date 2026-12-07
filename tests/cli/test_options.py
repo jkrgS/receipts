@@ -145,3 +145,18 @@ def test_help_lists_the_commands_and_the_global_options() -> None:
         assert f"\n│ {word} " in help_text
     for option in ("--profile", "-p", "--home", "--debug", "--version"):
         assert option in help_text
+
+
+@pytest.mark.parametrize(
+    ("command", "flag"),
+    [
+        pytest.param("gap", "--no-reset", id="gap"),
+        pytest.param("path", "--no-replan", id="path"),
+        pytest.param("link", "--no-all-history", id="link"),
+    ],
+)
+def test_a_flag_has_no_negated_form(tmp_path: Path, command: str, flag: str) -> None:
+    result = run_cli(tmp_path, command, flag)
+
+    assert result.exit_code == 2
+    assert f"No such option: {flag}" in squash(result.stderr)

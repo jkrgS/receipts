@@ -12,7 +12,7 @@ from receipts.service import planning, profiles
 def show_path(
     ctx: typer.Context,
     replan: Annotated[
-        bool, typer.Option(help="Save a new revision even if nothing changed.")
+        bool, typer.Option("--replan", help="Save a new revision even if nothing changed.")
     ] = False,
 ) -> None:
     """Show the learning path; a changed input replans it first and prints what changed."""

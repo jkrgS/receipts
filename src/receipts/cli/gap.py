@@ -27,7 +27,7 @@ def show_gap(
         typer.Option("--remove", metavar="SKILL", help="Drop a skill from the goal; repeatable."),
     ] = None,
     reset: Annotated[
-        bool, typer.Option(help="Forget the saved additions and removals first.")
+        bool, typer.Option("--reset", help="Forget the saved additions and removals first.")
     ] = False,
 ) -> None:
     """Show the gap between the profile and its goal; the flags are saved for next time."""
