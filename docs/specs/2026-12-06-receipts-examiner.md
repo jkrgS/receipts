@@ -747,6 +747,8 @@ def render_table(results: Sequence[CaseResult]) -> str
   `ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}` in that step's environment only.
   `render_table` writes a Markdown table, so the job's summary shows it. The key lives only in the
   repository's secrets (D11), so no agent and no laptop holds it, and the main CI never sees it.
+  The step sets `shell: bash`, which GitHub runs with `pipefail`, so a failed run fails the step
+  even though `tee` ends the pipe.
 
   ```sh
   uv run python -m evals.examiner | tee -a "$GITHUB_STEP_SUMMARY"
