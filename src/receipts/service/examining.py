@@ -89,7 +89,7 @@ def examine_pending(session: Session, profile: Profile) -> tuple[PathView, tuple
     for step in view.path.steps:
         receipt = receipts.get(step.key)
         if receipt is not None and receipt.exam_status is ExamStatus.PENDING:
-            results.append(examine_receipt(session, step, receipt, _list_linked(session, receipt)))
+            results.append(examine_receipt(session, step, receipt, list_linked(session, receipt)))
     return view, tuple(results)
 
 
@@ -154,7 +154,7 @@ def _find_freshest(
     session: Session, profile: Profile, step: Step, receipt: Receipt
 ) -> tuple[Receipt, tuple[StoredHit, ...]]:
     """Return the receipt and the hits to examine: the newest code that meets the step's proof."""
-    linked = _list_linked(session, receipt)
+    linked = list_linked(session, receipt)
     proof = step.template.proof
     hits = session.store.hits.list_for(profile.id, {req.detector for req in proof})
     fresh = requirements_met(proof, hits)
@@ -164,7 +164,7 @@ def _find_freshest(
     return replace(receipt, repo_id=newest.repo_id, commit_sha=newest.commit_sha), fresh
 
 
-def _list_linked(session: Session, receipt: Receipt) -> tuple[StoredHit, ...]:
+def list_linked(session: Session, receipt: Receipt) -> tuple[StoredHit, ...]:
     """Return the hits a saved receipt is linked to."""
     if receipt.id is None:
         return ()
