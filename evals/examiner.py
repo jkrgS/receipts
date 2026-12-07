@@ -10,11 +10,11 @@ from pathlib import Path
 from pydantic_ai import Agent
 
 from evals.cases import EvalCase, load_cases
-from receipts.examiner.agents import build_examiner, model_settings
+from receipts.examiner.agents import build_examiner
 from receipts.examiner.guard import guard_verdict
 from receipts.examiner.prompts import render_exam_prompt
 from receipts.examiner.schema import ExamContext, Verdict
-from receipts.examiner.service import run_agent
+from receipts.examiner.service import build_configured_agent, run_agent
 from receipts.settings import Settings
 
 CASES_DIR = Path(__file__).parent / "cases"
@@ -52,7 +52,7 @@ def run_cases(
     """Run each case through the examiner, on the configured models unless `make_agent` is given."""
 
     def build_configured() -> Agent[ExamContext, Verdict]:
-        return build_examiner(settings.model, settings.fallback_model, model_settings(settings))
+        return build_configured_agent(settings, build_examiner)
 
     return [_run_case(case, settings, make_agent or build_configured) for case in cases]
 

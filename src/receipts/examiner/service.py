@@ -55,6 +55,19 @@ def run_agent[D, O](
     )
 
 
+def build_configured_agent[D, O](
+    settings: Settings,
+    build: Callable[[Model | str, Model | str | None, ModelSettings], Agent[D, O]],
+) -> Agent[D, O]:
+    """Build an agent on the configured models, or on the simulated ones when a fault is set."""
+    primary, fallback = (
+        build_fault_models(settings)
+        if settings.fault is not None
+        else (settings.model, settings.fallback_model)
+    )
+    return build(primary, fallback, model_settings(settings))
+
+
 def _run_checked[D, O](
     prompt: str,
     deps: D,
@@ -67,14 +80,7 @@ def _run_checked[D, O](
         return Answer(None, None, f"examiner offline: {variable} is not set")
 
     def make_agent() -> Agent[D, O]:
-        if agent is not None:
-            return agent
-        primary, fallback = (
-            build_fault_models(settings)
-            if settings.fault is not None
-            else (settings.model, settings.fallback_model)
-        )
-        return build(primary, fallback, model_settings(settings))
+        return agent if agent is not None else build_configured_agent(settings, build)
 
     return run_agent(make_agent, prompt, deps, settings)
 
