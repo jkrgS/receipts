@@ -6,15 +6,6 @@ from receipts.evidence.git import GitRepo, NotAGitRepoError
 from tests.repos import TempRepo
 
 
-@pytest.fixture
-def plain_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """A folder with no repository above it, however the test machine lays out its temp files."""
-    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path.parent))
-    folder = tmp_path / "plain"
-    folder.mkdir()
-    return folder
-
-
 def test_discover_returns_the_repository_at_its_root(git_repo: TempRepo) -> None:
     assert GitRepo.discover(git_repo.root) == GitRepo(git_repo.root.resolve())
 

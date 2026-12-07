@@ -15,6 +15,7 @@ from receipts.domain.skills import SkillGraph
 from receipts.service.session import Session
 from receipts.settings import Settings
 from receipts.store.store import Store
+from tests.personas import MAYA_SKILLS
 from tests.repos import TempRepo
 
 models.ALLOW_MODEL_REQUESTS = False
@@ -67,6 +68,15 @@ def store(tmp_path: Path) -> Iterator[Store]:
 
 
 @pytest.fixture
+def plain_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A folder with no repository above it, however the machine lays out its temp files."""
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path.parent))
+    folder = tmp_path / "plain"
+    folder.mkdir()
+    return folder
+
+
+@pytest.fixture
 def graph() -> SkillGraph:
     """The packaged skill graph."""
     return load_graph()
@@ -76,20 +86,6 @@ def graph() -> SkillGraph:
 def catalog() -> Catalog:
     """The packaged goal templates and analogues."""
     return load_catalog()
-
-
-MAYA_SKILLS = {
-    "TypeScript": (4, 4),
-    "JavaScript": (4, 5),
-    "Node.js": (4, 4),
-    "Express.js": (4, 4),
-    "Jest": (3, 3),
-    "React.js": (3, 3),
-    "MySQL": (3, 3),
-    "SQL": (2, 3),
-    "Git": (3, 5),
-    "Docker": (1, 1),
-}
 
 
 @pytest.fixture
