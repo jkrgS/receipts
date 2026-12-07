@@ -123,3 +123,8 @@ def test_a_skipped_receipt_of_any_proof_keeps_everything_and_takes_the_reason(
     assert change.receipt == dataclasses.replace(
         kept, skipped_reason="Still at work.", updated_at=change.receipt.updated_at
     )
+
+
+def test_skipping_without_a_goal_raises(session: Session, blank_maya: Profile) -> None:
+    with pytest.raises(ReceiptsError, match=r"maya has no goal yet\."):
+        skip_step(session, blank_maya, "1", "At work.")

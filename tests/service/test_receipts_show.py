@@ -66,3 +66,8 @@ def test_a_rejected_receipt_can_be_shown(session: Session, stored_maya: Profile)
     save_proof(session, stored_maya, Proof.REJECTED, note="Trivial.")
 
     assert show_receipt(session, stored_maya, KEY).receipt.exam_note == "Trivial."
+
+
+def test_showing_without_a_goal_raises(session: Session, blank_maya: Profile) -> None:
+    with pytest.raises(ReceiptsError, match=r"maya has no goal yet\."):
+        show_receipt(session, blank_maya, "1")
