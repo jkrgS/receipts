@@ -40,7 +40,8 @@ def test_a_commit_that_proves_a_step_issues_an_evidenced_pending_receipt(
     assert (receipt.commit_sha, receipt.exam_note, receipt.skipped_reason) == (sha, None, None)
     assert receipt.repo_id == report.repo.id
     assert linked.store.receipts.list_for(stored_maya.id) == {PYTHON_1: receipt}
-    assert linked.store.receipts.list_hits(receipt.id or 0) == list(issued.hits)
+    assert receipt.id is not None
+    assert linked.store.receipts.list_hits(receipt.id) == list(issued.hits)
 
 
 def test_receipts_are_issued_in_path_order_with_the_most_recent_commit(
@@ -124,7 +125,8 @@ def test_a_claimed_step_backed_by_evidence_becomes_evidenced_and_linked(
     assert issued.receipt.id == claimed.id
     assert issued.receipt.proof is Proof.EVIDENCED
     assert issued.receipt.created_at == claimed.created_at
-    assert len(linked.store.receipts.list_hits(claimed.id or 0)) == 3
+    assert claimed.id is not None
+    assert len(linked.store.receipts.list_hits(claimed.id)) == 3
 
 
 def test_a_claimed_step_without_evidence_stays_claimed(

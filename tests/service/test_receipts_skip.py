@@ -65,7 +65,8 @@ def test_a_rejected_step_keeps_its_proof_note_and_links_and_takes_the_reason(
         rejected, skipped_reason="I know it.", updated_at=change.receipt.updated_at
     )
     assert change.receipt.proof is Proof.REJECTED
-    assert [hit.id for hit in session.store.receipts.list_hits(rejected.id or 0)] == ids
+    assert rejected.id is not None
+    assert [hit.id for hit in session.store.receipts.list_hits(rejected.id)] == ids
 
 
 def test_a_rejected_step_that_is_skipped_cannot_then_be_claimed(

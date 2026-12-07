@@ -52,7 +52,8 @@ def test_new_code_earns_a_rejected_step_with_exactly_its_own_hits(
     assert (issued.receipt.id, issued.receipt.proof) == (receipt.id, Proof.EVIDENCED)
     assert (issued.receipt.exam_status, issued.receipt.exam_note) == (ExamStatus.PENDING, None)
     assert {hit.path for hit in issued.hits} == {"app/math.py"}
-    assert session.store.receipts.list_hits(receipt.id or 0) == list(issued.hits)
+    assert receipt.id is not None
+    assert session.store.receipts.list_hits(receipt.id) == list(issued.hits)
 
 
 def test_new_code_that_falls_short_even_with_the_last_rejected_hit_leaves_the_step_rejected(
@@ -66,7 +67,8 @@ def test_new_code_that_falls_short_even_with_the_last_rejected_hit_leaves_the_st
 
     assert report.issued == ()
     assert session.store.receipts.list_for(stored_maya.id) == {PYTHON_1: receipt}
-    assert len(session.store.receipts.list_hits(receipt.id or 0)) == 3
+    assert receipt.id is not None
+    assert len(session.store.receipts.list_hits(receipt.id)) == 3
 
 
 def test_a_rejected_receipt_with_no_links_counts_every_hit(

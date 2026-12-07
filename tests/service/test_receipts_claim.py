@@ -73,7 +73,8 @@ def test_claiming_a_skipped_claim_removes_the_links_it_had(
 
     claim_step(session, stored_maya, KEY)
 
-    assert session.store.receipts.list_hits(skipped.id or 0) == []
+    assert skipped.id is not None
+    assert session.store.receipts.list_hits(skipped.id) == []
 
 
 def test_a_claimed_step_cannot_be_claimed_again(session: Session, stored_maya: Profile) -> None:
