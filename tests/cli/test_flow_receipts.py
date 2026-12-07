@@ -1,4 +1,3 @@
-import os
 import re
 from pathlib import Path
 
@@ -8,26 +7,11 @@ from rich.text import Text
 from receipts.errors import format_path
 from receipts.settings import Settings
 from receipts.store.store import Store
-from tests.cli.runner import run_cli, squash
-from tests.personas import MAYA_SKILLS
+from tests.cli.flows import read_lines, start_maya
+from tests.cli.runner import run_cli
 from tests.practice import MAIN, UTIL
 from tests.repos import TempRepo
 
-INIT = [
-    "init",
-    "--handle",
-    "maya",
-    "--goal",
-    "python-backend",
-    "--daily-minutes",
-    "20",
-    "--years",
-    "5",
-]
-SKILLS = [
-    ["profile", "skill", "set", name, str(level), "--years", str(years)]
-    for name, (level, years) in MAYA_SKILLS.items()
-]
 HITS = [
     "app/util.py:1-2 · python.typed_functions",
     "app/util.py:5-6 · python.typed_functions",
@@ -38,23 +22,6 @@ OFFLINE_BODY = "Your receipt counts as evidenced; run receipts exam --pending to
 DETECTORS = ["fastapi.app", "fastapi.route", "python.typed_functions"]
 
 pytestmark = pytest.mark.usefixtures("fixed_today")
-
-
-def start_maya(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Give Maya a receipts home with her ten skills and the repository around the cwd linked."""
-    for name in [name for name in os.environ if name.startswith("RECEIPTS_")]:
-        monkeypatch.delenv(name)
-    home = tmp_path / "data"
-    for command in (INIT, *SKILLS):
-        assert run_cli(home, *command).exit_code == 0
-    return home
-
-
-def read_lines(home: Path, *command: str) -> list[str]:
-    """Run a command that must succeed cleanly, and return its output squashed into lines."""
-    result = run_cli(home, *command)
-    assert (result.exit_code, result.stderr) == (0, "")
-    return squash(result.stdout).splitlines()
 
 
 def read_detectors(home: Path, commit_sha: str) -> list[str]:
