@@ -6,14 +6,6 @@ from receipts.service.hooks import install_hook, uninstall_hook
 from receipts.service.session import Session
 from tests.repos import TempRepo
 from tests.service.hooks import FOREIGN, hooks_folder, write_foreign_hook
-from tests.service.repos import link_practice
-
-
-@pytest.fixture
-def linked(session: Session, stored_maya: Profile, git_repo: TempRepo) -> TempRepo:
-    """The temporary repository, linked to Maya."""
-    link_practice(session, stored_maya, git_repo)
-    return git_repo
 
 
 def test_uninstall_removes_the_hook_it_wrote(

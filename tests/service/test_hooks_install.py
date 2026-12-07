@@ -13,14 +13,6 @@ from receipts.service.session import Session
 from receipts.settings import Settings
 from tests.repos import TempRepo
 from tests.service.hooks import FOREIGN, expected_hook, hooks_folder, write_foreign_hook
-from tests.service.repos import link_practice
-
-
-@pytest.fixture
-def linked(session: Session, stored_maya: Profile, git_repo: TempRepo) -> TempRepo:
-    """The temporary repository, linked to Maya."""
-    link_practice(session, stored_maya, git_repo)
-    return git_repo
 
 
 def test_a_fresh_install_writes_an_executable_hook_with_the_spec_text(

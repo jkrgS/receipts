@@ -2,22 +2,12 @@ from pathlib import Path
 
 import pytest
 
-from receipts.domain.profile import Profile
 from receipts.errors import format_path
-from receipts.service.session import Session
 from tests.cli.runner import read_plain, run_cli, squash
 from tests.repos import TempRepo
 from tests.service.hooks import FOREIGN, hooks_folder, write_foreign_hook
-from tests.service.repos import link_practice
 
 INSTALLED = "Each commit now runs receipts verify; exams run in the background."
-
-
-@pytest.fixture
-def linked(session: Session, stored_maya: Profile, git_repo_in_cwd: TempRepo) -> TempRepo:
-    """The working repository, linked to Maya."""
-    link_practice(session, stored_maya, git_repo_in_cwd)
-    return git_repo_in_cwd
 
 
 def test_install_says_where_the_hook_went_and_what_each_commit_does(

@@ -20,6 +20,7 @@ from receipts.store.store import Store
 from tests.personas import MAYA_SKILLS
 from tests.repos import TempRepo
 from tests.service.maya import add_maya, create_maya
+from tests.service.repos import link_practice
 
 models.ALLOW_MODEL_REQUESTS = False
 # The render consoles read these once, when `receipts.cli` is imported, so they go first.
@@ -142,6 +143,13 @@ def blank_maya(session: Session, plain_folder: Path) -> Profile:
     """Maya's profile with no skills, no goal and no linked repository."""
     profile, _ = create_maya(session, plain_folder, None)
     return profile
+
+
+@pytest.fixture
+def linked(session: Session, stored_maya: Profile, git_repo_in_cwd: TempRepo) -> TempRepo:
+    """The working repository, linked to Maya."""
+    link_practice(session, stored_maya, git_repo_in_cwd)
+    return git_repo_in_cwd
 
 
 @pytest.fixture
