@@ -85,9 +85,9 @@ report everything you find, however small, and never hold a finding back as mino
    flags and schema. A deviation is a finding even when the code looks better; cite the section.
 3. **Python.** Layering and idioms (architecture spec §2 and §3), style and tests
    (`docs/conventions.md`). Look for missing or loose annotations, `Any` leaking out, mutable
-   defaults, broad `except` outside `examiner/service.py`, `os.path`, `shell=True`, `print` outside
-   `cli/render.py`, IO or the clock in `domain/`, modules or test files over 200 lines, and dead or
-   duplicated code.
+   defaults, broad `except` outside `examiner/service.py` and `cli/context.py`, `os.path`,
+   `shell=True`, `print` outside `cli/render`, IO or the clock in `domain/`, modules or test files
+   over 200 lines, and dead or duplicated code.
 4. **Tests.** Every behaviour the change adds is tested, with the spec's edge cases. Case tables use
    `parametrize`; nothing touches the network; git runs against temporary repos; the LLM is a
    `FunctionModel`.

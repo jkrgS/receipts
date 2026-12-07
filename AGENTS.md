@@ -74,13 +74,14 @@ in `docs/`.
   - 3.13 features: `type` aliases, PEP 695 generics, `match`, `StrEnum`, frozen slotted
     dataclasses.
   - Full annotations, clean under `mypy --strict`; ruff-clean.
-  - `pathlib` over `os.path`; no `shell=True`; no `print` outside `cli/render.py`.
+  - `pathlib` over `os.path`; no `shell=True`; no `print` outside `cli/render`.
 - **Formatting and lint.** opencode formats every Python file an agent edits with the project's
   ruff (`opencode.jsonc`); in other tools, run `uv run ruff format <file>` after each edit. Lint and
   type errors are yours: run `/check` before every commit. The linters are ruff and mypy; there is
   no JavaScript tooling here.
 - **The LLM is optional.** Every command works without `ANTHROPIC_API_KEY`. Failures degrade
-  visibly and never crash. Only `examiner/service.py` may catch blindly, at its boundary.
+  visibly and never crash. Only two boundaries may catch blindly: `examiner/service.py`, and
+  `command_session` in `cli/context.py`, which prints an error and a hint, not a traceback.
 - **Tests.** pytest, no network. The LLM is faked with `FunctionModel` and git uses temporary repos.
   A bug fix starts with a failing test.
 - **Modules stay small**: one responsibility, 200 lines at most, tests included.
