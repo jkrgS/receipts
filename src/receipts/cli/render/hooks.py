@@ -1,6 +1,6 @@
-"""Output for the post-commit hook: what `hook install` and `hook uninstall` did."""
+"""Output for the post-commit hook: its install and uninstall, and what `verify --hook` prints."""
 
-from receipts.cli.render import console, err_console
+from receipts.cli.render import console
 from receipts.cli.render.plans import describe_step
 from receipts.domain.skills import SkillGraph
 from receipts.errors import format_path
@@ -34,8 +34,3 @@ def print_hook_report(report: VerifyReport, graph: SkillGraph) -> None:
         console.print(
             "receipts: exams run in the background; receipts status shows them.", soft_wrap=True
         )
-
-
-def print_hook_error(message: str) -> None:
-    """Show a failure of the hook's run as one line on stderr, with no hint."""
-    err_console.print(f"receipts: {message}", soft_wrap=True)

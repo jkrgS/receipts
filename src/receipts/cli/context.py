@@ -11,7 +11,6 @@ from typing import Annotated
 import typer
 
 from receipts.cli import render
-from receipts.cli.render import hooks as render_hooks
 from receipts.errors import ReceiptsError
 from receipts.service.session import Session, open_session
 from receipts.settings import Settings
@@ -66,7 +65,7 @@ def command_session(ctx: typer.Context, *, hook: bool = False) -> Iterator[Sessi
             message = f"unexpected failure ({type(error).__name__})."
             hint = "Run the command again with --debug to see the traceback."
         if hook:
-            render_hooks.print_hook_error(message)
+            render.print_hook_error(message)
         else:
             render.print_error(message, hint)
         raise typer.Exit(0 if hook else 1) from None

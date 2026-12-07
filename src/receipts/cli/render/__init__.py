@@ -25,6 +25,11 @@ def print_error(message: str, hint: str | None = None) -> None:
         err_console.print(hint)
 
 
+def print_hook_error(message: str) -> None:
+    """Show a failure of the hook's run as one line on stderr, with no hint."""
+    err_console.print(f"receipts: {message}", soft_wrap=True)
+
+
 def print_version(version: str) -> None:
     """Print the program name and version."""
     console.print(f"receipts {version}")
