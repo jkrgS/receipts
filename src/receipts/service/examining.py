@@ -123,7 +123,7 @@ def start_background_exam(settings: Settings, handle: str) -> None:
 def hold_exam_lock(settings: Settings) -> Iterator[None]:
     """Hold the exam lock, waiting for whoever has it, so runs take turns."""
     settings.home.mkdir(parents=True, exist_ok=True)
-    with (settings.home / "exam.lock").open("a") as lock:
+    with (settings.home / "exam.lock").open("ab") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         yield
 
@@ -137,6 +137,8 @@ def _apply_outcome(receipt: Receipt, outcome: ExamOutcome) -> Receipt:
     match record.verdict.outcome:
         case "pass":
             proof = Proof.EXAMINED
+        case "needs_work":
+            pass
         case "not_evidence":
             proof, note = Proof.REJECTED, record.verdict.reasoning
     return replace(

@@ -72,10 +72,10 @@ def test_the_background_exam_appends_to_a_log_that_exists(
 def test_the_lock_is_held_inside_the_block_and_free_after_it(settings: Settings) -> None:
     lock_path = settings.home / "exam.lock"
 
-    with hold_exam_lock(settings), lock_path.open("a") as probe, pytest.raises(BlockingIOError):
+    with hold_exam_lock(settings), lock_path.open("ab") as probe, pytest.raises(BlockingIOError):
         fcntl.flock(probe, fcntl.LOCK_EX | fcntl.LOCK_NB)
 
-    with lock_path.open("a") as probe:
+    with lock_path.open("ab") as probe:
         fcntl.flock(probe, fcntl.LOCK_EX | fcntl.LOCK_NB)
 
 

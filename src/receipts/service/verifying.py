@@ -60,7 +60,7 @@ def find_repo(session: Session, profile: Profile, start: Path) -> RepoLink:
 def verify(
     session: Session, profile: Profile, repo: RepoLink, *, exam: bool = True
 ) -> VerifyReport:
-    """Scan the repository's new commits, issue a receipt for each step they now prove, and exam."""
+    """Scan the new commits, issue a receipt for each step they prove, and examine them."""
     require_goal(profile)
     scan = scan_repo(session, repo)
     if scan.head is None:

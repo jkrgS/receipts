@@ -48,7 +48,7 @@ def use_examiner(
 
 def is_lock_held(home: Path) -> bool:
     """Say whether someone else holds the exam lock under `home`."""
-    with (home / "exam.lock").open("a") as other:
+    with (home / "exam.lock").open("ab") as other:
         try:
             fcntl.flock(other, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
