@@ -7,8 +7,8 @@ from receipts.examiner.schema import Grade, GradeContext
 from tests.cli.runner import read_plain, run_cli, squash
 from tests.examiner.fakes import make_grader
 from tests.examiner.samples import make_citation, make_grade, make_verdict
-from tests.service.defending import OFFLINE, use_grader
-from tests.service.examining import is_lock_held, use_examiner
+from tests.service.defending import use_grader
+from tests.service.examining import OFFLINE, is_lock_held, use_examiner
 
 pytestmark = pytest.mark.usefixtures("fixed_today")
 

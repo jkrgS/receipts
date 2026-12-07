@@ -12,7 +12,8 @@ from receipts.service.defending import DefenseTarget, ask_defense
 from receipts.service.session import Session
 from tests.examiner.samples import make_citation, make_question
 from tests.repos import TempRepo
-from tests.service.defending import OFFLINE, issue_defendable, use_questioner
+from tests.service.defending import issue_defendable, use_questioner
+from tests.service.examining import OFFLINE
 
 TEMPLATE_TAIL = "What does it do, and what would break without it?"
 

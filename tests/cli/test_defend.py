@@ -7,7 +7,8 @@ from receipts.service import profiles
 from receipts.service.session import Session
 from tests.cli.runner import plain_lines, run_cli, squash
 from tests.examiner.samples import Mark, make_citation, make_grade, make_question
-from tests.service.defending import OFFLINE, record_grading, use_grader, use_questioner
+from tests.service.defending import record_grading, use_grader, use_questioner
+from tests.service.examining import OFFLINE
 
 pytestmark = pytest.mark.usefixtures("fixed_today")
 

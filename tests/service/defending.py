@@ -16,15 +16,9 @@ from receipts.settings import Settings
 from tests.examiner.fakes import Script, Step, make_grader, make_questioner
 from tests.examiner.samples import Mark, make_grade
 from tests.repos import TempRepo
-from tests.service.examining import PYTHON_1, issue_python_1
+from tests.service.examining import PYTHON_1, issue_python_1, set_key
 
 TITLE = "Typed functions and modules"
-OFFLINE = "examiner offline: ANTHROPIC_API_KEY is not set"
-
-
-def set_key(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Set a fake key, so the examiner is online and the fakes below can answer."""
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "fake-key")
 
 
 def use_questioner(

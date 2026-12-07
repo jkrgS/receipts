@@ -32,11 +32,16 @@ IN_BACKGROUND = "Exams run in the background; receipts status counts the ones st
 SKIPPED = "Exams skipped; run receipts exam --pending when you're ready."
 
 
+def set_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Set a fake key, so the examiner is online and the fakes can answer."""
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "fake-key")
+
+
 def use_agent(
     monkeypatch: pytest.MonkeyPatch, make: Callable[[], Agent[ExamContext, Verdict]]
 ) -> None:
     """Set a fake key and replace the examiner's builder with one that makes `make()`."""
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "fake-key")
+    set_key(monkeypatch)
     monkeypatch.setattr("receipts.examiner.service.build_examiner", lambda *_args: make())
 
 

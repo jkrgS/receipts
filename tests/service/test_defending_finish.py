@@ -14,13 +14,12 @@ from receipts.service.session import Session
 from tests.examiner.samples import Mark, make_grade
 from tests.repos import TempRepo
 from tests.service.defending import (
-    OFFLINE,
     issue_start,
     record_grading,
     set_proof,
     use_grader,
 )
-from tests.service.examining import PYTHON_1
+from tests.service.examining import OFFLINE, PYTHON_1
 
 ANSWER = "It returns the sum of the two numbers."
 

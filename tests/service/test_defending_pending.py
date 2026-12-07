@@ -16,8 +16,8 @@ from receipts.service.session import Session
 from tests.examiner.samples import make_grade
 from tests.practice import MAIN, UTIL
 from tests.repos import TempRepo
-from tests.service.defending import OFFLINE, record_grading, use_grader
-from tests.service.examining import FASTAPI_1, PYTHON_1
+from tests.service.defending import record_grading, use_grader
+from tests.service.examining import FASTAPI_1, OFFLINE, PYTHON_1
 from tests.service.repos import link_practice, verify_repo
 
 ANSWER = "It returns the sum."
