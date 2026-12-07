@@ -43,7 +43,7 @@ def test_a_record_gives_the_commit_and_its_files() -> None:
         pytest.param("@@ -2 +2 @@\n", [2], id="count-defaults-to-one"),
         pytest.param("@@ -2,1 +2,0 @@\n", [], id="pure-deletion-adds-nothing"),
         pytest.param("@@ -1 +1 @@ def f():\n", [1], id="text-after-the-header-is-ignored"),
-        pytest.param("@@ -1 +1 @@\n" + "@@ -5,0 +9,2 @@\n", [1, 9, 10], id="two-hunks"),
+        pytest.param("@@ -1 +1 @@\n@@ -5,0 +9,2 @@\n", [1, 9, 10], id="two-hunks"),
     ],
 )
 def test_hunk_headers_give_the_added_lines(hunks: str, expected: list[int]) -> None:
@@ -65,21 +65,19 @@ def test_hunk_headers_give_the_added_lines(hunks: str, expected: list[int]) -> N
     ],
 )
 def test_the_plus_header_names_the_file(plus_line: str, expected: str | None) -> None:
-    body = f"diff --git a/x b/x\n--- a/x\n{plus_line}\n" + "@@ -0,0 +1 @@\n+one\n"
+    body = f"diff --git a/x b/x\n--- a/x\n{plus_line}\n@@ -0,0 +1 @@\n+one\n"
 
     assert parse(record(body)) == ([(expected, [1])] if expected else [])
 
 
 def test_a_plus_line_in_a_hunk_is_not_a_file_header() -> None:
-    body = (
-        "diff --git a/x.py b/x.py\n--- a/x.py\n+++ b/x.py\n" + "@@ -0,0 +1,2 @@\n+one\n+++ b/y.py\n"
-    )
+    body = "diff --git a/x.py b/x.py\n--- a/x.py\n+++ b/x.py\n@@ -0,0 +1,2 @@\n+one\n+++ b/y.py\n"
 
     assert parse(record(body)) == [("x.py", [1, 2])]
 
 
 def test_a_separator_inside_a_diff_line_does_not_split_the_record() -> None:
-    body = "diff --git a/x.py b/x.py\n--- a/x.py\n+++ b/x.py\n" + "@@ -0,0 +1 @@\n+a\x1eb\n"
+    body = "diff --git a/x.py b/x.py\n--- a/x.py\n+++ b/x.py\n@@ -0,0 +1 @@\n+a\x1eb\n"
 
     assert len(list(parse_log(record(body)))) == 1
     assert parse(record(body)) == [("x.py", [1])]
@@ -87,7 +85,7 @@ def test_a_separator_inside_a_diff_line_does_not_split_the_record() -> None:
 
 def test_each_record_is_one_commit() -> None:
     first = record("", "a" * 40)
-    second = record("diff --git a/x b/x\n--- a/x\n+++ b/x\n" + "@@ -0,0 +1 @@\n+one\n", "b" * 40)
+    second = record("diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -0,0 +1 @@\n+one\n", "b" * 40)
 
     commits = [(commit.sha, len(changes)) for commit, changes in parse_log(first + second)]
 

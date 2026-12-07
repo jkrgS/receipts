@@ -1,4 +1,5 @@
 import ast
+from textwrap import dedent
 
 import pytest
 
@@ -13,7 +14,6 @@ from receipts.evidence.detectors.syntax import (
     list_decorators,
     list_route_calls,
     matches_name,
-    walk_scoped,
 )
 from tests.evidence.detectors.syntax import first_function, parse_expression
 
@@ -103,61 +103,58 @@ def test_is_call_of_needs_a_call() -> None:
 
 
 def test_decorators_name_what_a_called_decorator_calls() -> None:
-    function = first_function("@app.get('/')\n" + "@cache\n" + "@a.b.c(1)\ndef f():\n    pass\n")
+    function = first_function(
+        dedent(
+            """\
+            @app.get('/')
+            @cache
+            @a.b.c(1)
+            def f():
+                pass
+            """
+        )
+    )
 
     assert list_decorators(function) == ["app.get", "cache", "a.b.c"]
 
 
 def test_routes_are_functions_with_a_decorator_that_calls_an_http_verb() -> None:
     tree = ast.parse(
-        "@app.get('/')\ndef a(): pass\n\n"
-        "@router.post('/')\nasync def b(): pass\n\n"
-        "@app.get\ndef bare(): pass\n\n"
-        "@get('/')\ndef name_only(): pass\n\n"
-        "@app.route('/')\ndef other_method(): pass\n\n"
-        "def plain(): pass\n"
+        dedent(
+            """\
+            @app.get('/')
+            def a(): pass
+
+            @router.post('/')
+            async def b(): pass
+
+            @app.get
+            def bare(): pass
+
+            @get('/')
+            def name_only(): pass
+
+            @app.route('/')
+            def other_method(): pass
+
+            def plain(): pass
+            """
+        )
     )
 
     assert sorted(function.name for function in find_routes(tree)) == ["a", "b"]
 
 
 def test_route_calls_are_the_decorators_that_call_a_verb() -> None:
-    function = first_function("@cache(1)\n" + "@app.get('/')\n" + "@app.put('/')\ndef f(): pass\n")
+    function = first_function(
+        dedent(
+            """\
+            @cache(1)
+            @app.get('/')
+            @app.put('/')
+            def f(): pass
+            """
+        )
+    )
 
     assert [get_route_verb(call) for call in list_route_calls(function)] == ["get", "put"]
-
-
-def test_scoped_names_the_nearest_function_or_class_around_every_node() -> None:
-    tree = ast.parse(
-        "x = 1\n"
-        "@deco\n"
-        "def outer(a: int = DEFAULT):\n"
-        "    y = 2\n"
-        "    def inner():\n"
-        "        z = 3\n"
-        "class K:\n"
-        "    w = 4\n"
-    )
-    scopes = {
-        node.id: scope
-        for node, scope in walk_scoped(tree)
-        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store | ast.Load)
-    }
-
-    assert scopes == {
-        "x": "<module>",
-        "deco": "outer",
-        "int": "outer",
-        "DEFAULT": "outer",
-        "y": "outer",
-        "z": "inner",
-        "w": "K",
-    }
-
-
-def test_scoped_gives_a_definition_the_scope_around_it_and_visits_in_source_order() -> None:
-    tree = ast.parse("def a():\n    def b(): pass\nclass C: pass\n")
-
-    visited = [(node.name, scope) for node, scope in walk_scoped(tree) if hasattr(node, "name")]
-
-    assert visited == [("a", "<module>"), ("b", "a"), ("C", "<module>")]

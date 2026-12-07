@@ -1,3 +1,5 @@
+from textwrap import dedent
+
 import pytest
 
 from tests.evidence.detectors.cases import find_symbols
@@ -9,6 +11,12 @@ HEAD = (
     "app = FastAPI()\n"
 )
 MODEL = HEAD + "class Item(BaseModel):\n    name: str\n"
+POST_ITEM = dedent(
+    """\
+    @app.post('/')
+    def make(item: Item): ...
+    """
+)
 
 
 @pytest.mark.parametrize(
@@ -18,9 +26,7 @@ MODEL = HEAD + "class Item(BaseModel):\n    name: str\n"
             MODEL + "@app.post('/')\ndef make(item: Item): ...\n", ["make"], id="local-model"
         ),
         pytest.param(
-            HEAD
-            + "class Item(pydantic.BaseModel): ...\n"
-            + "@app.post('/')\ndef make(item: Item): ...\n",
+            HEAD + "class Item(pydantic.BaseModel): ...\n" + POST_ITEM,
             ["make"],
             id="dotted-base",
         ),
@@ -38,26 +44,22 @@ MODEL = HEAD + "class Item(BaseModel):\n    name: str\n"
             MODEL + "@app.post('/')\nasync def make(item: Item): ...\n", ["make"], id="async"
         ),
         pytest.param(
-            HEAD + "from .schemas import Item\n" + "@app.post('/')\ndef make(item: Item): ...\n",
+            HEAD + "from .schemas import Item\n" + POST_ITEM,
             ["make"],
             id="imported-relatively",
         ),
         pytest.param(
-            HEAD + "from . import Item\n" + "@app.post('/')\ndef make(item: Item): ...\n",
+            HEAD + "from . import Item\n" + POST_ITEM,
             ["make"],
             id="imported-from-the-package",
         ),
         pytest.param(
-            HEAD
-            + "from myapp.models import Item\n"
-            + "@app.post('/')\ndef make(item: Item): ...\n",
+            HEAD + "from myapp.models import Item\n" + POST_ITEM,
             ["make"],
             id="imported-from-a-third-party-package",
         ),
         pytest.param(
-            HEAD
-            + "from myapp.models import Thing as Item\n"
-            + "@app.post('/')\ndef make(item: Item): ...\n",
+            HEAD + "from myapp.models import Thing as Item\n" + POST_ITEM,
             ["make"],
             id="imported-under-another-name",
         ),
@@ -73,8 +75,13 @@ MODEL = HEAD + "class Item(BaseModel):\n    name: str\n"
         ),
         pytest.param(
             HEAD
-            + "from sqlalchemy.orm import Session\n"
-            + "@app.get('/')\ndef f(db: Annotated[Session, Depends(get_session)]): ...\n",
+            + dedent(
+                """\
+                from sqlalchemy.orm import Session
+                @app.get('/')
+                def f(db: Annotated[Session, Depends(get_session)]): ...
+                """
+            ),
             [],
             id="annotated-dependency",
         ),
@@ -89,7 +96,14 @@ MODEL = HEAD + "class Item(BaseModel):\n    name: str\n"
             id="not-models",
         ),
         pytest.param(
-            HEAD + "from datetime import date\n" + "@app.get('/')\ndef f(d: date): ...\n",
+            HEAD
+            + dedent(
+                """\
+                from datetime import date
+                @app.get('/')
+                def f(d: date): ...
+                """
+            ),
             [],
             id="standard-library-type",
         ),
@@ -108,8 +122,7 @@ MODEL = HEAD + "class Item(BaseModel):\n    name: str\n"
         ),
         pytest.param(MODEL + "def make(item: Item): ...\n", [], id="not-a-route"),
         pytest.param(
-            "from pydantic import BaseModel\nclass Item(BaseModel): ...\n"
-            "@app.post('/')\ndef make(item: Item): ...\n",
+            "from pydantic import BaseModel\nclass Item(BaseModel): ...\n" + POST_ITEM,
             [],
             id="no-fastapi-import",
         ),
