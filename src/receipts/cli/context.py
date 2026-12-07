@@ -6,6 +6,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
+from typing import Annotated
 
 import typer
 
@@ -14,6 +15,17 @@ from receipts.cli.render import hooks as render_hooks
 from receipts.errors import ReceiptsError
 from receipts.service.session import Session, open_session
 from receipts.settings import Settings
+
+# A plain alias, not a `type` statement: Typer reads an option's settings only through `Annotated`.
+RepoOption = Annotated[
+    Path,
+    typer.Option(
+        "--repo",
+        exists=True,
+        file_okay=False,
+        help="A folder inside a linked repository; default: the current folder.",
+    ),
+]
 
 
 @dataclass(frozen=True, slots=True)

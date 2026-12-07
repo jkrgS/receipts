@@ -5,22 +5,13 @@ from typing import Annotated
 
 import typer
 
-from receipts.cli.context import command_session, get_options
+from receipts.cli.context import RepoOption, command_session, get_options
 from receipts.cli.render import hooks as render_hooks
 from receipts.service import hooks, profiles
 
 hook_app = typer.Typer(help="Run receipts verify after each commit.", no_args_is_help=True)
 
 _HERE = Path()
-type RepoOption = Annotated[
-    Path,
-    typer.Option(
-        "--repo",
-        exists=True,
-        file_okay=False,
-        help="A folder inside a linked repository; default: the current folder.",
-    ),
-]
 
 
 @hook_app.command("install")
