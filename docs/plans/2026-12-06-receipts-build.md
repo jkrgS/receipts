@@ -529,4 +529,6 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     `make_record` turns an outcome into what a receipt keeps; `examine_step` checks for no receipt,
     then a rejection, then an exam already done, then a claim; and the exam lock covers `exam`'s
     work from its argument checks until its exams are saved, and `verify`'s inline exams too, so
-    no receipt is examined twice.
+    no receipt is examined twice. The planner's `5653154` fails the Markdown width test on its own,
+    and `77423d8` rewraps it; both commits' bodies run past 72 characters on one line, which the
+    commit hook doesn't check.
