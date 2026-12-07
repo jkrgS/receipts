@@ -403,9 +403,9 @@ def hold_exam_lock(settings: Settings) -> Iterator[None]
   step is in the path that `refresh_path` returns, in path order, each with its linked hits.
 - `hold_exam_lock` is a context manager that holds `fcntl.flock(fd, LOCK_EX)` on
   `settings.home / "exam.lock"`, creating the file, and waits for a run that holds it. `cli/exam.py`
-  holds it from right after its argument checks to the end, and `verify` holds it around its
-  inline exams. So two quick commits' background runs take turns, the second finds what the first
-  left pending, and no receipt is examined twice. `fcntl` makes
+  holds it from right after its argument checks until its exams are saved, then prints outside it,
+  and `verify` holds it around its inline exams. So two quick commits' background runs take turns,
+  the second finds what the first left pending, and no receipt is examined twice. `fcntl` makes
   receipts run on macOS and Linux only, as the hook's `/bin/sh` does too.
 - `start_background_exam` starts this command with `subprocess.Popen`, detached
   (`start_new_session=True`), with stdin from `subprocess.DEVNULL`, and stdout and stderr appended

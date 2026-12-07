@@ -527,6 +527,6 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     it; history stays. The review settled the builders' open choices: `cli/render/hits.py` holds a
     hit's lines, so `render/receipts.py` and `render/exams.py` don't import each other;
     `make_record` turns an outcome into what a receipt keeps; `examine_step` checks for no receipt,
-    then a rejection, then an exam already done, then a claim; and the exam lock covers all of
-    `exam`'s work after its argument checks, and `verify`'s inline exams too, so no receipt is
-    examined twice.
+    then a rejection, then an exam already done, then a claim; and the exam lock covers `exam`'s
+    work from its argument checks until its exams are saved, and `verify`'s inline exams too, so
+    no receipt is examined twice.
