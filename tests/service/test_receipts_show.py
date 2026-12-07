@@ -8,8 +8,8 @@ from receipts.domain.progress import Proof
 from receipts.errors import ReceiptsError
 from receipts.service.receipts import NoReceiptError, ReceiptDetail, show_receipt
 from receipts.service.session import Session
+from tests.hits import make_hit
 from tests.service.receipts import KEY, save_proof
-from tests.store.records import make_hit
 
 GITHUB = "https://github.com/maya/practice.git"
 

@@ -5,7 +5,8 @@ import pytest
 
 from receipts.domain.progress import Proof
 from receipts.store.store import Store
-from tests.store.records import KEY, link_maya, make_hit, make_receipt, seed_hits
+from tests.hits import make_hit
+from tests.store.records import KEY, link_maya, make_receipt, seed_hits
 
 
 def test_a_new_receipt_without_hit_ids_has_no_links(store: Store, home: Path) -> None:

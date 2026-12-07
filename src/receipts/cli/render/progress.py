@@ -49,9 +49,7 @@ def print_next(view: PathView, profile: Profile, graph: SkillGraph) -> None:
         return
     step, daily = entry.step, profile.daily_minutes
     position = view.path.steps.index(step) + 1
-    console.print(
-        f"Next: {describe_step(step, graph)} · step {position} of {len(view.progress.steps)}"
-    )
+    console.print(f"Next: {describe_step(step, graph)} · step {position} of {len(view.path.steps)}")
     console.print(step.template.objective)
     console.print(f"Task: {step.template.task}")
     console.print(f"Proof needed: {'; '.join(describe_proof(step))}")

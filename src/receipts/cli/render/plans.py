@@ -96,6 +96,11 @@ def print_next_line(view: PathView) -> None:
         console.print(f"Next: {template.title}. {template.task}")
 
 
+def describe_step(step: Step, graph: SkillGraph) -> str:
+    """Return a step's title with its skill and level, as `Typed functions (Python 1)`."""
+    return f"{step.template.title} ({_describe_skill(step, graph)})"
+
+
 def _describe_reason(item: GapItem, graph: SkillGraph) -> str:
     """Return why a skill is in the gap."""
     if item.reason is Reason.PREREQUISITE:
@@ -122,11 +127,6 @@ def _describe_minutes(step: Step) -> str:
     if step.transfer is None:
         return str(step.minutes)
     return f"{step.minutes} ({_describe_discount(step.transfer)})"
-
-
-def describe_step(step: Step, graph: SkillGraph) -> str:
-    """Return a step's title with its skill and level, as `Typed functions (Python 1)`."""
-    return f"{step.template.title} ({_describe_skill(step, graph)})"
 
 
 def _describe_skill(step: Step, graph: SkillGraph) -> str:

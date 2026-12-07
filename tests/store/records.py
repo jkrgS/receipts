@@ -1,39 +1,15 @@
-"""Helpers the store tests share: hits, receipts, and a profile with a linked repository."""
+"""Helpers the store tests share: receipts, and a profile with a linked repository."""
 
-from datetime import UTC, datetime
 from pathlib import Path
 
-from receipts.domain.hits import Hit
 from receipts.domain.profile import RepoLink
 from receipts.domain.progress import Proof
 from receipts.domain.receipts import ExamStatus, Receipt
 from receipts.store.profiles import StoredProfile
 from receipts.store.store import Store
+from tests.hits import make_hit
 
 KEY = "python:1:typed-functions"
-
-
-def make_hit(
-    detector: str = "python.typed_functions",
-    *,
-    commit: int = 1,
-    path: str = "app/util.py",
-    line_start: int = 1,
-    symbol: str = "add",
-    minute: int = 0,
-) -> Hit:
-    """Build a two-line hit of commit number `commit`, committed `minute` minutes after 09:00."""
-    return Hit(
-        detector=detector,
-        commit_sha=f"{commit:040x}",
-        committed_at=datetime(2026, 12, 7, 9, minute, tzinfo=UTC),
-        path=path,
-        line_start=line_start,
-        line_end=line_start + 1,
-        symbol=symbol,
-        excerpt="def add(a: int, b: int) -> int:\n    return a + b",
-        added=(line_start, line_start + 1),
-    )
 
 
 def link_maya(store: Store, home: Path, handle: str = "maya") -> tuple[StoredProfile, RepoLink]:

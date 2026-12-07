@@ -6,6 +6,7 @@ import pytest
 from rich.text import Text
 
 from receipts.errors import format_path
+from receipts.settings import Settings
 from receipts.store.store import Store
 from tests.cli.runner import run_cli, squash
 from tests.personas import MAYA_SKILLS
@@ -32,8 +33,6 @@ HITS = [
     "app/util.py:5-6 · python.typed_functions",
     "app/util.py:9-10 · python.typed_functions",
 ]
-
-
 DETECTORS = ["fastapi.app", "fastapi.route", "python.typed_functions"]
 
 pytestmark = pytest.mark.usefixtures("fixed_today")
@@ -58,7 +57,7 @@ def read_lines(home: Path, *command: str) -> list[str]:
 
 def read_detectors(home: Path, commit_sha: str) -> list[str]:
     """Return the detectors of the hits a commit has in Maya's store, sorted."""
-    with Store.open(home / "receipts.db") as store:
+    with Store.open(Settings.from_env({"RECEIPTS_HOME": str(home)}).db_path) as store:
         profile = store.profiles.get("maya")
         assert profile is not None
         hits = store.hits.list_for(profile.id, DETECTORS)

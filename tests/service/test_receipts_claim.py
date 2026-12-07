@@ -8,8 +8,8 @@ from receipts.domain.receipts import ExamStatus
 from receipts.errors import ReceiptsError
 from receipts.service.receipts import RejectedStepError, StepChange, claim_step
 from receipts.service.session import Session
+from tests.hits import make_hit
 from tests.service.receipts import KEY, save_proof
-from tests.store.records import make_hit
 
 
 def test_a_step_with_no_receipt_is_claimed_without_evidence(

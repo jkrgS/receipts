@@ -8,11 +8,11 @@ from receipts.domain.profile import Profile
 from receipts.domain.progress import Proof
 from receipts.service.session import Session
 from tests.cli.runner import run_cli, squash
+from tests.hits import make_hit
 from tests.practice import UTIL
 from tests.repos import TempRepo
 from tests.service.receipts import save_proof
 from tests.service.repos import link_practice, verify_repo
-from tests.store.records import make_hit
 
 pytestmark = pytest.mark.usefixtures("fixed_today")
 GITHUB = "https://github.com/maya/practice.git"
