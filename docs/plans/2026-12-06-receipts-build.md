@@ -324,17 +324,28 @@ hit's template question); architecture §6 and §7.
 - [ ] E6 `receipts scan`
 - [ ] E7 free-text goals
 
+### S8a Agent logs. `Decision: D11`
+
+Specs: architecture §1, §8 and §10; the check skill's guards (`.claude/skills/check/SKILL.md`).
+
+- [ ] `scripts/agent_logs/` (`export.py`, `scrub.py`, `render.py`, `__main__.py`) and
+  `tests/agent_logs/`, with every test §10 lists; the Markdown width rule skips `agent-logs/`, and
+  `scripts/agent_logs/export.py` gets its per-file ignore
+- [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
+  findings, and CI is green after the push
+
 ### S8 Submission (day 5 evening, before Wed 09:00 CET)
 
 - [ ] README: stack, run locally, the five capabilities with their commands, LLM setup, failure
   demo, evals, extensions
 - [ ] Work log: Commits and Looking back filled in for every decision; About table finished; under
   200 lines
-- [ ] Session logs in `agent-logs/`: export each session with
-  `opencode session export <id> --sanitize`, then remove what the sanitiser may miss (paths,
-  emails, account ids). **The day-3 planning session read another, private codebase for document
-  conventions: drop those tool calls and their results from the export completely.** Then run the
-  `check` skill: its personal-data and denylist guards cover `agent-logs/`.
+- [ ] Session logs in `agent-logs/`: the owner brings the denylist up to date, then
+  `scripts/agent_logs/` (architecture §10) renders every session from kick-off on. **The day-3
+  planning session read another, private codebase for document conventions: its tool calls are
+  dropped whole, and the owner reads the transcripts for anything the denylist misses.** The
+  planner writes `agent-logs/README.md`: how the work ran and how to read the transcripts. Then
+  the `check` skill, whose guards cover `agent-logs/`.
 - [ ] Video, 3 minutes or less, screen only (script below); uploaded unlisted
 - [ ] `gh repo edit jkrgS/receipts --visibility public --accept-visibility-change-consequences`,
   then a ruleset on `main` that blocks force pushes and deletion (free once the repo is public)
@@ -542,3 +553,10 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     statement, so the shared `--repo` option is one. The builder's gate script piped each gate into
     `tail` without `pipefail`, so a failing gate couldn't have stopped it; the review's own runs
     passed, and the check skill now warns against it.
+33. **Agent logs, day 4:** a dry run found that `opencode session export --sanitize` replaces every
+    message's text and every tool call with a marker, so the logs would show nothing of the work.
+    S8a builds `scripts/agent_logs/` instead: it exports the sessions as they are, drops each tool
+    call that read the private codebase, and replaces home paths, the account name, the denylist's
+    names, emails and secrets with the check skill's own patterns. It renders one readable
+    transcript per session rather than publishing the raw JSON, whose 40 MB of tool output would
+    bury the work, and where an escaped newline before a decorator reads as an email address.

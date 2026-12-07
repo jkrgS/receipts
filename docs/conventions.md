@@ -56,7 +56,7 @@ about 12 lines: the whole log must stay under 200 lines.
   headings, fenced code blocks and frontmatter are exempt, because they can't always break without
   changing what they say. So are the work log's "Commits" lines: they list hashes, and its
   200-line cap counts every line. The starter kit's files under `docs/challenge/` keep their text
-  as it came.
+  as it came, and the session transcripts under `agent-logs/` are records, not prose.
 - Headings start with `#` and code goes in fenced blocks: no underlined headings and no indented
   code blocks, so `tests/test_conventions.py` can tell them from prose.
 - A long expression goes in a fenced code block rather than an overflowing inline code span.

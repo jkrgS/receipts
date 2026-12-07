@@ -94,6 +94,8 @@ src/receipts/
 tests/                     mirrors src/receipts/; conftest.py holds the shared fixtures
 evals/                     examiner eval cases (E4), opt-in: cases/*.toml, cases.py, examiner.py
 scripts/githooks/          commit_msg.py, pre_push.py: the logic behind .githooks/ (standard library only)
+scripts/agent_logs/        export.py, scrub.py, render.py: the agent sessions as scrubbed transcripts (§10)
+agent-logs/                the transcripts, their sessions.md index and a README.md written by hand (S8)
 .githooks/                 commit-msg, pre-push: two-line shims that run scripts/githooks (§9)
 .github/workflows/ci.yml   the gates and the commit rules on every push and pull request (§9)
 ```
@@ -1069,6 +1071,8 @@ max-args = 8
 # The demo runs git and receipts in its sandbox with argument lists (E3).
 "src/receipts/service/demo.py" = ["S603", "S607"]
 "scripts/githooks/*.py" = ["S603", "S607"]
+# It runs opencode with argument lists to export the agent sessions (§10).
+"scripts/agent_logs/export.py" = ["S603", "S607"]
 # Tests assert, compare with literal values, and drive git and the CLI in subprocesses.
 "tests/**/*.py" = ["S101", "PLR2004", "S603", "S607"]
 
@@ -1225,3 +1229,65 @@ A new remote ref (remote sha all zeros) passes. "All zeros" covers SHA-1 and SHA
    is missing from the clone, so `git rev-list` fails, and so does the step.
 
 The hook tests set their own git identity, so CI needs none.
+
+## 10. Agent logs (`scripts/agent_logs/`, S8)
+
+The hackathon reviews the agent sessions, and asks for paths, emails and account ids to be taken
+out first. opencode's `session export --sanitize` replaces every message's text and every tool call
+with a marker, which would leave nothing to review. So `scripts/agent_logs/` exports the sessions
+as they are, scrubs them itself and renders a readable transcript of each. It is a package of the
+standard library only, split by concern so no module passes 200 lines (`export.py`, `scrub.py`,
+`render.py`, `__main__.py`), and runs from the repository root:
+
+```sh
+uv run python -m scripts.agent_logs --out agent-logs SESSION_ID...
+```
+
+- **Sessions.** Each id given, and every session reachable from one: a `ses_` id that appears in a
+  session's export, and whose own export names that session as its `parentID`. Each is read with
+  `opencode session export <id>` and parsed as JSON. The exporter is a parameter, so tests pass a
+  fake.
+- **The denylist** is `info/denylist` in git's common folder (`git rev-parse --git-common-dir`),
+  one name per line, blank lines skipped, as the check skill reads it.
+- **Scrubbing**, in this order, on every string a transcript shows: titles, texts, tool inputs and
+  outputs, reports and summaries.
+  1. `/Users/<name>` and `/home/<name>` become `~`; then the machine's account name
+     (`getpass.getuser()`), wherever it still stands, becomes `<user>`.
+  2. A tool call whose input still holds a denylisted name, in any case, is dropped with its
+     output, so a read of another codebase leaves nothing behind.
+  3. Each denylisted name left, in any case, becomes `[private]`.
+  4. Each match of the check skill's email pattern, except at `example.com`, `example.org` and
+     `example.net`, and `git@github.com`, becomes `<email>`.
+  5. Each match of the check skill's secret pattern becomes `<secret>`.
+
+  The patterns are the check skill's own, so its guards find nothing in what is written.
+- **Transcripts.** One Markdown file per session, `NN-<slug>.md`: `NN` counts the sessions in the
+  order they started, from `01`, and `slug` is the title in lowercase with each run of other
+  characters a `-`. It opens with `# {title}` and the line
+  `{agent} · {model} · {started, as YYYY-MM-DD HH:MM UTC} · parent: {parent's file, or none}`.
+  Then each message, in order:
+  - a user's text as a quote, under `**User**`;
+  - a synthetic message, such as a subagent's report, as it is, under `**{its description}**`;
+  - an assistant's text as it is; each tool call as `` → `{tool}` ``, then its input as
+    `key: value` lines in a fenced block, each value cut to 20 lines, then its output in a fenced
+    block cut to 30 lines, with `… {n} more lines` after it when cut;
+  - a compaction's summary under `**Context compacted**`, and an agent or model switch as one
+    line.
+
+  Reasoning parts, idle markers and system messages are left out. A fence has one backtick more
+  than the longest run of backticks inside it, at least three.
+- **Index.** `sessions.md`, a table of the sessions in order (number, title linked to its
+  transcript, agent, model, parent's number). `README.md` beside it is written by hand in S8, and
+  the script never touches it. A run first removes the `NN-*.md` files and `sessions.md` that an
+  earlier run wrote.
+- **Check.** Before writing anything, it runs the email, home-path, secret and denylist patterns
+  over everything it would write. When one still matches, it writes nothing and exits 1, naming the
+  session and the kind of pattern, never the text matched.
+- `agent-logs/` is a record, not prose, so the Markdown width rule of `tests/test_conventions.py`
+  skips it, as it skips the starter kit; `docs/conventions.md` says so.
+
+Tests (`tests/agent_logs/`, with a fake exporter, a fake denylist and no opencode): sessions found
+through `parentID` and an id that isn't a child ignored; each scrubbing step, in order, a tool call
+with a denylisted input dropped with its output included; a transcript's lines, a cut input and a
+cut output; a fence that outgrows the backticks inside it; the index; the earlier run's files
+removed and `README.md` kept; and the check refusing to write.
