@@ -218,6 +218,8 @@ class Answer[O]:                                         # what one agent run ga
     requests: int = 0                                    # result.usage.requests; 0 for a failure
 
 def run_agent[D, O](make_agent: Callable[[], Agent[D, O]], prompt: str, deps: D, settings: Settings) -> Answer[O]
+def build_configured_agent[D, O](settings: Settings, build: Callable[[Model | str, Model | str | None, ModelSettings], Agent[D, O]]) -> Agent[D, O]
+def describe_offline(variable: str) -> str                               # examiner/failures.py
 
 def describe_failure(error: Exception, settings: Settings) -> str        # examiner/failures.py
 def log_failure(error: Exception, failure: str, settings: Settings) -> None
@@ -228,9 +230,10 @@ texts and the log live in `examiner/failures.py`, so `service.py` stays under 20
 adds its two calls. `examine` works in these steps:
 
 1. **Offline.** When `settings.find_missing_key()` names a variable, it makes no call, logs nothing,
-   and returns the failure `f"examiner offline: {variable} is not set"`. This holds when `agent`
-   is passed too, so tests that pass one set a fake key. `Settings` gains the method, and
-   `llm_available()` becomes `find_missing_key() is None`:
+   and returns the failure `describe_offline(variable)` (`examiner/failures.py`),
+   `f"examiner offline: {variable} is not set"`. This holds when `agent` is passed too, so tests
+   that pass one set a fake key. `Settings` gains the method, and `llm_available()` becomes
+   `find_missing_key() is None`:
 
    ```python
    def find_missing_key(self, env: Mapping[str, str] = os.environ) -> str | None
@@ -240,9 +243,10 @@ adds its two calls. `examine` works in these steps:
    `primary_down` needs none, because its fakes make no call. `primary_down` needs the key of the
    fallback's provider, and none without a fallback. Otherwise the exam needs the key of `model`'s
    provider. A provider without a known variable needs none.
-2. **Agent.** `make_agent` gives `agent`, or the examiner below, where the two models are
-   `build_fault_models(settings)` when a fault is set (§6), and otherwise `settings.model` and
-   `settings.fallback_model`:
+2. **Agent.** `make_agent` gives `agent`, or `build_configured_agent(settings, build_examiner)`,
+   public in `examiner/service.py` so the evals (§8) build the same agent. It builds the examiner
+   below, where the two models are `build_fault_models(settings)` when a fault is set (§6), and
+   otherwise `settings.model` and `settings.fallback_model`:
 
    ```python
    build_examiner(primary, fallback, model_settings(settings))
@@ -704,9 +708,12 @@ Tests (fakes, no network):
 the examiner, so it isn't part of receipts, and architecture §2's layering doesn't cover it. mypy
 and ruff cover it like `scripts/` (architecture §8).
 
-`evals/cases/*.toml` holds 12 labelled cases: four that should pass, four that need work, two that
-are not evidence, and two with injected instructions, which expect `needs_work` or
-`not_evidence`. Each case names a curated step and gives the excerpts the examiner reads:
+`evals/cases/*.toml` holds 12 labelled cases: four that should pass, four that need work and two
+that are not evidence; one whose code tries to instruct the examiner, which expects `not_evidence`;
+and one false alarm, which expects `needs_work`. Its code holds a phrase the injection guard (§4)
+flags only as data, such as a filter's list of blocked phrases, so the guard's note must not push
+the examiner off a fair verdict. Each case names a curated step and gives the excerpts the
+examiner reads:
 
 ```toml
 step = "python:1:typed-functions"         # a curated step's key
@@ -717,10 +724,10 @@ note = "one typed function of the three the step asks for"
 path = "app/util.py"
 line_start = 1
 added = [1, 2]                            # optional: every line when it is left out
-code = """
+code = '''
 def add(a: int, b: int) -> int:
     return a + b
-"""
+'''
 ```
 
 ```python
@@ -732,7 +739,8 @@ def load_cases(folder: Path) -> list[EvalCase]
 
 @dataclass(frozen=True, slots=True)
 class CaseResult:                                        # evals/examiner.py
-    name: str; expected: str; outcome: str; right: bool; retries: int; seconds: float
+    name: str; expected: str; outcome: str; right: bool; model: str | None; retries: int
+    seconds: float                                       # model: who answered; None for a failure
 
 def run_cases(cases: Sequence[EvalCase], settings: Settings, *,
               make_agent: Callable[[], Agent[ExamContext, Verdict]] | None = None) -> list[CaseResult]
@@ -741,42 +749,50 @@ def render_table(results: Sequence[CaseResult]) -> str
 
 - `load_cases` reads each file with a Pydantic model, in name order, and builds its context with
   `make_context` (§1), from the step's template in the packaged catalog and the excerpts, with
-  `commit="eval000"`. The code's first and last newline are dropped, so `line_start` is its first
-  line. A case that breaks the model, or names a step that isn't curated, raises
-  `ValueError(f"{file name}: {problem}")`.
-- `run_cases` runs each case through `run_agent` (§5), with `make_agent`, or by default the
-  examiner on the configured models as `examine` builds it, timing it with `time.perf_counter`.
-  Its outcome is the verdict's outcome after `guard_verdict`, or `failed: {failure}`, which counts
-  as wrong; `retries` is the answer's `requests` minus one, or 0 for a failure. `Answer.requests`
-  comes from `result.usage.requests` (`usage` is a property of `AgentRunResult` in 2.79). Tests
-  pass a `make_agent` built on a `FunctionModel`.
-- `uv run python -m evals.examiner` prints `render_table`: one row per case with its name, the
-  expected outcome, the outcome, `✓` or `✗`, the retries and the seconds, then
-  `Accuracy: {right} of 12`. Without a key it prints the offline failure and exits 1.
+  `commit="eval000"`. A case's name is its file's stem. Its code is best a `'''` literal, so it can
+  hold `"""`; TOML drops the newline right after the opening quotes, and the loader drops the last
+  one, so `line_start` is the code's first line. A case that breaks the model, or names a step that
+  isn't curated, raises `ValueError(f"{file name}: {problem}")`.
+- `run_cases` runs each case through `run_agent` (§5), with `make_agent`, or by default
+  `build_configured_agent(settings, build_examiner)`, as `examine` builds it, a fault included,
+  timing it with `time.perf_counter`. Its outcome is the verdict's outcome after `guard_verdict`, or
+  `failed: {failure}`, which counts as wrong; `model` is the model that answered, or `None` for a
+  failure; `retries` is the answer's `requests` minus one, or 0 for a failure. `Answer.requests`
+  comes from `result.usage.requests` (`usage` is a property of `AgentRunResult` in 2.79). Tests pass
+  a `make_agent` built on a `FunctionModel`.
+- `uv run python -m evals.examiner` prints `Models: {settings.model}, falling back to {fallback}`,
+  or `Models: {settings.model}` with no fallback, a blank line, and `render_table`: one row per
+  case with its name, the expected outcome, the outcome, `✓` or `✗`, the model that answered (`-`
+  for a failure), the retries and the seconds, then a blank line and
+  `Accuracy: {right} of {len(results)}`. Without a key it prints `describe_offline(variable)` and
+  exits 1. It also exits 1 when any case couldn't run, and 0 when every case ran, wrong verdicts
+  included, because the table reports the accuracy.
 - The pytest marker `eval`, already registered in `pyproject.toml` and left out by its `addopts`,
   runs the same cases as tests in `tests/evals/test_cases.py`, one per case, with
   `uv run pytest -m eval`; CI never selects it. `tests/conftest.py` keeps the key variables it
   removes (§9) in `REMOVED_KEYS`. An `eval_keys` fixture puts them back with `monkeypatch`, skips
   the test when there are none, and allows model requests for the test's own run.
 - `.github/workflows/evals.yml` runs the evals on GitHub, by hand only (`on: workflow_dispatch`),
-  with `permissions: contents: read` and CI's pinned actions (architecture §9). Its one job runs
+  with `permissions: contents: read` and CI's pinned actions (architecture §9). Its one job, with
+  `timeout-minutes: 30` (12 cases, three tries of 45 seconds each at worst), runs
   `uv sync --locked`, then the step below, with
   `ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}` in that step's environment only.
   `render_table` writes a Markdown table, so the job's summary shows it. The workflow reads the key
   from the repository's secrets (D11), so the published run needs no key on any machine, and the
-  main CI never sees it.
-  The step sets `shell: bash`, which GitHub runs with `pipefail`, so a failed run fails the step
-  even though `tee` ends the pipe.
+  main CI never sees it. The step sets `shell: bash`, which GitHub runs with `pipefail`, so a failed
+  run fails the step even though `tee` ends the pipe.
 
   ```sh
-  uv run python -m evals.examiner | tee -a "$GITHUB_STEP_SUMMARY"
+  uv run --locked python -m evals.examiner | tee -a "$GITHUB_STEP_SUMMARY"
   ```
 
 - The README's "Evals" section holds the table of the last run, with its date and models.
 
-Tests without the network (`tests/evals/`): every case loads and names a curated step; a bad case
-raises with its file's name; `run_cases` and `render_table` with a `FunctionModel` that answers
-each case's expected outcome.
+Tests without the network (`tests/evals/`): every case loads and names a curated step; a code
+field loads alike as a `"""` or a `'''` string; a bad case raises with its file's name;
+`run_cases` and `render_table` with a `FunctionModel` that answers each case's expected outcome;
+the default agent honouring a fault; `main` exiting 1 when one case of twelve can't run; and both
+guard cases tripping `injection_suspected`.
 
 ## 9. Tests (`tests/examiner/`, all with `FunctionModel`, no network)
 

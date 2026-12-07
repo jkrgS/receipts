@@ -299,11 +299,10 @@ Specs: architecture §6 (E3 and E5) and §8; evidence §4 and §6 (`parse_github
 
 Specs: examiner §1 (`make_context`), §5 (`run_agent`), §8 and §9; architecture §7 and §8.
 
-- [ ] E4: `evals/` with its 12 cases, `load_cases`, `run_cases`, `render_table`,
+- [x] E4: `evals/` with its 12 cases, `load_cases`, `run_cases`, `render_table`,
   `python -m evals.examiner`, the `eval_keys` fixture and `tests/evals/`; `evals` in mypy's
   `files`; `.github/workflows/evals.yml` (examiner §8)
-- [ ] One `evals.yml` run on GitHub, which the owner starts once S7d is pushed, with its table in
-  the README
+- [ ] One `evals.yml` run on GitHub once S7d is pushed, with its table in the README
 - [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
   findings, and CI is green after the owner pushes
 
@@ -576,3 +575,14 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     does, so neither erases the other's work; `defend` holds no lock while the learner types, so
     the hook's background exams never wait on a person. `defend` reports a receipt an exam
     rejected meanwhile as still rejected, since only new code answers a rejection.
+36. **S7d, day 5:** the review settled what the evals' spec left open. A run exits 1 when the
+    examiner is offline or a case can't run, and 0 when every case ran, wrong verdicts included,
+    since the table reports the accuracy. A case takes its file's name, and its code is a `'''`
+    literal so it can hold `"""`. The job stops after 30 minutes, past the worst case of 12 cases
+    with three tries of 45 seconds each. The table names the models, and which one answered each
+    case, so a fallback shows. One injected case expected `needs_work`, yet the instructions call
+    code that instructs the examiner `not_evidence`; it became a false alarm, a filter's blocked
+    phrases that trip the guard but instruct no one, so `needs_work` is the only fair verdict. The
+    agents' shell could reach the real model, and the builder ran the eval cases against it once,
+    against its brief; that run is discarded, the published table comes from `evals.yml`, and the
+    agent permissions now deny the eval marker and the evals module.
