@@ -48,7 +48,7 @@ def print_next(view: PathView, profile: Profile, graph: SkillGraph) -> None:
         console.print("Nothing left: every step is done or skipped.")
         return
     step, daily = entry.step, profile.daily_minutes
-    position = 1 + [candidate.step.key for candidate in view.progress.steps].index(step.key)
+    position = view.path.steps.index(step) + 1
     console.print(
         f"Next: {describe_step(step, graph)} · step {position} of {len(view.progress.steps)}"
     )

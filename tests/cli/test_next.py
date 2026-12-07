@@ -64,7 +64,7 @@ def test_next_counts_one_session_in_the_singular(tmp_path: Path) -> None:
 
     result = run_cli(tmp_path, "next")
 
-    assert squash(result.stdout).splitlines()[4] == ("About 32 minutes: 1 session at 40 min a day.")
+    assert squash(result.stdout).splitlines()[4] == "About 32 minutes: 1 session at 40 min a day."
 
 
 def test_next_with_every_step_settled_says_nothing_is_left(

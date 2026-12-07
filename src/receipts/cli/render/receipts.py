@@ -1,5 +1,7 @@
 """Output for one receipt: its proof, its hits and the commands that change it."""
 
+from collections.abc import Iterable
+
 from receipts.cli.render import console
 from receipts.cli.render.plans import describe_step, print_revision_panel
 from receipts.domain.hits import Hit, number_lines
@@ -15,7 +17,7 @@ def describe_lines(hit: Hit) -> str:
     return f"{hit.line_start}-{hit.line_end}"
 
 
-def print_hit_lines(hits: tuple[Hit, ...]) -> None:
+def print_hit_lines(hits: Iterable[Hit]) -> None:
     """Show each hit as `path:lines · detector`, indented under its receipt."""
     for hit in hits:
         console.print(f"  {hit.path}:{describe_lines(hit)} · {hit.detector}")
@@ -32,7 +34,7 @@ def print_receipt(detail: ReceiptDetail, graph: SkillGraph) -> None:
     if receipt.skipped_reason is not None:
         console.print(f"Skipped: {receipt.skipped_reason}")
     if receipt.exam_status is not ExamStatus.NONE:
-        note = f": {receipt.exam_note}" if receipt.exam_note else ""
+        note = f": {receipt.exam_note}" if receipt.exam_note is not None else ""
         console.print(f"Exam: {receipt.exam_status}{note}")
     for hit, permalink in zip(detail.hits, detail.permalinks, strict=True):
         console.print()
