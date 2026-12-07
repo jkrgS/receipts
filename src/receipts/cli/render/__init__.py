@@ -13,6 +13,11 @@ def make_table(*headers: str) -> Table:
     return Table(*headers, box=box.SIMPLE_HEAD, header_style="bold", pad_edge=False)
 
 
+def pluralize(count: int, word: str) -> str:
+    """Return the count and the word, with an `s` on the word unless the count is 1."""
+    return f"{count} {word}" if count == 1 else f"{count} {word}s"
+
+
 def print_error(message: str, hint: str | None = None) -> None:
     """Print an error and, on its own line, how to fix it, to stderr."""
     err_console.print(f"Error: {message}", style="bold red")

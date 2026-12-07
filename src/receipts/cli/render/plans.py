@@ -5,7 +5,7 @@ from rich.console import Group
 from rich.panel import Panel
 from rich.text import Text
 
-from receipts.cli.render import console, make_table
+from receipts.cli.render import console, make_table, pluralize
 from receipts.domain.catalog import Requirement
 from receipts.domain.gap import Gap, GapItem, Reason, Transfer
 from receipts.domain.path import Step
@@ -49,8 +49,7 @@ def print_gap(gap: Gap, handle: str, graph: SkillGraph) -> None:
 
 def print_path(view: PathView, profile: Profile, graph: SkillGraph) -> None:
     """Show a path with its steps and states, the time left, and the next step."""
-    if view.diff is not None:
-        console.print(_make_diff_panel(view, view.diff, graph))
+    print_revision_panel(view, graph)
     goal = view.path.goal
     console.print(
         f"Path for {profile.handle} → {goal.title} · revision {view.revision}", style="bold"
@@ -67,17 +66,34 @@ def print_path(view: PathView, profile: Profile, graph: SkillGraph) -> None:
             entry.state.value if entry.state in _SHOWN_STATES else "",
         )
     console.print(table)
+    print_progress_line(view, profile)
+    print_next_line(view)
+
+
+def print_revision_panel(view: PathView, graph: SkillGraph) -> None:
+    """Show why a new revision was saved and what it changed; nothing when none was."""
+    if view.diff is not None:
+        console.print(_make_diff_panel(view, view.diff, graph))
+
+
+def print_progress_line(view: PathView, profile: Profile) -> None:
+    """Show the minutes to go, the sessions and the ETA, or that the path is done."""
     state = view.progress
     if state.eta is None:
         console.print("Done.")
-    else:
-        console.print(
-            f"{state.remaining_minutes} of {view.path.total_minutes} minutes to go · "
-            f"{view.sessions} sessions at {profile.daily_minutes} min a day · "
-            f"ETA {state.eta.isoformat()}"
-        )
-    if state.next is not None:
-        console.print(f"Next: {state.next.step.template.title}. {state.next.step.template.task}")
+        return
+    console.print(
+        f"{state.remaining_minutes} of {view.path.total_minutes} minutes to go · "
+        f"{pluralize(view.sessions, 'session')} at {profile.daily_minutes} min a day · "
+        f"ETA {state.eta.isoformat()}"
+    )
+
+
+def print_next_line(view: PathView) -> None:
+    """Show the step to do next and its task; nothing when no step is left."""
+    if view.progress.next is not None:
+        template = view.progress.next.step.template
+        console.print(f"Next: {template.title}. {template.task}")
 
 
 def _describe_reason(item: GapItem, graph: SkillGraph) -> str:
