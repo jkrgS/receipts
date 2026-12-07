@@ -7,7 +7,7 @@ from receipts.domain.exams import CitedLine, ExamView, VerdictOutcome
 from receipts.domain.profile import Profile
 from receipts.domain.progress import Proof
 from receipts.domain.receipts import ExamStatus, Receipt
-from receipts.examiner.schema import ExamOutcome, ExamRecord
+from receipts.examiner.schema import ExamOutcome
 from receipts.service.exam_records import (
     find_last_micro_task,
     read_record,
@@ -17,36 +17,7 @@ from receipts.service.exam_records import (
 from receipts.service.planning import refresh_path
 from receipts.service.session import Session
 from tests.examiner.samples import make_verdict
-
-PYTHON_1 = "python:1:typed-functions"
-FASTAPI_1 = "fastapi:1:first-endpoints"
-
-
-def make_record(task: str = "Annotate the next function.") -> ExamRecord:
-    verdict = make_verdict("needs_work", level=1).model_copy(update={"next_micro_task": task})
-    return ExamRecord(verdict=verdict, model="fake-examiner", failed_models=("primary",))
-
-
-def save_judged(
-    session: Session, profile: Profile, key: str, task: str, *, skipped: str | None = None
-) -> Receipt:
-    """Save an evidenced receipt of `key` that holds a verdict with the given micro-task."""
-    step = next(step for step in refresh_path(session, profile).path.steps if step.key == key)
-    receipt = Receipt(
-        None,
-        profile.id,
-        key,
-        step.template.skill_id,
-        step.template.level,
-        Proof.EVIDENCED,
-        None,
-        None,
-        ExamStatus.DONE,
-        None,
-        skipped,
-        verdict_json=make_record(task).model_dump_json(),
-    )
-    return session.store.receipts.save(receipt, ())
+from tests.service.examining import FASTAPI_1, PYTHON_1, make_record, save_judged
 
 
 @pytest.fixture

@@ -1,13 +1,14 @@
 """Output for `verify`, `next` and `status`."""
 
 from receipts.cli.render import console, pluralize
+from receipts.cli.render.exams import print_receipt_summary
 from receipts.cli.render.plans import (
     describe_step,
     print_next_line,
     print_progress_line,
     print_revision_panel,
 )
-from receipts.cli.render.receipts import print_hit_lines
+from receipts.domain.path import Step
 from receipts.domain.profile import Profile
 from receipts.domain.progress import Proof, StepState, sessions
 from receipts.domain.skills import SkillGraph
@@ -32,17 +33,29 @@ def print_verify(report: VerifyReport, profile: Profile, graph: SkillGraph) -> N
         console.print(warning)
     print_revision_panel(report.view, graph)
     for issued in report.issued:
-        receipt = issued.receipt
-        sha = (receipt.commit_sha or "")[:7]
-        console.print(f"Receipt: {describe_step(issued.step, graph)} · {receipt.proof} · {sha}")
-        print_hit_lines(issued.hits)
+        print_receipt_summary(issued.step, issued.receipt, issued.hits, issued.exam, graph)
+    if report.deferred is not None:
+        console.print(report.deferred)
     print_progress_line(report.view, profile)
     print_next_line(report.view)
 
 
-def print_next(view: PathView, profile: Profile, graph: SkillGraph) -> None:
+def print_next(
+    view: PathView,
+    profile: Profile,
+    graph: SkillGraph,
+    micro_task: tuple[Step, str] | None = None,
+) -> None:
     """Show the step to do next with its task and proof, or that nothing is left."""
     print_revision_panel(view, graph)
+    _print_next_step(view, profile, graph)
+    if micro_task is not None:
+        examined, task = micro_task
+        console.print(f"Micro-task from {examined.template.title}: {task}")
+
+
+def _print_next_step(view: PathView, profile: Profile, graph: SkillGraph) -> None:
+    """Show the next step's five lines, or that nothing is left."""
     entry = view.progress.next
     if entry is None:
         console.print("Nothing left: every step is done or skipped.")

@@ -7,7 +7,7 @@ import typer
 
 from receipts.cli.context import command_session, get_options
 from receipts.cli.render import progress as render_progress
-from receipts.service import planning, profiles, progress, verifying
+from receipts.service import exam_records, planning, profiles, progress, verifying
 
 _HERE = Path()
 
@@ -23,13 +23,16 @@ def verify_commits(
             help="A folder inside a linked repository; default: the current folder.",
         ),
     ] = _HERE,
+    no_exam: Annotated[
+        bool, typer.Option("--no-exam", help="Skip the exam this time and leave it pending.")
+    ] = False,
 ) -> None:
     """Scan new commits, issue a receipt for each step they prove, and show the result."""
     with command_session(ctx) as session:
         profile = profiles.load_profile(session, get_options(ctx).handle)
         link = verifying.find_repo(session, profile, repo)
         render_progress.print_verify(
-            verifying.verify(session, profile, link), profile, session.graph
+            verifying.verify(session, profile, link, exam=not no_exam), profile, session.graph
         )
 
 
@@ -38,7 +41,8 @@ def show_next(ctx: typer.Context) -> None:
     with command_session(ctx) as session:
         profile = profiles.load_profile(session, get_options(ctx).handle)
         view = planning.refresh_path(session, profile)
-        render_progress.print_next(view, profile, session.graph)
+        micro_task = exam_records.find_last_micro_task(session, profile, view)
+        render_progress.print_next(view, profile, session.graph, micro_task)
 
 
 def show_status(ctx: typer.Context) -> None:

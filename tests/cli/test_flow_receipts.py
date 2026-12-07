@@ -33,6 +33,8 @@ HITS = [
     "app/util.py:5-6 · python.typed_functions",
     "app/util.py:9-10 · python.typed_functions",
 ]
+OFFLINE_EXAM = "Exam pending: examiner offline: ANTHROPIC_API_KEY is not set"
+OFFLINE_BODY = "Your receipt counts as evidenced; run receipts exam --pending to try again."
 DETECTORS = ["fastapi.app", "fastapi.route", "python.typed_functions"]
 
 pytestmark = pytest.mark.usefixtures("fixed_today")
@@ -78,8 +80,9 @@ def test_the_flow_from_the_first_commit_to_a_receipt_and_a_path_with_states(
         f"Receipt: Typed functions and modules (Python 1) · evidenced · {util[:7]}",
     ]
     assert [line.strip() for line in first[2:5]] == HITS
-    assert first[5] == "692 of 724 minutes to go · 35 sessions at 20 min a day · ETA 2027-01-11"
-    assert first[6].startswith("Next: First endpoints. ")
+    assert first[5:7] == [OFFLINE_EXAM, OFFLINE_BODY]
+    assert first[7] == "692 of 724 minutes to go · 35 sessions at 20 min a day · ETA 2027-01-11"
+    assert first[8].startswith("Next: First endpoints. ")
     assert read_lines(maya_home, "next")[0] == "Next: First endpoints (FastAPI 1) · step 2 of 17"
 
     main = git_repo_in_cwd.commit({"app/main.py": MAIN}, "Add app")
@@ -100,6 +103,7 @@ def test_the_flow_from_the_first_commit_to_a_receipt_and_a_path_with_states(
         "app/main.py:6-8 · fastapi.route",
         "app/main.py:11-13 · fastapi.route",
     ]
+    assert second[5:7] == [OFFLINE_EXAM, OFFLINE_BODY]
     assert read_lines(maya_home, "next")[0] == (
         "Next: Resource routes with the right verbs (REST API 1) · step 3 of 17"
     )

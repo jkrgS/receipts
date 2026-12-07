@@ -1,15 +1,21 @@
 """Helpers the examining tests share: a fake examiner, and a receipt it can examine."""
 
 import subprocess
+from collections.abc import Callable
 from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from pydantic_ai import Agent
 
 from receipts.domain.profile import Profile
-from receipts.domain.receipts import Receipt
+from receipts.domain.progress import Proof
+from receipts.domain.receipts import ExamStatus, Receipt
+from receipts.examiner.schema import ExamContext, ExamRecord, Verdict
+from receipts.service.planning import refresh_path
 from receipts.service.session import Session
 from tests.examiner.fakes import Script, Step, make_agent
+from tests.examiner.samples import make_verdict
 from tests.practice import UTIL
 from tests.repos import TempRepo
 from tests.service.repos import link_practice, verify_repo
@@ -19,15 +25,20 @@ FASTAPI_1 = "fastapi:1:first-endpoints"
 OFFLINE = "examiner offline: ANTHROPIC_API_KEY is not set"
 
 
+def use_agent(
+    monkeypatch: pytest.MonkeyPatch, make: Callable[[], Agent[ExamContext, Verdict]]
+) -> None:
+    """Set a fake key and replace the examiner's builder with one that makes `make()`."""
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "fake-key")
+    monkeypatch.setattr("receipts.examiner.service.build_examiner", lambda *_args: make())
+
+
 def use_examiner(
     monkeypatch: pytest.MonkeyPatch, *steps: Step, name: str = "fake-examiner"
 ) -> Script:
-    """Set a fake key and replace the examiner's builder with one on a scripted model."""
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "fake-key")
+    """Answer every exam from a scripted model, and return the script, which counts its calls."""
     script = Script(steps, name)
-    monkeypatch.setattr(
-        "receipts.examiner.service.build_examiner", lambda *_args: make_agent(script)
-    )
+    use_agent(monkeypatch, lambda: make_agent(script))
     return script
 
 
@@ -61,3 +72,31 @@ def fake_popen(monkeypatch: pytest.MonkeyPatch) -> list[FakePopen]:
         SimpleNamespace(Popen=start, DEVNULL=subprocess.DEVNULL),
     )
     return started
+
+
+def make_record(task: str = "Annotate the next function.") -> ExamRecord:
+    """Build the record of a needs-work verdict from `fake-examiner` that sets `task`."""
+    verdict = make_verdict("needs_work", level=1).model_copy(update={"next_micro_task": task})
+    return ExamRecord(verdict=verdict, model="fake-examiner", failed_models=("primary",))
+
+
+def save_judged(
+    session: Session, profile: Profile, key: str, task: str, *, skipped: str | None = None
+) -> Receipt:
+    """Save an evidenced receipt of `key` that holds a verdict with the given micro-task."""
+    step = next(step for step in refresh_path(session, profile).path.steps if step.key == key)
+    receipt = Receipt(
+        None,
+        profile.id,
+        key,
+        step.template.skill_id,
+        step.template.level,
+        Proof.EVIDENCED,
+        None,
+        None,
+        ExamStatus.DONE,
+        None,
+        skipped,
+        verdict_json=make_record(task).model_dump_json(),
+    )
+    return session.store.receipts.save(receipt, ())

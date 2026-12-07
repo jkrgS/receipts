@@ -36,6 +36,8 @@ def test_verify_prints_the_scan_line_each_receipt_with_its_hits_and_the_progress
         "app/util.py:1-2 · python.typed_functions",
         "app/util.py:5-6 · python.typed_functions",
         "app/util.py:9-10 · python.typed_functions",
+        "Exam pending: examiner offline: ANTHROPIC_API_KEY is not set",
+        "Your receipt counts as evidenced; run receipts exam --pending to try again.",
         "692 of 724 minutes to go · 35 sessions at 20 min a day · ETA 2027-01-11",
     ]
     assert lines[-1].startswith("Next: First endpoints. Create a FastAPI app")

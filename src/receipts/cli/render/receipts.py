@@ -1,26 +1,13 @@
 """Output for one receipt: its proof, its hits and the commands that change it."""
 
-from collections.abc import Iterable
-
 from receipts.cli.render import console
+from receipts.cli.render.exams import print_verdict
+from receipts.cli.render.hits import describe_lines
 from receipts.cli.render.plans import describe_step, print_revision_panel
-from receipts.domain.hits import Hit, number_lines
+from receipts.domain.hits import number_lines
 from receipts.domain.receipts import ExamStatus
 from receipts.domain.skills import SkillGraph
 from receipts.service.receipts import ReceiptDetail, StepChange
-
-
-def describe_lines(hit: Hit) -> str:
-    """Return a hit's lines as `3-5`, or the one line a single-line hit covers."""
-    if hit.line_start == hit.line_end:
-        return str(hit.line_start)
-    return f"{hit.line_start}-{hit.line_end}"
-
-
-def print_hit_lines(hits: Iterable[Hit]) -> None:
-    """Show each hit as `path:lines · detector`, indented under its receipt."""
-    for hit in hits:
-        console.print(f"  {hit.path}:{describe_lines(hit)} · {hit.detector}")
 
 
 def print_receipt(detail: ReceiptDetail, graph: SkillGraph) -> None:
@@ -34,8 +21,11 @@ def print_receipt(detail: ReceiptDetail, graph: SkillGraph) -> None:
     if receipt.skipped_reason is not None:
         console.print(f"Skipped: {receipt.skipped_reason}")
     if receipt.exam_status is not ExamStatus.NONE:
-        note = f": {receipt.exam_note}" if receipt.exam_note is not None else ""
+        waiting = receipt.exam_status is ExamStatus.PENDING and receipt.exam_note is not None
+        note = f": {receipt.exam_note}" if waiting else ""
         console.print(f"Exam: {receipt.exam_status}{note}")
+    if detail.verdict is not None:
+        print_verdict(detail.verdict, 0)
     for hit, permalink in zip(detail.hits, detail.permalinks, strict=True):
         console.print()
         console.print(f"{hit.path}:{describe_lines(hit)} · {hit.detector}")

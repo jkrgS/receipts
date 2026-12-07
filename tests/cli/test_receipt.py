@@ -85,7 +85,7 @@ def test_a_one_line_hit_shows_its_single_line_number(
     assert lines[1] == "app/util.py:7 · python.typed_functions"
 
 
-def test_a_rejected_receipt_shows_its_exam_note_and_a_skip_shows_its_reason(
+def test_a_rejected_receipt_shows_its_exam_as_done_and_a_skip_shows_its_reason(
     session: Session, stored_maya: Profile, tmp_path: Path
 ) -> None:
     save_proof(
@@ -99,9 +99,7 @@ def test_a_rejected_receipt_shows_its_exam_note_and_a_skip_shows_its_reason(
     result = run_cli(tmp_path, "receipt", "4")
 
     assert squash(result.stdout) == (
-        "Your first pytest tests (Automation Testing 1) · rejected\n"
-        "Skipped: I know it.\n"
-        "Exam: done: The tests are trivial."
+        "Your first pytest tests (Automation Testing 1) · rejected\nSkipped: I know it.\nExam: done"
     )
 
 

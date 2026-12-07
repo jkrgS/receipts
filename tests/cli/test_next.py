@@ -7,6 +7,7 @@ from receipts.domain.progress import Proof, ReceiptView
 from receipts.service.planning import refresh_path
 from receipts.service.session import Session
 from tests.cli.runner import run_cli, squash
+from tests.service.examining import PYTHON_1, save_judged
 from tests.service.receipts import save_receipt, save_receipts
 
 pytestmark = pytest.mark.usefixtures("fixed_today")
@@ -100,3 +101,27 @@ def test_next_without_a_goal_asks_for_one(tmp_path: Path) -> None:
 
     assert result.exit_code == 1
     assert squash(result.stderr).startswith("Error: maya has no goal yet.")
+
+
+def test_next_ends_with_the_micro_task_of_the_last_verdict(
+    tmp_path: Path, session: Session, stored_maya: Profile
+) -> None:
+    save_judged(session, stored_maya, PYTHON_1, "Add a docstring to add.")
+
+    lines = squash(run_cli(tmp_path, "next").stdout).splitlines()
+
+    assert len(lines) == 6
+    assert lines[-1] == "Micro-task from Typed functions and modules: Add a docstring to add."
+
+
+def test_next_prints_the_micro_task_after_nothing_left(
+    tmp_path: Path, session: Session, stored_maya: Profile
+) -> None:
+    path = refresh_path(session, stored_maya).path
+    save_receipts(session, stored_maya.id, path, {step.key: DONE for step in path.steps})
+    save_judged(session, stored_maya, PYTHON_1, "Add a docstring to add.")
+
+    assert squash(run_cli(tmp_path, "next").stdout).splitlines() == [
+        "Nothing left: every step is done or skipped.",
+        "Micro-task from Typed functions and modules: Add a docstring to add.",
+    ]
