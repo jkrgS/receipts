@@ -10,11 +10,10 @@ from tests.repos import TempRepo
 NEXT = "Next: receipts profile skill set SKILL LEVEL for each skill you have, then receipts gap."
 
 
+@pytest.mark.usefixtures("plain_folder_in_cwd")
 def test_init_outside_a_repository_creates_the_profile_and_links_nothing(
-    tmp_path: Path, plain_folder: Path, monkeypatch: pytest.MonkeyPatch, session: Session
+    tmp_path: Path, session: Session
 ) -> None:
-    monkeypatch.chdir(plain_folder)
-
     result = run_cli(tmp_path, "init", "--handle", "maya", "--goal", "python-backend")
 
     assert result.exit_code == 0
@@ -26,11 +25,8 @@ def test_init_outside_a_repository_creates_the_profile_and_links_nothing(
     assert profile.goal.key == "python-backend"
 
 
-def test_init_stores_the_options(
-    tmp_path: Path, plain_folder: Path, monkeypatch: pytest.MonkeyPatch, session: Session
-) -> None:
-    monkeypatch.chdir(plain_folder)
-
+@pytest.mark.usefixtures("plain_folder_in_cwd")
+def test_init_stores_the_options(tmp_path: Path, session: Session) -> None:
     run_cli(tmp_path, "init", "--handle", "maya", "--daily-minutes", "20", "--years", "5.5")
 
     profile = load_profile(session, "maya")
@@ -59,12 +55,9 @@ def test_init_in_a_repository_without_commits_counts_every_commit(
     )
 
 
-def test_init_asks_for_the_handle_when_it_is_missing(
-    tmp_path: Path, plain_folder: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.chdir(plain_folder)
-
-    result = run_cli(tmp_path, "init", input="maya\n")
+@pytest.mark.usefixtures("plain_folder_in_cwd")
+def test_init_asks_for_the_handle_when_it_is_missing(tmp_path: Path) -> None:
+    result = run_cli(tmp_path, "init", stdin="maya\n")
 
     assert result.exit_code == 0
     assert squash(result.stdout) == (
@@ -72,11 +65,8 @@ def test_init_asks_for_the_handle_when_it_is_missing(
     )
 
 
-def test_init_with_a_bad_handle_prints_the_error_and_exits_1(
-    tmp_path: Path, plain_folder: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.chdir(plain_folder)
-
+@pytest.mark.usefixtures("plain_folder_in_cwd")
+def test_init_with_a_bad_handle_prints_the_error_and_exits_1(tmp_path: Path) -> None:
     result = run_cli(tmp_path, "init", "--handle", "Maya")
 
     assert result.exit_code == 1
@@ -87,10 +77,8 @@ def test_init_with_a_bad_handle_prints_the_error_and_exits_1(
     )
 
 
-def test_init_with_a_taken_handle_prints_the_error_and_the_hint(
-    tmp_path: Path, plain_folder: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.chdir(plain_folder)
+@pytest.mark.usefixtures("plain_folder_in_cwd")
+def test_init_with_a_taken_handle_prints_the_error_and_the_hint(tmp_path: Path) -> None:
     run_cli(tmp_path, "init", "--handle", "maya")
 
     result = run_cli(tmp_path, "init", "--handle", "maya")
@@ -101,11 +89,8 @@ def test_init_with_a_taken_handle_prints_the_error_and_the_hint(
     )
 
 
-def test_init_with_an_unknown_goal_names_the_way_out(
-    tmp_path: Path, plain_folder: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.chdir(plain_folder)
-
+@pytest.mark.usefixtures("plain_folder_in_cwd")
+def test_init_with_an_unknown_goal_names_the_way_out(tmp_path: Path) -> None:
     result = run_cli(tmp_path, "init", "--handle", "maya", "--goal", "xyzzy")
 
     assert result.exit_code == 1

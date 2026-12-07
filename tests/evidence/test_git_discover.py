@@ -36,15 +36,11 @@ def test_discover_outside_a_repository_raises(plain_folder: Path) -> None:
 
 
 @pytest.mark.usefixtures("home")
-def test_the_error_names_a_relative_start_in_full(
-    plain_folder: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.chdir(plain_folder)
-
+def test_the_error_names_a_relative_start_in_full(plain_folder_in_cwd: Path) -> None:
     with pytest.raises(NotAGitRepoError) as failure:
         GitRepo.discover(Path())
 
-    assert failure.value.start == plain_folder.resolve()
+    assert failure.value.start == plain_folder_in_cwd.resolve()
 
 
 def test_the_error_shows_a_start_inside_home_as_a_tilde_path(home: Path) -> None:

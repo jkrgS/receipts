@@ -8,10 +8,10 @@ from typer.testing import CliRunner, Result
 from receipts.cli import app
 
 
-def run_cli(home: Path, *args: str, input: str | None = None) -> Result:
+def run_cli(home: Path, *args: str, stdin: str | None = None) -> Result:
     """Run `receipts --home HOME ARGS` on a terminal wide enough that nothing wraps."""
     return CliRunner().invoke(
-        app, ["--home", str(home), *args], input=input, env={"COLUMNS": "1000"}
+        app, ["--home", str(home), *args], input=stdin, env={"COLUMNS": "1000"}
     )
 
 

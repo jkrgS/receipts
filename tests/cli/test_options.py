@@ -125,6 +125,7 @@ def test_typers_own_exceptions_pass_through_the_boundary(
     message: str,
 ) -> None:
     def fail(_session: Session) -> object:
+        """Raise the exception under test from inside the command."""
         raise failure
 
     monkeypatch.setattr(profiles, "list_profiles", fail)

@@ -18,7 +18,7 @@ from receipts.settings import Settings
 from receipts.store.store import Store
 from tests.personas import MAYA_SKILLS
 from tests.repos import TempRepo
-from tests.service.maya import add_maya
+from tests.service.maya import add_maya, create_maya
 
 models.ALLOW_MODEL_REQUESTS = False
 # The render consoles read these once, when `receipts.cli` is imported, so they go first.
@@ -79,6 +79,13 @@ def plain_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 @pytest.fixture
+def plain_folder_in_cwd(plain_folder: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """`plain_folder`, with the working directory moved into it."""
+    monkeypatch.chdir(plain_folder)
+    return plain_folder
+
+
+@pytest.fixture
 def graph() -> SkillGraph:
     """The packaged skill graph."""
     return load_graph()
@@ -111,6 +118,13 @@ def session(store: Store, graph: SkillGraph, catalog: Catalog, tmp_path: Path) -
 def stored_maya(session: Session, plain_folder: Path) -> Profile:
     """Maya, created and loaded through the profile use cases, outside any repository."""
     return add_maya(session, plain_folder)
+
+
+@pytest.fixture
+def blank_maya(session: Session, plain_folder: Path) -> Profile:
+    """Maya's profile with no skills, no goal and no linked repository."""
+    profile, _ = create_maya(session, plain_folder, None)
+    return profile
 
 
 @pytest.fixture

@@ -106,10 +106,8 @@ def test_path_with_the_profile_option_shows_another_profile_than_the_active_one(
     )
 
 
-def test_path_without_a_goal_asks_for_one(
-    tmp_path: Path, plain_folder: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.chdir(plain_folder)
+@pytest.mark.usefixtures("plain_folder_in_cwd")
+def test_path_without_a_goal_asks_for_one(tmp_path: Path) -> None:
     run_cli(tmp_path, "init", "--handle", "sam")
 
     result = run_cli(tmp_path, "path")

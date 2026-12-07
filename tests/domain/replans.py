@@ -20,6 +20,7 @@ def make_inputs(
     """Build plan inputs, with skills given by name and every field defaulting to empty."""
 
     def resolve(by_name: Mapping[str, int] | None) -> dict[int, int]:
+        """Turn skill names into ids."""
         return {graph.resolve(name).id: level for name, level in (by_name or {}).items()}
 
     return PlanInputs(

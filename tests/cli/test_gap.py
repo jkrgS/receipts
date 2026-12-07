@@ -108,10 +108,8 @@ def test_gap_prints_the_error_and_saves_nothing(
     assert squash(run_cli(tmp_path, "gap").stdout) == read_golden("gap_maya.txt")
 
 
-def test_gap_without_a_goal_asks_for_one(
-    tmp_path: Path, plain_folder: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.chdir(plain_folder)
+@pytest.mark.usefixtures("plain_folder_in_cwd")
+def test_gap_without_a_goal_asks_for_one(tmp_path: Path) -> None:
     run_cli(tmp_path, "init", "--handle", "sam")
 
     result = run_cli(tmp_path, "gap")
