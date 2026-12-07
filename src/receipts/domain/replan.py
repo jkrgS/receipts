@@ -2,7 +2,7 @@
 
 import hashlib
 import json
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from typing import Self
 
@@ -81,27 +81,38 @@ def plan_inputs(
 def describe_change(old: PlanInputs | None, new: PlanInputs, graph: SkillGraph) -> str:
     """Say what changed between two plans, kind by kind, in the order the spec lists them."""
 
-    def sort_by_name(skill_ids: Iterable[int]) -> list[int]:
-        return sorted(skill_ids, key=lambda skill_id: graph[skill_id].name.casefold())
+    def describe_each(skill_ids: Iterable[int], describe: Callable[[int, str], str]) -> list[str]:
+        ordered = sorted(skill_ids, key=lambda skill_id: graph[skill_id].name.casefold())
+        return [describe(skill_id, graph[skill_id].name) for skill_id in ordered]
 
     if old is None:
         return "first plan"
     changes: list[str] = []
     if old.goal_key != new.goal_key:
         changes.append(f"goal changed to {new.goal_title}")
-    changes += [f"added {graph[i].name}" for i in sort_by_name(new.added.keys() - old.added.keys())]
-    retargeted = (i for i in new.added.keys() & old.added.keys() if new.added[i] != old.added[i])
-    changes += [f"{graph[i].name} target set to {new.added[i]}" for i in sort_by_name(retargeted)]
-    changes += [
-        f"no longer adding {graph[i].name}"
-        for i in sort_by_name(old.added.keys() - new.added.keys())
-    ]
-    changes += [f"removed {graph[i].name}" for i in sort_by_name(new.removed - old.removed)]
-    changes += [f"brought back {graph[i].name}" for i in sort_by_name(old.removed - new.removed)]
-    releveled = (i for i, level in new.levels.items() if level != old.levels.get(i, 0))
-    changes += [f"{graph[i].name} level set to {new.levels[i]}" for i in sort_by_name(releveled)]
-    dropped = old.levels.keys() - new.levels.keys()
-    changes += [f"{graph[i].name} dropped from your skills" for i in sort_by_name(dropped)]
+    retargeted = {
+        skill_id
+        for skill_id in new.added.keys() & old.added.keys()
+        if new.added[skill_id] != old.added[skill_id]
+    }
+    releveled = {
+        skill_id for skill_id, level in new.levels.items() if level != old.levels.get(skill_id, 0)
+    }
+    changes += describe_each(new.added.keys() - old.added.keys(), lambda _, name: f"added {name}")
+    changes += describe_each(
+        retargeted, lambda skill_id, name: f"{name} target set to {new.added[skill_id]}"
+    )
+    changes += describe_each(
+        old.added.keys() - new.added.keys(), lambda _, name: f"no longer adding {name}"
+    )
+    changes += describe_each(new.removed - old.removed, lambda _, name: f"removed {name}")
+    changes += describe_each(old.removed - new.removed, lambda _, name: f"brought back {name}")
+    changes += describe_each(
+        releveled, lambda skill_id, name: f"{name} level set to {new.levels[skill_id]}"
+    )
+    changes += describe_each(
+        old.levels.keys() - new.levels.keys(), lambda _, name: f"{name} dropped from your skills"
+    )
     if old.catalog_version != new.catalog_version:
         changes.append("the catalog changed")
     return "; ".join(changes) or "replanned on request"
