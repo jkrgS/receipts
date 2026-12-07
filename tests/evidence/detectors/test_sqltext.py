@@ -3,7 +3,7 @@ from textwrap import dedent, indent
 
 import pytest
 
-from receipts.evidence.detectors.sqltext import sql_texts
+from receipts.evidence.detectors.sqltext import find_sql_texts
 
 BINDINGS = {
     "augmented": 'sql += "B"',
@@ -29,7 +29,7 @@ PARAMETERS = ["sql", "sql, /", "*sql", "*, sql", "**sql"]
 
 
 def texts(source: str) -> list[str]:
-    return sorted(text for _, text in sql_texts(ast.parse(dedent(source))))
+    return sorted(text for _, text in find_sql_texts(ast.parse(dedent(source))))
 
 
 @pytest.mark.parametrize(
@@ -109,7 +109,7 @@ def test_calls_in_methods_nested_functions_and_at_module_level_are_all_found() -
 def test_the_call_is_yielded_with_its_text() -> None:
     tree = ast.parse('x = 1\nconn.execute(\n    "SELECT 1"\n)\n')
 
-    ((call, text),) = sql_texts(tree)
+    ((call, text),) = find_sql_texts(tree)
 
     assert (call.lineno, call.end_lineno, text) == (2, 4, "SELECT 1")
 

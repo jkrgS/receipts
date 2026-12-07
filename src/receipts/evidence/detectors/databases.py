@@ -4,9 +4,14 @@ import ast
 import re
 from collections.abc import Iterator
 
-from receipts.evidence.detectors.files import line_matches, whole_file
-from receipts.evidence.detectors.framework import FileContext, Match, detector, file_name
-from receipts.evidence.detectors.syntax import import_nodes, ordered, scoped, statement
+from receipts.evidence.detectors.files import match_lines, match_whole_file
+from receipts.evidence.detectors.framework import FileContext, Match, detector, get_file_name
+from receipts.evidence.detectors.syntax import (
+    find_import_nodes,
+    match_statement,
+    order_matches,
+    walk_scoped,
+)
 
 _DRIVERS = ("psycopg", "psycopg2", "asyncpg")
 _URL_PREFIXES = ("postgresql://", "postgresql+", "postgres://")
@@ -20,14 +25,14 @@ _IMAGE = re.compile(r"""^\s*image:\s*["']?postgres""")
 )
 def find_drivers(context: FileContext) -> Iterator[Match]:
     if not context.path.endswith(".py"):
-        yield from line_matches(context, _IMAGE)
+        yield from match_lines(context, _IMAGE)
         return
     if context.tree is None:
         return
-    imported = {id(node) for node in import_nodes(context.tree, *_DRIVERS)}
-    yield from ordered(
-        statement(node, scope)
-        for node, scope in scoped(context.tree)
+    imported = {id(node) for node in find_import_nodes(context.tree, *_DRIVERS)}
+    yield from order_matches(
+        match_statement(node, scope)
+        for node, scope in walk_scoped(context.tree)
         if isinstance(node, ast.Import | ast.ImportFrom | ast.Constant)
         and (id(node) in imported or _is_postgres_url(node))
     )
@@ -47,5 +52,5 @@ def _is_postgres_url(node: ast.AST) -> bool:
     paths=("migrations/*", "*/migrations/*", "alembic/versions/*", "*/alembic/versions/*"),
 )
 def find_migrations(context: FileContext) -> Iterator[Match]:
-    if file_name(context.path) != "__init__.py":
-        yield from whole_file(context)
+    if get_file_name(context.path) != "__init__.py":
+        yield from match_whole_file(context)

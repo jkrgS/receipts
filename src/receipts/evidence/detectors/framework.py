@@ -28,7 +28,7 @@ class FileContext:
 type Finder = Callable[[FileContext], Iterator[Match]]
 
 
-def file_name(path: str) -> str:
+def get_file_name(path: str) -> str:
     """Return the last part of a `/`-separated path."""
     return path.rpartition("/")[2]
 
@@ -44,7 +44,7 @@ class Detector:
 
     def applies_to(self, path: str) -> bool:
         """Return whether a glob matches the whole path or its last part, case included."""
-        name = file_name(path)
+        name = get_file_name(path)
         return any(fnmatchcase(path, glob) or fnmatchcase(name, glob) for glob in self.paths)
 
 

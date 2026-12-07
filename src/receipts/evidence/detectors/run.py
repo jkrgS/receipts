@@ -8,7 +8,13 @@ from collections.abc import Collection, Iterator
 from receipts.domain.hits import Hit
 from receipts.evidence._diff import FileChange
 from receipts.evidence.detectors.files import is_dockerfile
-from receipts.evidence.detectors.framework import REGISTRY, Detector, FileContext, Match, file_name
+from receipts.evidence.detectors.framework import (
+    REGISTRY,
+    Detector,
+    FileContext,
+    Match,
+    get_file_name,
+)
 from receipts.evidence.redact import redact
 
 _MAX_HIT_LINES = 60
@@ -35,12 +41,12 @@ def _parse(text: str) -> ast.Module | None:
 def run_file(change: FileChange, text: str) -> Iterator[Hit]:
     """Yield a hit for each match of each detector that the commit's added lines earn."""
     context = build_context(change.path, text)
-    substantive = _substantive_lines(context, change.added)
+    substantive = _list_substantive_lines(context, change.added)
     added = sorted(change.added)
     for found in REGISTRY.values():
         if found.applies_to(change.path):
             for match in found.find(context):
-                if lines := _kept_lines(match, substantive):
+                if lines := _pick_lines(match, substantive):
                     yield _make_hit(found, change, context, match, lines, added)
 
 
@@ -69,7 +75,7 @@ def _make_hit(
     )
 
 
-def _kept_lines(match: Match, substantive: list[int]) -> tuple[int, int] | None:
+def _pick_lines(match: Match, substantive: list[int]) -> tuple[int, int] | None:
     """Return the lines a hit keeps, or None when the match has no substantive added line."""
     index = bisect_left(substantive, match.line_start)
     if index == len(substantive) or substantive[index] > match.line_end:
@@ -80,10 +86,10 @@ def _kept_lines(match: Match, substantive: list[int]) -> tuple[int, int] | None:
     return first, min(match.line_end, first + _MAX_HIT_LINES - 1)
 
 
-def _substantive_lines(context: FileContext, added: Collection[int]) -> list[int]:
+def _list_substantive_lines(context: FileContext, added: Collection[int]) -> list[int]:
     """Return, sorted, the added lines that are not blank, comments or docstrings."""
-    prefix = _comment_prefix(context.path)
-    docstrings = _docstring_lines(context.tree) if context.tree else frozenset()
+    prefix = _get_comment_prefix(context.path)
+    docstrings = _list_docstring_lines(context.tree) if context.tree else frozenset()
     lines = context.lines
     return sorted(
         number
@@ -95,8 +101,8 @@ def _substantive_lines(context: FileContext, added: Collection[int]) -> list[int
     )
 
 
-def _comment_prefix(path: str) -> str | None:
-    name = file_name(path)
+def _get_comment_prefix(path: str) -> str | None:
+    name = get_file_name(path)
     if name.endswith(".sql"):
         return "--"
     if name.endswith(_HASH_COMMENT_SUFFIXES) or name == ".gitignore" or is_dockerfile(path):
@@ -104,7 +110,7 @@ def _comment_prefix(path: str) -> str | None:
     return None
 
 
-def _docstring_lines(tree: ast.Module) -> frozenset[int]:
+def _list_docstring_lines(tree: ast.Module) -> frozenset[int]:
     """Return the lines of every docstring: a module, class or function's first string statement."""
     lines: set[int] = set()
     for node in ast.walk(tree):

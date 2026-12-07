@@ -5,19 +5,25 @@ from collections.abc import Iterator
 
 from receipts.evidence.detectors.files import is_test_file
 from receipts.evidence.detectors.framework import FileContext, Match, detector
-from receipts.evidence.detectors.syntax import FUNCTIONS, definition, is_named, ordered, own_nodes
+from receipts.evidence.detectors.syntax import (
+    FUNCTIONS,
+    is_named,
+    match_definition,
+    order_matches,
+    walk_own_nodes,
+)
 
 
 @detector("pytest.test_function", description="a test function that asserts something")
 def find_test_functions(context: FileContext) -> Iterator[Match]:
     if context.tree is None or not is_test_file(context.path):
         return
-    yield from ordered(
-        definition(node)
+    yield from order_matches(
+        match_definition(node)
         for node in ast.walk(context.tree)
         if isinstance(node, FUNCTIONS)
         and node.name.startswith("test_")
-        and any(isinstance(inner, ast.Assert) for inner in own_nodes(node))
+        and any(isinstance(inner, ast.Assert) for inner in walk_own_nodes(node))
     )
 
 
@@ -25,8 +31,8 @@ def find_test_functions(context: FileContext) -> Iterator[Match]:
 def find_fixtures(context: FileContext) -> Iterator[Match]:
     if context.tree is None:
         return
-    yield from ordered(
-        definition(node)
+    yield from order_matches(
+        match_definition(node)
         for node in ast.walk(context.tree)
         if isinstance(node, FUNCTIONS)
         and any(is_named(decorator, "fixture") for decorator in node.decorator_list)
@@ -37,8 +43,8 @@ def find_fixtures(context: FileContext) -> Iterator[Match]:
 def find_parametrized(context: FileContext) -> Iterator[Match]:
     if context.tree is None:
         return
-    yield from ordered(
-        definition(node)
+    yield from order_matches(
+        match_definition(node)
         for node in ast.walk(context.tree)
         if isinstance(node, FUNCTIONS)
         and any(

@@ -6,13 +6,13 @@ from collections.abc import Iterator
 from receipts.evidence.detectors.framework import FileContext, Match, detector
 from receipts.evidence.detectors.syntax import (
     FUNCTIONS,
-    definition,
-    dotted,
+    format_dotted,
     is_named,
-    ordered,
-    own_nodes,
-    scoped,
-    statement,
+    match_definition,
+    match_statement,
+    order_matches,
+    walk_own_nodes,
+    walk_scoped,
 )
 
 _COMPREHENSIONS = (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)
@@ -26,8 +26,8 @@ _METHOD_RECEIVERS = frozenset({"self", "cls"})
 def find_typed_functions(context: FileContext) -> Iterator[Match]:
     if context.tree is None:
         return
-    yield from ordered(
-        definition(node)
+    yield from order_matches(
+        match_definition(node)
         for node in ast.walk(context.tree)
         if isinstance(node, FUNCTIONS) and _is_typed(node)
     )
@@ -47,8 +47,8 @@ def _is_typed(function: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
 def find_dataclasses(context: FileContext) -> Iterator[Match]:
     if context.tree is None:
         return
-    yield from ordered(
-        definition(node)
+    yield from order_matches(
+        match_definition(node)
         for node in ast.walk(context.tree)
         if isinstance(node, ast.ClassDef)
         and any(is_named(decorator, "dataclass") for decorator in node.decorator_list)
@@ -59,9 +59,9 @@ def find_dataclasses(context: FileContext) -> Iterator[Match]:
 def find_comprehensions(context: FileContext) -> Iterator[Match]:
     if context.tree is None:
         return
-    yield from ordered(
-        statement(node, scope)
-        for node, scope in scoped(context.tree)
+    yield from order_matches(
+        match_statement(node, scope)
+        for node, scope in walk_scoped(context.tree)
         if isinstance(node, _COMPREHENSIONS)
     )
 
@@ -70,11 +70,11 @@ def find_comprehensions(context: FileContext) -> Iterator[Match]:
 def find_generators(context: FileContext) -> Iterator[Match]:
     if context.tree is None:
         return
-    yield from ordered(
-        definition(node)
+    yield from order_matches(
+        match_definition(node)
         for node in ast.walk(context.tree)
         if isinstance(node, FUNCTIONS)
-        and any(isinstance(inner, ast.Yield | ast.YieldFrom) for inner in own_nodes(node))
+        and any(isinstance(inner, ast.Yield | ast.YieldFrom) for inner in walk_own_nodes(node))
     )
 
 
@@ -83,14 +83,14 @@ def find_context_managers(context: FileContext) -> Iterator[Match]:
     if context.tree is None:
         return
     matches: list[Match] = []
-    for node, scope in scoped(context.tree):
+    for node, scope in walk_scoped(context.tree):
         if isinstance(node, ast.With | ast.AsyncWith):
-            matches.append(statement(node, scope))
+            matches.append(match_statement(node, scope))
         elif isinstance(node, ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef) and (
             _is_context_manager(node)
         ):
-            matches.append(definition(node))
-    yield from ordered(matches)
+            matches.append(match_definition(node))
+    yield from order_matches(matches)
 
 
 def _is_context_manager(node: ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
@@ -108,12 +108,13 @@ def _is_context_manager(node: ast.ClassDef | ast.FunctionDef | ast.AsyncFunction
 def find_custom_exceptions(context: FileContext) -> Iterator[Match]:
     if context.tree is None:
         return
-    yield from ordered(
-        definition(node)
+    yield from order_matches(
+        match_definition(node)
         for node in ast.walk(context.tree)
         if isinstance(node, ast.ClassDef)
         and any(
-            dotted(base).rpartition(".")[2].endswith(("Error", "Exception")) for base in node.bases
+            format_dotted(base).rpartition(".")[2].endswith(("Error", "Exception"))
+            for base in node.bases
         )
     )
 
@@ -122,8 +123,8 @@ def find_custom_exceptions(context: FileContext) -> Iterator[Match]:
 def find_pattern_matching(context: FileContext) -> Iterator[Match]:
     if context.tree is None:
         return
-    yield from ordered(
-        statement(node, scope)
-        for node, scope in scoped(context.tree)
+    yield from order_matches(
+        match_statement(node, scope)
+        for node, scope in walk_scoped(context.tree)
         if isinstance(node, ast.Match) and len(node.cases) > 1
     )

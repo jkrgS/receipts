@@ -4,28 +4,28 @@ import re
 from collections.abc import Iterator
 from fnmatch import fnmatchcase
 
-from receipts.evidence.detectors.framework import FileContext, Match, file_name
+from receipts.evidence.detectors.framework import FileContext, Match, get_file_name
 
 
 def is_test_file(path: str) -> bool:
     """Return whether the last part of the path is `test_*.py` or `*_test.py`."""
-    name = file_name(path)
+    name = get_file_name(path)
     return fnmatchcase(name, "test_*.py") or fnmatchcase(name, "*_test.py")
 
 
 def is_dockerfile(path: str) -> bool:
     """Return whether the last part of the path is `Dockerfile*` or `*.Dockerfile`."""
-    name = file_name(path)
+    name = get_file_name(path)
     return fnmatchcase(name, "Dockerfile*") or fnmatchcase(name, "*.Dockerfile")
 
 
-def whole_file(context: FileContext) -> Iterator[Match]:
+def match_whole_file(context: FileContext) -> Iterator[Match]:
     """Yield one match over every line, with the path as symbol; an empty file has none."""
     if context.lines:
         yield Match(1, len(context.lines), context.path)
 
 
-def line_matches(context: FileContext, pattern: re.Pattern[str]) -> Iterator[Match]:
+def match_lines(context: FileContext, pattern: re.Pattern[str]) -> Iterator[Match]:
     """Yield a one-line match, with the path as symbol, for each line the pattern is found in."""
     for number, line in enumerate(context.lines, 1):
         if pattern.search(line):

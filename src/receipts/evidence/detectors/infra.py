@@ -3,7 +3,7 @@
 import re
 from collections.abc import Iterator
 
-from receipts.evidence.detectors.files import whole_file
+from receipts.evidence.detectors.files import match_whole_file
 from receipts.evidence.detectors.framework import FileContext, Match, detector
 
 _DOCKERFILES = ("Dockerfile*", "*.Dockerfile")
@@ -16,7 +16,7 @@ _ON_KEY = re.compile(r"""^(?:on|"on"|'on'):""")
 _ROOT_USERS = frozenset({"root", "0"})
 
 
-def _lines_where(context: FileContext, pattern: re.Pattern[str]) -> list[int]:
+def _find_lines(context: FileContext, pattern: re.Pattern[str]) -> list[int]:
     return [number for number, line in enumerate(context.lines, 1) if pattern.match(line)]
 
 
@@ -26,8 +26,8 @@ def _lines_where(context: FileContext, pattern: re.Pattern[str]) -> list[int]:
     paths=_DOCKERFILES,
 )
 def find_multistage(context: FileContext) -> Iterator[Match]:
-    stages = _lines_where(context, _FROM)
-    copies = _lines_where(context, _COPY_FROM)
+    stages = _find_lines(context, _FROM)
+    copies = _find_lines(context, _COPY_FROM)
     named = any(_FROM_AS.match(context.lines[number - 1]) for number in stages)
     if len(stages) > 1 and named and copies and copies[-1] > stages[0]:
         yield Match(stages[0], copies[-1], context.path)
@@ -50,7 +50,7 @@ def find_non_root(context: FileContext) -> Iterator[Match]:
 )
 def find_compose(context: FileContext) -> Iterator[Match]:
     if any(line.startswith("services:") for line in context.lines):
-        yield from whole_file(context)
+        yield from match_whole_file(context)
 
 
 @detector(
@@ -61,4 +61,4 @@ def find_compose(context: FileContext) -> Iterator[Match]:
 def find_workflows(context: FileContext) -> Iterator[Match]:
     triggers = any(_ON_KEY.match(line) for line in context.lines)
     if triggers and any(line.startswith("jobs:") for line in context.lines):
-        yield from whole_file(context)
+        yield from match_whole_file(context)

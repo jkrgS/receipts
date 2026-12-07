@@ -15,7 +15,7 @@ def requirements_met(
     """Return the hits that meet every requirement, by id, or None if one falls short."""
     chosen: dict[int, StoredHit] = {}
     for req in reqs:
-        candidates = _candidates(req, hits)
+        candidates = _list_candidates(req, hits)
         if len(candidates) < req.min_hits:
             return None
         chosen.update((hit.id, hit) for hit in candidates[: req.min_hits])
@@ -26,7 +26,7 @@ def pick_evidence(
     reqs: Sequence[Requirement], hits: Sequence[StoredHit], limit: int = 5
 ) -> tuple[StoredHit, ...]:
     """Return up to `limit` hits to show the examiner, taking one requirement at a time in turn."""
-    queues = [iter(_candidates(req, hits)) for req in reqs]
+    queues = [iter(_list_candidates(req, hits)) for req in reqs]
     quotas = [req.min_hits for req in reqs]
     taken: dict[int, StoredHit] = {}
     progress = True
@@ -47,17 +47,17 @@ def pick_evidence(
     return tuple(taken.values())
 
 
-def _recency(hit: StoredHit) -> _Recency:
+def _get_recency(hit: StoredHit) -> _Recency:
     return hit.committed_at, hit.id
 
 
-def _candidates(req: Requirement, hits: Sequence[StoredHit]) -> list[StoredHit]:
+def _list_candidates(req: Requirement, hits: Sequence[StoredHit]) -> list[StoredHit]:
     """Return the requirement's hits, newest first, with the same code counted once."""
     newest: dict[tuple[int, str, int, str], StoredHit] = {}
     for hit in hits:
         if hit.detector != req.detector or (req.symbol is not None and hit.symbol != req.symbol):
             continue
         code = (hit.repo_id, hit.path, hit.line_start, hit.symbol)
-        if code not in newest or _recency(hit) > _recency(newest[code]):
+        if code not in newest or _get_recency(hit) > _get_recency(newest[code]):
             newest[code] = hit
-    return sorted(newest.values(), key=_recency, reverse=True)
+    return sorted(newest.values(), key=_get_recency, reverse=True)

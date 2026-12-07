@@ -3,12 +3,12 @@
 from collections.abc import Iterator
 
 from receipts.evidence.detectors import FileContext, Match, detector
-from receipts.evidence.detectors.files import whole_file
+from receipts.evidence.detectors.files import match_whole_file
 
 
 def register_whole_file(detector_id: str = "demo.whole", paths: str = "*") -> None:
     """Register a detector that matches every line of the files it applies to."""
-    detector(detector_id, description="a demo thing", paths=paths)(whole_file)
+    detector(detector_id, description="a demo thing", paths=paths)(match_whole_file)
 
 
 def register_spans(

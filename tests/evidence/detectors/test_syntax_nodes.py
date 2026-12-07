@@ -3,13 +3,13 @@ import ast
 import pytest
 
 from receipts.evidence.detectors.syntax import (
-    annotated,
-    definition,
+    get_status_code,
     holds_depends,
-    own_nodes,
-    parameters,
-    statement,
-    status_code,
+    list_parameters,
+    match_definition,
+    match_statement,
+    split_annotated,
+    walk_own_nodes,
 )
 from tests.evidence.detectors.syntax import first_function, parse_expression
 
@@ -20,7 +20,7 @@ def test_own_nodes_never_enters_a_nested_function_class_or_lambda() -> None:
         "    d = lambda: e\n    return a\n"
     )
 
-    names = {node.id for node in own_nodes(function) if isinstance(node, ast.Name)}
+    names = {node.id for node in walk_own_nodes(function) if isinstance(node, ast.Name)}
 
     assert names == {"a", "d"}
 
@@ -30,7 +30,7 @@ def test_parameters_pair_each_one_with_its_default() -> None:
 
     found = [
         (arg.arg, ast.unparse(default) if default else None)
-        for arg, default in parameters(function)
+        for arg, default in list_parameters(function)
     ]
 
     assert found == [("a", None), ("b", "1"), ("c", "2"), ("d", None), ("e", "3")]
@@ -47,7 +47,7 @@ def test_parameters_pair_each_one_with_its_default() -> None:
     ],
 )
 def test_annotated(source: str, base: str, metadata: list[str]) -> None:
-    found_base, found_metadata = annotated(parse_expression(source))
+    found_base, found_metadata = split_annotated(parse_expression(source))
 
     assert found_base is not None
     assert (ast.unparse(found_base), [ast.unparse(item) for item in found_metadata]) == (
@@ -57,7 +57,7 @@ def test_annotated(source: str, base: str, metadata: list[str]) -> None:
 
 
 def test_annotated_of_no_annotation_is_nothing() -> None:
-    assert annotated(None) == (None, [])
+    assert split_annotated(None) == (None, [])
 
 
 @pytest.mark.parametrize(
@@ -78,7 +78,7 @@ def test_holds_depends(source: str, expected: bool) -> None:
 def test_definition_starts_at_the_first_decorator_and_is_named_after_the_function() -> None:
     function = first_function("@a\n" + "@b(\n    1)\ndef f():\n    pass\n")
 
-    match = definition(function)
+    match = match_definition(function)
 
     assert (match.line_start, match.line_end, match.symbol) == (1, 5, "f")
 
@@ -86,7 +86,7 @@ def test_definition_starts_at_the_first_decorator_and_is_named_after_the_functio
 def test_definition_without_decorators_starts_at_its_own_line() -> None:
     tree = ast.parse("x = 1\n\nclass K:\n    y = 2\n")
 
-    match = definition(tree.body[1])  # type: ignore[arg-type]  # a class, as the source above says
+    match = match_definition(tree.body[1])  # type: ignore[arg-type]  # a class, as the source above says
 
     assert (match.line_start, match.line_end, match.symbol) == (3, 4, "K")
 
@@ -94,7 +94,7 @@ def test_definition_without_decorators_starts_at_its_own_line() -> None:
 def test_statement_spans_the_node_and_takes_the_given_scope() -> None:
     node = ast.parse("a = f(\n    1,\n)\n").body[0]
 
-    match = statement(node, "outer")
+    match = match_statement(node, "outer")
 
     assert (match.line_start, match.line_end, match.symbol) == (1, 3, "outer")
 
@@ -113,6 +113,6 @@ def test_status_code(source: str, expected: str | None) -> None:
     call = parse_expression(source)
     assert isinstance(call, ast.Call)
 
-    code = status_code(call)
+    code = get_status_code(call)
 
     assert (ast.unparse(code) if code else None) == expected
