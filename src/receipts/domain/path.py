@@ -1,6 +1,7 @@
 """The learning path: a gap turned into ordered steps, each with its dependencies."""
 
 import heapq
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from graphlib import TopologicalSorter
 
@@ -45,17 +46,16 @@ class _Planned:
     key: str
     item: GapItem
     template: StepTemplate
-    index: int
 
 
-type _OrderKey = tuple[int, int, int, int, str, int]
+type _OrderKey = tuple[int, int, int, int, str]
 
 
 def plan_path(gap: Gap, graph: SkillGraph, catalog: Catalog) -> LearningPath:
     """Return the steps of a gap, core skills first and every skill after its foundations."""
     planned = _expand(gap, graph, catalog)
     steps = _link(planned, gap, graph)
-    order = {plan.key: _order_key(plan, graph) for plan in planned}
+    order = {plan.key: _make_order_key(plan, graph) for plan in planned}
     return LearningPath(gap.goal, tuple(_sort(steps, order)))
 
 
@@ -65,14 +65,12 @@ def _expand(gap: Gap, graph: SkillGraph, catalog: Catalog) -> list[_Planned]:
     for item in gap.items:
         skill = graph[item.skill_id]
         for level in range(item.current + 1, item.target + 1):
-            for index, template in enumerate(catalog.templates(skill, level)):
-                planned.append(
-                    _Planned(f"{skill.slug}:{level}:{template.key}", item, template, index)
-                )
+            for template in catalog.templates(skill, level):
+                planned.append(_Planned(f"{skill.slug}:{level}:{template.key}", item, template))
     return planned
 
 
-def _link(planned: list[_Planned], gap: Gap, graph: SkillGraph) -> dict[str, Step]:
+def _link(planned: Sequence[_Planned], gap: Gap, graph: SkillGraph) -> dict[str, Step]:
     """Build the steps with their sizes and dependencies: the skill's own run, then foundations."""
     last_keys = {(plan.item.skill_id, plan.template.level): plan.key for plan in planned}
     items = {item.skill_id: item for item in gap.items}
@@ -100,16 +98,16 @@ def _size(template: StepTemplate, transfer: Transfer | None) -> int:
     return max(_MIN_MINUTES, round(template.minutes * (1 - transfer.discount)))
 
 
-def _order_key(plan: _Planned, graph: SkillGraph) -> _OrderKey:
-    """Return the heap key: wave, level, reason rank, descending target, name, template index."""
+def _make_order_key(plan: _Planned, graph: SkillGraph) -> _OrderKey:
+    """Return the heap key: wave, level, reason rank, descending target and name."""
     item, level = plan.item, plan.template.level
     wave = level + _CORE_TARGET - min(item.target, _CORE_TARGET)
     reason_rank = 1 if item.reason is Reason.PREREQUISITE else 0
     name = graph[item.skill_id].name.casefold()
-    return (wave, level, reason_rank, -item.target, name, plan.index)
+    return (wave, level, reason_rank, -item.target, name)
 
 
-def _sort(steps: dict[str, Step], order: dict[str, _OrderKey]) -> list[Step]:
+def _sort(steps: Mapping[str, Step], order: Mapping[str, _OrderKey]) -> list[Step]:
     """Order steps by their dependencies, taking the smallest heap key among the ready ones."""
     sorter = TopologicalSorter({key: step.depends_on for key, step in steps.items()})
     sorter.prepare()
