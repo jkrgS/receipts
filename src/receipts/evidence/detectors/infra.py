@@ -22,9 +22,9 @@ def _find_lines(context: FileContext, pattern: re.Pattern[str]) -> list[int]:
     "docker.multistage",
     description="a multi-stage Dockerfile that copies between stages",
     paths=DOCKERFILES,
-    """Match a Dockerfile with a named stage and a copy from another stage."""
 )
 def find_multistage(context: FileContext) -> Iterator[Match]:
+    """Match a Dockerfile with a named stage and a copy from another stage."""
     stages = _find_lines(context, _FROM)
     copies = _find_lines(context, _COPY_FROM)
     named = any(_FROM_AS.match(context.lines[number - 1]) for number in stages)
@@ -34,9 +34,9 @@ def find_multistage(context: FileContext) -> Iterator[Match]:
 
 @detector(
     "docker.non_root", description="a Dockerfile USER line that isn't root", paths=DOCKERFILES
-    """Match a `USER` line whose user is not root."""
 )
 def find_non_root(context: FileContext) -> Iterator[Match]:
+    """Match a `USER` line whose user is not root."""
     for number, line in enumerate(context.lines, 1):
         found = _USER.match(line)
         if found and found[1] not in _ROOT_USERS:
@@ -47,9 +47,9 @@ def find_non_root(context: FileContext) -> Iterator[Match]:
     "docker.compose",
     description="a Docker Compose file with services",
     paths=COMPOSE_FILES,
-    """Match the whole of a Compose file with a top-level `services:` key."""
 )
 def find_compose(context: FileContext) -> Iterator[Match]:
+    """Match the whole of a Compose file with a top-level `services:` key."""
     if any(line.startswith("services:") for line in context.lines):
         yield from match_whole_file(context)
 
@@ -58,9 +58,9 @@ def find_compose(context: FileContext) -> Iterator[Match]:
     "github_actions.workflow",
     description="a GitHub Actions workflow with triggers and jobs",
     paths=".github/workflows/*.y*ml",
-    """Match the whole of a workflow with top-level `on:` and `jobs:` keys."""
 )
 def find_workflows(context: FileContext) -> Iterator[Match]:
+    """Match the whole of a workflow with top-level `on:` and `jobs:` keys."""
     triggers = any(_ON_KEY.match(line) for line in context.lines)
     if triggers and any(line.startswith("jobs:") for line in context.lines):
         yield from match_whole_file(context)
