@@ -242,7 +242,7 @@ commands" and its flow test), §7 and §8.
 - [x] The flow test of architecture §6 (`tests/cli/test_flow_exam.py`), with its outputs
 - [ ] A run against the real API: the owner's, locally with their key, or `evals.yml` once S7d is
   pushed (ruling 27); adjust the prompt if verdicts are off, and log the change as a ruling
-- [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
+- [x] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
   findings, and CI is green after the owner pushes
 - [ ] **Checkpoint:** all five capabilities work, ready for the owner to try. Push.
 
