@@ -5,6 +5,7 @@ from rich.console import Group
 from rich.panel import Panel
 from rich.text import Text
 
+from receipts.cli.render import console, make_table
 from receipts.domain.catalog import Requirement
 from receipts.domain.gap import Gap, GapItem, Reason, Transfer
 from receipts.domain.path import Step
@@ -13,11 +14,9 @@ from receipts.domain.progress import PathDiff, StepState
 from receipts.domain.skills import SkillGraph
 from receipts.service.planning import PathView
 
-from . import console, make_table
-
 _SHOWN_STATES = frozenset({StepState.NEXT, StepState.DONE, StepState.SKIPPED})
-_MINUS = "\u2212"
-_TIMES = "\u00d7"
+_MINUS = "−"
+_TIMES = "×"
 
 
 def print_gap(gap: Gap, handle: str, graph: SkillGraph) -> None:
@@ -118,13 +117,12 @@ def _describe_requirement(requirement: Requirement) -> str:
 def _make_diff_panel(view: PathView, diff: PathDiff, graph: SkillGraph) -> Panel:
     """Return the panel that says why a revision was saved and what it changed."""
     steps = {step.key: step for step in view.path.steps}
-    lines = [_count_changes(diff)]
+    lines = [f"Revision {view.revision}: {view.reason}", _count_changes(diff)]
     for key in diff.added:
         template = steps[key].template
         lines.append(f"+ {template.title} ({graph[template.skill_id].name} {template.level})")
     lines.extend(f"- {key}" for key in diff.removed)
-    title = Text(f"Revision {view.revision}: {view.reason}")
-    return Panel(Group(*(Text(line) for line in lines)), title=title, box=box.SIMPLE)
+    return Panel(Group(*(Text(line) for line in lines)), box=box.SIMPLE)
 
 
 def _count_changes(diff: PathDiff) -> str:

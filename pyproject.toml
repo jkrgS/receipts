@@ -43,6 +43,8 @@ max-args = 8
 # These run git with argument lists and a fixed executable name, so S603 and S607 don't apply.
 "src/receipts/evidence/git.py" = ["S603", "S607"]
 "src/receipts/service/hooks.py" = ["S603", "S607"]
+# The tables print a real minus sign and multiplication sign, which RUF001 mistakes for look-alikes.
+"src/receipts/cli/render/plans.py" = ["RUF001"]
 "scripts/githooks/*.py" = ["S603", "S607"]
 # Tests assert, compare with literal values, and drive git and the CLI in subprocesses.
 "tests/**/*.py" = ["S101", "PLR2004", "S603", "S607"]

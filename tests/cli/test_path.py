@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import pytest
+from rich.text import Text
 
 from receipts.service.profiles import create_profile
 from receipts.service.session import Session
@@ -68,6 +69,21 @@ def test_path_panel_lists_each_added_step_with_its_skill_and_level(tmp_path: Pat
         "1 added · 0 removed · 17 kept · 0 carried over",
         "+ Kubernetes: Basics practice (Kubernetes 1)",
     ]
+
+
+@pytest.mark.usefixtures("stored_maya")
+def test_path_panel_keeps_a_long_reason_whole_on_a_narrow_terminal(tmp_path: Path) -> None:
+    run_cli(tmp_path, "path")
+    for name, level in (("Python", "3"), ("SQL", "3"), ("Git", "4"), ("Docker", "2")):
+        run_cli(tmp_path, "profile", "skill", "set", name, level)
+
+    result = run_cli(tmp_path, "path", columns=80)
+
+    words = " ".join(Text.from_ansi(result.stdout).plain.split())
+    assert (
+        "Revision 2: Docker level set to 2; Git level set to 4; Python level set to 3; "
+        "SQL level set to 3" in words
+    )
 
 
 @pytest.mark.usefixtures("stored_maya")

@@ -2,12 +2,11 @@
 
 from collections.abc import Sequence
 
+from receipts.cli.render import console, make_table
 from receipts.domain.catalog import Catalog
 from receipts.domain.profile import LEVEL_NAMES, Goal, Profile, RepoLink
 from receipts.domain.skills import Skill, SkillGraph
 from receipts.errors import format_path
-
-from . import console, make_table
 
 
 def print_linked(link: RepoLink) -> None:
