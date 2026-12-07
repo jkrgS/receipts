@@ -136,7 +136,7 @@ def _apply_outcome(receipt: Receipt, outcome: ExamOutcome) -> Receipt:
     proof, note = receipt.proof, None
     match record.verdict.outcome:
         case "pass":
-            proof = Proof.EXAMINED
+            proof = Proof.DEFENDED if receipt.proof is Proof.DEFENDED else Proof.EXAMINED
         case "needs_work":
             pass
         case "not_evidence":
