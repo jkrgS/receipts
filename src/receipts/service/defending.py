@@ -1,23 +1,31 @@
 """Defending a receipt: answer a question about the code behind it, and have the answer graded."""
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
-from receipts.domain.exams import QuestionView
+from receipts.domain.exams import GradeView, QuestionView
 from receipts.domain.hits import StoredHit, number_lines
 from receipts.domain.path import Step, find_step
 from receipts.domain.profile import Profile
 from receipts.domain.progress import Proof
 from receipts.domain.receipts import Receipt
-from receipts.errors import ReceiptsError
+from receipts.errors import ReceiptsError, mask_home
+from receipts.evidence.redact import redact
 from receipts.examiner.grounding import find_excerpt
-from receipts.examiner.schema import Citation, Excerpt, Question
-from receipts.examiner.service import ask
-from receipts.service.exam_records import build_template_question, view_question
+from receipts.examiner.schema import Citation, Defense, Excerpt, GradeContext, Question
+from receipts.examiner.service import ask, grade
+from receipts.service.exam_records import (
+    build_template_question,
+    read_defense,
+    view_grade,
+    view_question,
+)
 from receipts.service.examining import build_context, list_linked
 from receipts.service.planning import PathView, refresh_path
 from receipts.service.receipts import NoReceiptError, RejectedStepError
 from receipts.service.session import Session
+
+_ANSWER_CAP = 1500
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,6 +46,15 @@ class DefenseStart:
     question: Question  # for finish_defense; the CLI never reads it
     shown: QuestionView
     focus_line: str
+
+
+@dataclass(frozen=True, slots=True)
+class DefenseResult:
+    """A defense graded: the step, its receipt as saved, and the grade or why there is none."""
+
+    step: Step
+    receipt: Receipt
+    grade: GradeView
 
 
 def find_defense(session: Session, profile: Profile, step_text: str) -> DefenseTarget:
@@ -70,6 +87,65 @@ def ask_defense(session: Session, target: DefenseTarget) -> DefenseStart:
         question = build_template_question(ctx.evidence)
         shown = view_question(question, None, answer.failure)
     return DefenseStart(target, question, shown, _number_focus(question.focus, ctx.evidence))
+
+
+def finish_defense(session: Session, start: DefenseStart, answer: str) -> DefenseResult:
+    """Grade the answer, then save it with its grade; a pass defends an evidenced receipt."""
+    answer = answer.strip()[:_ANSWER_CAP]
+    if not answer:
+        raise ReceiptsError("No answer given.", "Run receipts defend STEP again when you're ready.")
+    return _grade_answer(
+        session, start.target, start.question, start.shown.asked_by, mask_home(redact(answer))
+    )
+
+
+def grade_pending_defenses(session: Session, profile: Profile) -> tuple[DefenseResult, ...]:
+    """Grade every saved answer that waits for a grade, in path order."""
+    view = refresh_path(session, profile)
+    receipts = session.store.receipts.list_for(profile.id)
+    results = []
+    for step in view.path.steps:
+        receipt = receipts.get(step.key)
+        defense = None if receipt is None else read_defense(receipt)
+        if receipt is not None and defense is not None and defense.grade is None:
+            target = DefenseTarget(view, step, receipt, list_linked(session, receipt))
+            results.append(
+                _grade_answer(session, target, defense.question, defense.asked_by, defense.answer)
+            )
+    return tuple(results)
+
+
+def _grade_answer(
+    session: Session,
+    target: DefenseTarget,
+    question: Question,
+    asked_by: str | None,
+    answer: str,
+) -> DefenseResult:
+    """Grade a clean answer and save the defense on the receipt as it is stored now."""
+    evidence = build_context(session, target.step, target.hits).evidence
+    graded = grade(GradeContext(question, answer, evidence), session.settings)
+    defense = Defense(
+        question=question,
+        answer=answer,
+        asked_by=asked_by,
+        grade=graded.output,
+        graded_by=graded.model,
+    )
+    # An exam may have saved the receipt while the grader ran, so its proof is read again.
+    current = session.store.receipts.list_for(target.receipt.profile_id)[target.step.key]
+    lifted = (
+        graded.output is not None
+        and graded.output.outcome == "pass"
+        and current.proof in (Proof.EVIDENCED, Proof.EXAMINED)
+    )
+    kept = replace(
+        current,
+        defense_json=defense.model_dump_json(),
+        proof=Proof.DEFENDED if lifted else current.proof,
+    )
+    saved = session.store.receipts.save(kept, None)
+    return DefenseResult(target.step, saved, view_grade(graded))
 
 
 def _number_focus(focus: Citation, evidence: Sequence[Excerpt]) -> str:

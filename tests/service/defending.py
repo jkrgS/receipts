@@ -1,15 +1,20 @@
 """Helpers the defense tests share: fake questioner and grader, and a receipt to defend."""
 
 import dataclasses
+from collections.abc import Callable
 
 import pytest
 
 from receipts.domain.profile import Profile
 from receipts.domain.progress import Proof
 from receipts.domain.receipts import Receipt
-from receipts.service.defending import DefenseTarget, find_defense
+from receipts.examiner.schema import Grade, GradeContext
+from receipts.examiner.service import Answer
+from receipts.service.defending import DefenseStart, DefenseTarget, ask_defense, find_defense
 from receipts.service.session import Session
+from receipts.settings import Settings
 from tests.examiner.fakes import Script, Step, make_grader, make_questioner
+from tests.examiner.samples import Mark, make_grade
 from tests.repos import TempRepo
 from tests.service.examining import PYTHON_1, issue_python_1
 
@@ -58,3 +63,36 @@ def issue_defendable(session: Session, profile: Profile, repo: TempRepo) -> Defe
     """Issue python:1 (its exam pending, no key set) and return its defense target."""
     issue_python_1(session, profile, repo)
     return find_python_1(session, profile)
+
+
+def issue_start(session: Session, profile: Profile, repo: TempRepo) -> DefenseStart:
+    """Issue python:1 and ask its question offline, so the template asks it."""
+    return ask_defense(session, issue_defendable(session, profile, repo))
+
+
+def record_grading(monkeypatch: pytest.MonkeyPatch, outcome: Mark = "pass") -> list[GradeContext]:
+    """Grade every answer `outcome` with no model, and return the contexts it was asked about."""
+    asked: list[GradeContext] = []
+
+    def grade_answer(ctx: GradeContext, _settings: Settings) -> Answer[Grade]:
+        asked.append(ctx)
+        return Answer(make_grade(outcome), "fake-grader", None)
+
+    monkeypatch.setattr("receipts.service.defending.grade", grade_answer)
+    return asked
+
+
+def change_during_grading(
+    monkeypatch: pytest.MonkeyPatch,
+    session: Session,
+    profile: Profile,
+    change: Callable[[Receipt], Receipt],
+) -> None:
+    """Grade every answer a pass, after saving python:1 as `change` makes it, as an exam might."""
+
+    def grade_meanwhile(_ctx: GradeContext, _settings: Settings) -> Answer[Grade]:
+        receipts = session.store.receipts
+        receipts.save(change(receipts.list_for(profile.id)[PYTHON_1]), None)
+        return Answer(make_grade("pass"), "fake-grader", None)
+
+    monkeypatch.setattr("receipts.service.defending.grade", grade_meanwhile)
