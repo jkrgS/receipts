@@ -1,16 +1,26 @@
 """Running the examiner; nothing here raises, because receipts works without it."""
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from pydantic_ai import Agent
+from pydantic_ai.models import Model
+from pydantic_ai.settings import ModelSettings
 
-from receipts.examiner.agents import build_examiner, model_settings
+from receipts.examiner.agents import build_examiner, build_grader, build_questioner, model_settings
 from receipts.examiner.failures import describe_failure, log_failure
 from receipts.examiner.faults import build_fault_models
-from receipts.examiner.guard import guard_verdict
-from receipts.examiner.prompts import render_exam_prompt
-from receipts.examiner.schema import ExamContext, ExamOutcome, Verdict
+from receipts.examiner.guard import guard_grade, guard_verdict, injection_suspected
+from receipts.examiner.prompts import render_exam_prompt, render_grade_prompt
+from receipts.examiner.schema import (
+    ExamContext,
+    ExamOutcome,
+    Excerpt,
+    Grade,
+    GradeContext,
+    Question,
+    Verdict,
+)
 from receipts.settings import Settings
 
 
@@ -45,14 +55,18 @@ def run_agent[D, O](
     )
 
 
-def examine(
-    ctx: ExamContext, settings: Settings, *, agent: Agent[ExamContext, Verdict] | None = None
-) -> ExamOutcome:
-    """Judge the evidence; the outcome holds a verdict or the reason there is none."""
+def _run_checked[D, O](
+    prompt: str,
+    deps: D,
+    settings: Settings,
+    agent: Agent[D, O] | None,
+    build: Callable[[Model | str, Model | str | None, ModelSettings], Agent[D, O]],
+) -> Answer[O]:
+    """Run `agent`, or the agent `build` makes on the configured models, unless offline."""
     if (variable := settings.find_missing_key()) is not None:
-        return ExamOutcome(None, None, f"examiner offline: {variable} is not set")
+        return Answer(None, None, f"examiner offline: {variable} is not set")
 
-    def make_agent() -> Agent[ExamContext, Verdict]:
+    def make_agent() -> Agent[D, O]:
         if agent is not None:
             return agent
         primary, fallback = (
@@ -60,10 +74,36 @@ def examine(
             if settings.fault is not None
             else (settings.model, settings.fallback_model)
         )
-        return build_examiner(primary, fallback, model_settings(settings))
+        return build(primary, fallback, model_settings(settings))
 
-    answer = run_agent(make_agent, render_exam_prompt(ctx), ctx, settings)
+    return run_agent(make_agent, prompt, deps, settings)
+
+
+def examine(
+    ctx: ExamContext, settings: Settings, *, agent: Agent[ExamContext, Verdict] | None = None
+) -> ExamOutcome:
+    """Judge the evidence; the outcome holds a verdict or the reason there is none."""
+    answer = _run_checked(render_exam_prompt(ctx), ctx, settings, agent, build_examiner)
     if answer.output is None:
         return ExamOutcome(None, None, answer.failure)
     verdict = guard_verdict(answer.output, ctx.injection_suspected)
     return ExamOutcome(verdict, answer.model, None, answer.failed_models)
+
+
+def ask(
+    ctx: ExamContext, settings: Settings, *, agent: Agent[ExamContext, Question] | None = None
+) -> Answer[Question]:
+    """Ask one question about a line the developer wrote; the answer holds it or the failure."""
+    return _run_checked(render_exam_prompt(ctx), ctx, settings, agent, build_questioner)
+
+
+def grade(
+    ctx: GradeContext, settings: Settings, *, agent: Agent[GradeContext, Grade] | None = None
+) -> Answer[Grade]:
+    """Grade the developer's answer; one that addresses the grader can't pass."""
+    answer = _run_checked(render_grade_prompt(ctx), ctx, settings, agent, build_grader)
+    if answer.output is None:
+        return answer
+    lines = tuple(ctx.answer.splitlines())
+    reading = Excerpt("answer", "", 1, lines, frozenset(range(1, len(lines) + 1)))
+    return replace(answer, output=guard_grade(answer.output, injection_suspected([reading])))
