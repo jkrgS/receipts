@@ -3,8 +3,11 @@
 from receipts.evidence.detectors import (
     databases,
     fastapi,
+    infra,
+    notes,
     python,
     rest,
+    services,
     sql,
     testing,
 )
@@ -28,9 +31,12 @@ __all__ = [
     "databases",
     "detector",
     "fastapi",
+    "infra",
+    "notes",
     "python",
     "rest",
     "run_file",
+    "services",
     "sql",
     "testing",
 ]
