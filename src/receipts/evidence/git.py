@@ -36,12 +36,12 @@ class GitRepo:
         start = start.resolve()
         if not start.is_dir():
             raise NotAGitRepoError(start)
-        result = cls(start).run("rev-parse", "--show-toplevel", check=False)
+        result = cls(start)._run("rev-parse", "--show-toplevel", check=False)
         if result.returncode != 0:
             raise NotAGitRepoError(start)
         return cls(Path(result.stdout.strip()))
 
-    def run(self, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
+    def _run(self, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
         """Run git in the repository; with `check`, a failure becomes a `ReceiptsError`."""
         if shutil.which("git") is None:
             raise ReceiptsError(
@@ -58,12 +58,12 @@ class GitRepo:
 
     def head(self) -> str | None:
         """Return the sha of HEAD, or None before the first commit."""
-        result = self.run("rev-parse", "--verify", "--quiet", "HEAD", check=False)
+        result = self._run("rev-parse", "--verify", "--quiet", "HEAD", check=False)
         return result.stdout.strip() if result.returncode == 0 else None
 
     def remote_url(self) -> str | None:
         """Return the origin's address if it is on a network host, without credentials."""
-        result = self.run("remote", "get-url", "origin", check=False)
+        result = self._run("remote", "get-url", "origin", check=False)
         return _keep_network_address(result.stdout.strip()) if result.returncode == 0 else None
 
 
