@@ -128,10 +128,20 @@ class Settings:
         """The failure log."""
         return self.home / "logs" / "receipts.log"
 
+    def find_missing_key(self, env: Mapping[str, str] = os.environ) -> str | None:
+        """Return the key variable an exam needs and finds unset or blank, or None."""
+        match self.fault:
+            case Fault.PRIMARY_DOWN:
+                model = self.fallback_model
+            case None:
+                model = self.model
+            case _:
+                model = None
+        key_variable = _KEY_VARIABLES.get(model.partition(":")[0]) if model else None
+        if key_variable is None or _read(env, key_variable):
+            return None
+        return key_variable
+
     def llm_available(self, env: Mapping[str, str] = os.environ) -> bool:
-        """Whether an examiner call can be tried: a fault is set, or the provider's key is."""
-        if self.fault is not None:
-            return True
-        provider = self.model.partition(":")[0]
-        key_variable = _KEY_VARIABLES.get(provider)
-        return key_variable is None or bool(env.get(key_variable, "").strip())
+        """Whether an examiner call can be tried: no key an exam needs is missing."""
+        return self.find_missing_key(env) is None

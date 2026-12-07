@@ -3,6 +3,7 @@ import os
 import pytest
 from pydantic_ai import models
 
+from tests.conftest import REMOVED_KEYS
 from tests.repos import TempRepo
 
 
@@ -48,3 +49,9 @@ def test_git_repo_removes_git_variables_inherited_from_a_hook(
 
 def test_model_requests_are_disabled() -> None:
     assert models.ALLOW_MODEL_REQUESTS is False
+
+
+def test_the_key_variables_are_removed_and_kept_for_the_evals() -> None:
+    assert "ANTHROPIC_API_KEY" not in os.environ
+    assert "OPENAI_API_KEY" not in os.environ
+    assert set(REMOVED_KEYS) <= {"ANTHROPIC_API_KEY", "OPENAI_API_KEY"}

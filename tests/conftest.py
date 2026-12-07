@@ -25,6 +25,12 @@ models.ALLOW_MODEL_REQUESTS = False
 # The render consoles read these once, when `receipts.cli` is imported, so they go first.
 for variable in ("COLUMNS", "TERM"):
     os.environ.pop(variable, None)
+# A developer's own key must never reach a test; the evals put these back (examiner spec §8).
+REMOVED_KEYS = {
+    variable: value
+    for variable in ("ANTHROPIC_API_KEY", "OPENAI_API_KEY")
+    if (value := os.environ.pop(variable, None)) is not None
+}
 
 
 @pytest.fixture
