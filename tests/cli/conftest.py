@@ -7,7 +7,7 @@ import pytest
 from receipts.domain.profile import Profile
 from receipts.service.session import Session
 from tests.cli.runner import run_cli
-from tests.practice import UTIL
+from tests.practice import MAIN, UTIL
 from tests.repos import TempRepo
 from tests.service.repos import link_practice
 
@@ -37,3 +37,12 @@ def linked_in_cwd(linked_repo: TempRepo, monkeypatch: pytest.MonkeyPatch) -> Tem
     """`linked_repo`, with the working directory moved to its root."""
     monkeypatch.chdir(linked_repo.root)
     return linked_repo
+
+
+@pytest.fixture
+def two_waiting(waiting: tuple[Path, str], git_repo_in_cwd: TempRepo) -> Path:
+    """A home where python:1 and fastapi:1 are both evidenced, each with its exam pending."""
+    home, _ = waiting
+    git_repo_in_cwd.commit({"app/main.py": MAIN}, "Add app")
+    assert run_cli(home, "verify").exit_code == 0
+    return home

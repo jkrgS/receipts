@@ -6,13 +6,14 @@ from pydantic_ai import Agent
 from receipts.examiner.schema import Grade, GradeContext
 from tests.cli.runner import read_plain, run_cli, squash
 from tests.examiner.fakes import make_grader
-from tests.examiner.samples import make_grade, make_verdict
+from tests.examiner.samples import make_citation, make_grade, make_verdict
 from tests.service.defending import OFFLINE, use_grader
 from tests.service.examining import is_lock_held, use_examiner
 
 pytestmark = pytest.mark.usefixtures("fixed_today")
 
 TITLE = "Typed functions and modules (Python 1)"
+MAIN_CITE = make_citation(3, "app = FastAPI()", "app/main.py")
 GRADED = [f"Defense for {TITLE}:", "  Grade: pass · fake-grader", "    You named what it returns."]
 
 
@@ -93,3 +94,22 @@ def test_the_defenses_are_graded_while_the_exam_lock_is_held(
     run_cli(answered, "exam", "--pending")
 
     assert held == [True]
+
+
+def test_two_defenses_graded_with_no_exam_to_print_are_set_apart_by_a_blank_line(
+    two_waiting: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    use_examiner(monkeypatch, make_verdict("pass"), make_verdict("pass", citations=[MAIN_CITE]))
+    assert run_cli(two_waiting, "exam", "--pending").exit_code == 0
+    monkeypatch.delenv("ANTHROPIC_API_KEY")
+    for step in ("python:1", "fastapi:1"):
+        assert run_cli(two_waiting, "defend", step, stdin="It returns the sum.\n\n").exit_code == 0
+    use_grader(monkeypatch, make_grade("pass"))
+
+    assert read_plain(two_waiting, "exam", "--pending") == [
+        *GRADED,
+        "",
+        "Defense for First endpoints (FastAPI 1):",
+        "  Grade: pass · fake-grader",
+        "    You named what it returns.",
+    ]

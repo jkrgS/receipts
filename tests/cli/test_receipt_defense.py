@@ -3,8 +3,9 @@ from pathlib import Path
 import pytest
 
 from tests.cli.runner import plain_lines, run_cli
-from tests.examiner.samples import make_grade, make_question
+from tests.examiner.samples import make_grade, make_question, make_verdict
 from tests.service.defending import use_grader, use_questioner
+from tests.service.examining import use_examiner
 
 pytestmark = pytest.mark.usefixtures("fixed_today")
 
@@ -60,3 +61,24 @@ def test_the_later_lines_of_an_answer_line_up_under_its_first(waiting: tuple[Pat
     start = lines.index("Defense: waiting for grading")
     assert lines[start + 2 : start + 5] == ["  A: It returns", "     the sum", "     of both."]
     assert lines[start + 5] == ""
+
+
+def test_receipt_shows_the_defense_block_after_the_verdict_block(
+    waiting: tuple[Path, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    home, _ = waiting
+    use_examiner(monkeypatch, make_verdict("needs_work"))
+    run_cli(home, "exam", "1")
+    use_questioner(monkeypatch, make_question())
+    use_grader(monkeypatch, make_grade("partial"))
+    run_cli(home, "defend", "1", stdin="It returns the sum.\n\n")
+
+    lines = plain_lines(run_cli(home, "receipt", "1").stdout)
+
+    start = lines.index("Defense: partial · fake-grader")
+    assert lines[start - 6 : start - 4] == [
+        "Exam: done",
+        "Verdict: needs work · level 1 · fake-examiner",
+    ]
+    assert lines[start - 1] == "  Micro-task: Annotate the next function in app/util.py."
+    assert lines[start + 1 : start + 3] == [f"  Q: {QUESTION}", "  A: It returns the sum."]
