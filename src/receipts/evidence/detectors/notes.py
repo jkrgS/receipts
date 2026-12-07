@@ -15,6 +15,7 @@ _MIN_WORDS = 120
     paths="*learning/*/level-*.md",
 )
 def find_level_notes(context: FileContext) -> Iterator[Match]:
+    """Match a learning note of 120 words or more."""
     found = _NOTE_PATH.search(context.path)
     if found and len(context.text.split()) >= _MIN_WORDS:
         yield Match(1, len(context.lines), f"{found[1]}/level-{found[2]}")

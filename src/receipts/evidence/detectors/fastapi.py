@@ -29,12 +29,14 @@ _NOT_MODEL_MODULES = frozenset(
 
 @detector("fastapi.app", description="a FastAPI application object")
 def find_apps(context: FileContext) -> Iterator[Match]:
+    """Match a `FastAPI(…)` call in a file that imports fastapi."""
     if context.tree is not None and imports(context.tree, "fastapi"):
         yield from match_calls(context.tree, "FastAPI")
 
 
 @detector("fastapi.route", description="an endpoint function with an HTTP verb decorator")
 def find_route_functions(context: FileContext) -> Iterator[Match]:
+    """Match a route function in a file that imports fastapi."""
     if context.tree is not None and imports(context.tree, "fastapi"):
         yield from order_matches(
             match_definition(function) for function in find_routes(context.tree)
@@ -43,6 +45,7 @@ def find_route_functions(context: FileContext) -> Iterator[Match]:
 
 @detector("fastapi.request_model", description="an endpoint that takes a request model")
 def find_request_models(context: FileContext) -> Iterator[Match]:
+    """Match a route function with a request model parameter."""
     tree = context.tree
     if tree is None or not imports(tree, "fastapi"):
         return
@@ -81,6 +84,7 @@ def _names_model(arg: ast.arg, default: ast.expr | None, models: set[str]) -> bo
 
 @detector("fastapi.http_exception", description="a raised HTTPException with a status code")
 def find_http_exceptions(context: FileContext) -> Iterator[Match]:
+    """Match a `raise HTTPException(…)` that gives a status code."""
     if context.tree is None:
         return
     yield from order_matches(
@@ -95,6 +99,7 @@ def find_http_exceptions(context: FileContext) -> Iterator[Match]:
 
 @detector("fastapi.depends", description="an endpoint with a Depends dependency")
 def find_depends(context: FileContext) -> Iterator[Match]:
+    """Match a route function with a `Depends(…)` parameter."""
     if context.tree is None or not imports(context.tree, "fastapi"):
         return
     yield from order_matches(
@@ -110,5 +115,6 @@ def find_depends(context: FileContext) -> Iterator[Match]:
 
 @detector("fastapi.router", description="an APIRouter or an include_router call")
 def find_routers(context: FileContext) -> Iterator[Match]:
+    """Match a call of `APIRouter(…)` or `include_router(…)`."""
     if context.tree is not None:
         yield from match_calls(context.tree, "APIRouter", "include_router")

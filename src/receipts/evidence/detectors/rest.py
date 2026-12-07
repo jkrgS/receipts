@@ -25,6 +25,7 @@ _PAGE_PARAMETERS = frozenset({"limit", "offset", "page", "page_size", "cursor"})
 
 @detector("rest.verbs", description="endpoints that use three or more HTTP verbs")
 def find_verbs(context: FileContext) -> Iterator[Match]:
+    """Match the routes of a file that uses three or more HTTP verbs."""
     if context.tree is None:
         return
     functions = list(find_routes(context.tree))
@@ -38,6 +39,7 @@ def find_verbs(context: FileContext) -> Iterator[Match]:
 
 @detector("rest.status_codes", description="a route status code or a 4xx HTTPException")
 def find_status_codes(context: FileContext) -> Iterator[Match]:
+    """Match a route decorator with a `status_code`, or a 4xx `HTTPException`."""
     if context.tree is None:
         return
     with_status = {
@@ -67,6 +69,7 @@ def _is_client_error(call: ast.Call) -> bool:
 
 @detector("rest.pagination", description="an endpoint with a limit, offset, page or cursor")
 def find_pagination(context: FileContext) -> Iterator[Match]:
+    """Match a route function with a limit, offset, page or cursor parameter."""
     if context.tree is None:
         return
     yield from order_matches(

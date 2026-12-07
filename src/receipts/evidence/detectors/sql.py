@@ -22,6 +22,7 @@ _INDEX = re.compile(r"\bCREATE\s+(?:UNIQUE\s+)?INDEX\b", re.IGNORECASE)
     paths=("*.py", "*.sql"),
 )
 def find_indexes(context: FileContext) -> Iterator[Match]:
+    """Match `CREATE INDEX` SQL text, or a call of `create_index(…)` or `Index(…)`."""
     if context.path.endswith(".sql"):
         yield from match_lines(context, _INDEX)
         return

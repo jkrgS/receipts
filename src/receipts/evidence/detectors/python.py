@@ -25,6 +25,7 @@ _METHOD_RECEIVERS = frozenset({"self", "cls"})
 )
 def find_typed_functions(context: FileContext) -> Iterator[Match]:
     if context.tree is None:
+    """Match a function whose parameters and return value are all annotated."""
         return
     yield from order_matches(
         match_definition(node)
@@ -46,6 +47,7 @@ def _is_typed(function: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
 @detector("python.dataclass", description="a class decorated with @dataclass")
 def find_dataclasses(context: FileContext) -> Iterator[Match]:
     if context.tree is None:
+    """Match a class decorated with `dataclass`."""
         return
     yield from order_matches(
         match_definition(node)
@@ -58,6 +60,7 @@ def find_dataclasses(context: FileContext) -> Iterator[Match]:
 @detector("python.comprehension", description="a comprehension or a generator expression")
 def find_comprehensions(context: FileContext) -> Iterator[Match]:
     if context.tree is None:
+    """Match a list, set or dict comprehension, or a generator expression."""
         return
     yield from order_matches(
         match_statement(node, scope)
@@ -69,6 +72,7 @@ def find_comprehensions(context: FileContext) -> Iterator[Match]:
 @detector("python.generator", description="a function that yields values")
 def find_generators(context: FileContext) -> Iterator[Match]:
     if context.tree is None:
+    """Match a function whose own body yields."""
         return
     yield from order_matches(
         match_definition(node)
@@ -81,6 +85,7 @@ def find_generators(context: FileContext) -> Iterator[Match]:
 @detector("python.context_manager", description="a with block or a custom context manager")
 def find_context_managers(context: FileContext) -> Iterator[Match]:
     if context.tree is None:
+    """Match a `with` block, a class that is a context manager, or a decorated function."""
         return
     matches: list[Match] = []
     for node, scope in walk_scoped(context.tree):
@@ -107,6 +112,7 @@ def _is_context_manager(node: ast.ClassDef | ast.FunctionDef | ast.AsyncFunction
 @detector("python.custom_exception", description="a custom exception class")
 def find_custom_exceptions(context: FileContext) -> Iterator[Match]:
     if context.tree is None:
+    """Match a class with an exception base."""
         return
     yield from order_matches(
         match_definition(node)
@@ -122,6 +128,7 @@ def find_custom_exceptions(context: FileContext) -> Iterator[Match]:
 @detector("python.pattern_matching", description="a match statement with two or more cases")
 def find_pattern_matching(context: FileContext) -> Iterator[Match]:
     if context.tree is None:
+    """Match a `match` statement with two or more cases."""
         return
     yield from order_matches(
         match_statement(node, scope)

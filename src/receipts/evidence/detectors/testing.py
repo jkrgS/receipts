@@ -18,6 +18,7 @@ from receipts.evidence.detectors.syntax import (
 def find_test_functions(context: FileContext) -> Iterator[Match]:
     if context.tree is None or not is_test_file(context.path):
         return
+    """Match a `test_` function of a test file whose own body asserts."""
     yield from order_matches(
         match_definition(node)
         for node in ast.walk(context.tree)
@@ -31,6 +32,7 @@ def find_test_functions(context: FileContext) -> Iterator[Match]:
 def find_fixtures(context: FileContext) -> Iterator[Match]:
     if context.tree is None:
         return
+    """Match a function decorated with `fixture`."""
     yield from order_matches(
         match_definition(node)
         for node in ast.walk(context.tree)
@@ -43,6 +45,7 @@ def find_fixtures(context: FileContext) -> Iterator[Match]:
 def find_parametrized(context: FileContext) -> Iterator[Match]:
     if context.tree is None:
         return
+    """Match a function decorated with a `mark.parametrize(…)` call."""
     yield from order_matches(
         match_definition(node)
         for node in ast.walk(context.tree)

@@ -77,3 +77,10 @@ def test_every_detector_has_a_short_noun_phrase_for_the_learner() -> None:
         assert 0 < len(found.description) < 60, found.id
         assert not found.description.endswith("."), found.id
         assert found.paths, found.id
+
+
+def test_every_finder_says_in_one_line_what_it_matches() -> None:
+    for registered in REGISTRY.values():
+        doc = (registered.find.__doc__ or "").strip()
+        assert doc, registered.id
+        assert "\n" not in doc, registered.id

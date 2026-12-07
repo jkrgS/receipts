@@ -24,6 +24,7 @@ _IMAGE = re.compile(r"""^\s*image:\s*["']?postgres""")
     paths=("*.py", "compose.y*ml", "docker-compose.y*ml"),
 )
 def find_drivers(context: FileContext) -> Iterator[Match]:
+    """Match a PostgreSQL driver import or URL in Python, or a postgres image in Compose."""
     if not context.path.endswith(".py"):
         yield from match_lines(context, _IMAGE)
         return
@@ -52,5 +53,6 @@ def _is_postgres_url(node: ast.AST) -> bool:
     paths=("migrations/*", "*/migrations/*", "alembic/versions/*", "*/alembic/versions/*"),
 )
 def find_migrations(context: FileContext) -> Iterator[Match]:
+    """Match the whole of a migration file other than `__init__.py`."""
     if get_file_name(context.path) != "__init__.py":
         yield from match_whole_file(context)
