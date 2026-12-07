@@ -29,6 +29,49 @@ def test_install_with_force_says_the_old_hook_runs_first(tmp_path: Path, linked:
     assert lines[1:] == ["Your old hook runs first, as post-commit.local.", INSTALLED]
 
 
+def test_a_plain_install_finds_post_commit_local_and_says_the_old_hook_runs_first(
+    tmp_path: Path, linked: TempRepo
+) -> None:
+    write_foreign_hook(hooks_folder(linked), "post-commit.local")
+    hook = format_path(hooks_folder(linked) / "post-commit")
+
+    assert read_plain(tmp_path, "hook", "install") == [
+        f"Installed the post-commit hook in {hook}.",
+        "Your old hook runs first, as post-commit.local.",
+        INSTALLED,
+    ]
+
+
+def test_force_is_refused_when_post_commit_local_exists_and_changes_nothing(
+    tmp_path: Path, linked: TempRepo
+) -> None:
+    hook = write_foreign_hook(hooks_folder(linked))
+    local = write_foreign_hook(hooks_folder(linked), "post-commit.local")
+    local.write_text("#!/bin/sh\necho older\n", encoding="utf-8")
+
+    result = run_cli(tmp_path, "hook", "install", "--force")
+
+    assert result.exit_code == 1
+    assert squash(result.stderr).splitlines() == [
+        f"Error: {format_path(local)} already exists.",
+        "Move it away, then run the install again.",
+    ]
+    assert (result.stdout, hook.read_text(encoding="utf-8")) == ("", FOREIGN)
+    assert local.read_text(encoding="utf-8") == "#!/bin/sh\necho older\n"
+
+
+def test_install_with_a_hooks_path_inside_git_names_that_folder(
+    tmp_path: Path, linked: TempRepo
+) -> None:
+    linked.git("config", "core.hooksPath", ".git/custom")
+    hook = format_path(linked.root.resolve() / ".git" / "custom" / "post-commit")
+
+    assert read_plain(tmp_path, "hook", "install") == [
+        f"Installed the post-commit hook in {hook}.",
+        INSTALLED,
+    ]
+
+
 def test_install_over_a_foreign_hook_fails_with_the_hint_and_changes_nothing(
     tmp_path: Path, linked: TempRepo
 ) -> None:
