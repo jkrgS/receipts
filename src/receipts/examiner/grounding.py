@@ -9,7 +9,6 @@ from receipts.examiner.schema import (
     ExamContext,
     Excerpt,
     Grade,
-    GradeContext,
     Question,
     Verdict,
 )
@@ -71,7 +70,7 @@ def validate_question(ctx: RunContext[ExamContext], question: Question) -> Quest
     return question
 
 
-def validate_grade(ctx: RunContext[GradeContext], grade: Grade) -> Grade:  # noqa: ARG001
+def validate_grade(grade: Grade) -> Grade:
     """Ask the model to retry a pass that lists missed points."""
     if grade.outcome == "pass" and grade.missed_points:
         raise ModelRetry(
