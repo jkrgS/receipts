@@ -38,7 +38,8 @@ is Mon 7 Dec, and day 5 is Tue 8 Dec.
 3. **Fix everything** (D9). The builder fixes every finding in new commits, nits included, and the
    reviewer runs again on the fixes. The loop ends when the reviewer approves with no findings.
 4. **Push.** The owner approves the push; every push asks first. CI must be green before the next
-   slice starts. The next commit fills in the work log's "Commits" lines.
+   slice starts; while the owner is away (ruling 26), the local gates stand in, and CI checks the
+   backlog before S8. The next commit fills in the work log's "Commits" lines.
 
 ## Slices
 
@@ -223,15 +224,16 @@ and flow test) and §7.
 Specs: examiner §1–6 and §9; evidence §6 (step 7); architecture §1–4, §6 ("What S6 adds to the
 commands" and its flow test), §7 and §8.
 
-- [ ] `examiner/schema.py`, `prompts.py`, `agents.py` (with the banner off), `grounding.py`
-  (`check_citations`, `validate_verdict`), `guard.py` (`injection_suspected`, `guard_verdict`),
-  `faults.py` (`build_fault_models`) and `service.py` (`examine`, `describe_failure`), and
+- [ ] `examiner/schema.py`, `context.py` (`make_context`), `prompts.py`, `agents.py` (with the
+  banner off), `grounding.py` (`check_citations`, `validate_verdict`), `guard.py`
+  (`injection_suspected`, `guard_verdict`), `faults.py` (`build_fault_models`), `failures.py`
+  (`describe_failure`, `log_failure`) and `service.py` (`Answer`, `run_agent`, `examine`), and
   `Settings.find_missing_key`, with every test in examiner §9; `tests/conftest.py` removes the two
-  key variables as it is imported
+  key variables as it is imported and keeps them in `REMOVED_KEYS`
 - [ ] `domain/exams.py` (`VerdictOutcome`, `CitedLine`, `VerdictView`, `ExamView`),
-  `service/exam_records.py` and `service/examining.py`, with their tests (examiner §5 and §9);
-  `verify` examines inline, starts the background exam, or defers with `--no-exam` (evidence §6,
-  step 7), tested for each case
+  `service/exam_records.py` and `service/examining.py`, with `hold_exam_lock`, and their
+  tests (examiner §5 and §9); `verify` examines inline, starts the background exam, or defers with
+  `--no-exam` (evidence §6, step 7), tested for each case
 - [ ] `cli/exam.py` (`receipts exam [STEP] [--pending] [--quiet]`), `verify --no-exam`, and
   `cli/render/exams.py`: the exam block in `verify`, `exam` and `receipt`, and `next`'s micro-task
   line; a CliRunner test for each, with the fake examiner and with faults
@@ -244,18 +246,82 @@ commands" and its flow test), §7 and §8.
   findings, and CI is green after the owner pushes
 - [ ] **Checkpoint:** all five capabilities work, ready for the owner to try. Push.
 
-### S7 Extensions (day 5 afternoon). Log a new decision whenever a real choice comes up
+### S7 Extensions (day 5)
 
-- [ ] The 19 detectors marked S7 in evidence §3, with the commit detector framework, and the full
-  coverage test (architecture §7)
-- [ ] E1 post-commit hook (evidence §7)
-- [ ] E2 `receipts defend` (examiner §7)
-- [ ] E3 `receipts demo`: `data/demo/` holds Maya's commits as files plus a `script.toml` of steps,
-  and `--pause` waits for Enter between commits
-- [ ] E4 evals (examiner §8), with the results in the README
-- [ ] E5 `receipts export`
-- [ ] E6 `receipts scan` (only if time allows)
-- [ ] E7 free-text goals (only if time allows)
+S7 runs as five slices, in this order, each built and reviewed like the others. They follow what
+the video needs: the hook and `defend` first, then the montage's demo, export and evals, then the
+other detectors. E6 and E7 come only if the day allows.
+
+A new choice goes in a plan ruling. It becomes a decision, `D13` and on, only when no decision so
+far covers it, and its entry first frees its own lines elsewhere in the work log, which must stay
+under 200 lines.
+
+#### S7a Post-commit hook. `Decision: D3`
+
+Specs: evidence §6 and §7 (E1); examiner §5 (`start_background_exam`); architecture §1–3 and
+§6–8.
+
+- [ ] `GitRepo.hooks_dir` and `common_dir`, `service/hooks.py` (`install_hook`, `uninstall_hook`),
+  `receipts hook install|uninstall` with `cli/render/hooks.py`, `verify --hook` with
+  `verify(..., background=...)` and `command_session(..., hook=...)`, and every test evidence §7
+  lists, the end-to-end hook included; `service/hooks.py`'s per-file ignore goes
+- [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
+  findings, and CI is green after the owner pushes
+
+#### S7b Explain-back. `Decision: D2`, `Decision: D7`
+
+Specs: examiner §1, §2, §4, §5, §6 and §7 (E2); evidence §4; architecture §1–3, §6 and §7.
+
+- [ ] The contracts and views, the two agents with their instructions, validators and prompt,
+  `guard_grade`, `ask` and `grade`, `service/defending.py`, the views and template in
+  `service/exam_records.py`, `receipts defend`, `exam --pending` grading defenses, the defense in
+  `receipt`, `examine_receipt` keeping `DEFENDED`, and every test examiner §7 lists; S6's test and
+  golden of `No exams pending.` updated to `No exams or defenses pending.`
+- [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
+  findings, and CI is green after the owner pushes
+
+#### S7c Demo and export. `Decision: D3`, `Decision: D11`
+
+Specs: architecture §6 (E3 and E5) and §8; evidence §4 and §6 (`parse_github_repo`,
+`build_commit_link`).
+
+- [ ] E3: `domain/demo.py`, `catalog/demo.py`, `data/demo/script.toml`, `service/demo.py`,
+  `handle_errors`, `receipts demo` with `cli/render/demo.py`, and its tests, the whole demo run
+  with `--no-llm` included
+- [ ] E5: `parse_github_repo` and `build_commit_link`, `service/exporting.py`, `receipts export`
+  with `cli/render/exports.py`, and its tests
+- [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
+  findings, and CI is green after the owner pushes
+
+#### S7d Evals. `Decision: D7`
+
+Specs: examiner §1 (`make_context`), §5 (`run_agent`), §8 and §9; architecture §7 and §8.
+
+- [ ] E4: `evals/` with its 12 cases, `load_cases`, `run_cases`, `render_table`,
+  `python -m evals.examiner`, the `eval_keys` fixture and `tests/evals/`; `evals` in mypy's
+  `files`
+- [ ] One run against the real API, by the owner with their key, with its table in the README
+- [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
+  findings, and CI is green after the owner pushes
+
+#### S7e The other 19 detectors. `Decision: D1`
+
+Specs: evidence §2 (the commit detectors) and §3 (the rows marked S7); examiner §7 (the commit
+hit's template question); architecture §6 and §7.
+
+- [ ] The commit detector framework (`CommitDetector`, `commit_detector`, `COMMIT_REGISTRY`,
+  `run_commit`), `verify` running the commit detectors first (evidence §6, step 4), and commit
+  hits shown as evidence §2 says in `verify`, `receipt`, `export`, the exam block's `Cited` line,
+  and `defend`'s template and focus line
+- [ ] The 19 detectors marked S7, each with a positive and a negative case, and the full coverage
+  test (architecture §7)
+- [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
+  findings, and CI is green after the owner pushes
+
+#### Only if the day allows
+
+- [ ] E6 `receipts scan`
+- [ ] E7 free-text goals
 
 ### S8 Submission (day 5 evening, before Wed 09:00 CET)
 
@@ -283,7 +349,7 @@ commands" and its flow test), §7 and §8.
 | 0:15 | `receipts init`: Maya's profile, her skills and the goal "Python backend engineer" (capability 1) |
 | 0:35 | `receipts gap`: missing skills from the graph, transfer from Express and Jest; `--add Kubernetes --remove "GitHub Actions"` (capability 2) |
 | 0:55 | `receipts path`: 17 steps in waves, minutes after transfer, the proof each needs, ETA at 20 min a day (capability 3) |
-| 1:15 | `git commit` → the hook prints a receipt; `receipts verify` shows the examiner's verdict, citations and micro-task (capabilities 4 and 5) |
+| 1:15 | `git commit` → the hook prints a receipt; `receipts receipt 1` shows the verdict, citations and micro-task the background exam wrote (capabilities 4 and 5) |
 | 1:50 | `RECEIPTS_LLM_FAULT=timeout`: the receipt stays evidenced and the exam is queued; then `receipts exam --pending` succeeds |
 | 2:10 | `receipts defend`: a question about her own line, an answer, a grade, the proof becomes defended |
 | 2:25 | Goal changes to AI engineer: the path diff shows progress carried over (capability 4) |
@@ -421,3 +487,22 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     CLI shows of an exam into `domain/exams.py`, because the CLI may not import `examiner`. It
     also kept developers' keys out of the tests, gave the run three request timeouts' worth of
     time, and named the outputs of S5b's commands that the offline exam changes.
+25. **S7, day 4:** before S7, the planner settled the extensions' contracts, and the findings of two
+    spec review rounds, 52 and then 23, are fixed. S7 splits into five slices: the hook,
+    explain-back, demo and export, evals, then the other detectors, so what the video shows comes
+    first. The hook refuses a hooks folder outside `.git`, because it holds absolute paths, and
+    every child Python runs with `-P`, so a learner's own `receipts.py` can't stand in for the
+    package. A proof never moves down, except that an exam's `not_evidence` rejects: an exam keeps
+    `DEFENDED`, a defended step can't be defended again, and a defense can't lift a rejected
+    receipt. The demo keeps its files' text in its script, so no gate reads them as code, runs in a
+    sandbox with git's global config shut out, and shows neither the hook nor `defend`, which the
+    video shows live. Commit hits sit on line 1, so the examiner can cite them. S6's runner and
+    failure texts moved into `run_agent` and `examiner/failures.py` before S6 is built, and every
+    new flag keeps ruling 23's single names: `--hook`, `--force`, `--repo`, `--pause`, `--no-llm`,
+    `--dir`, `--out`. The exam lock uses `fcntl`, so receipts runs on macOS and Linux only, as its
+    `/bin/sh` hook does.
+26. **Process, day 4 (D12):** the owner approved working through the night. A slice goes on once the
+    review of the one before approves and the local gates pass, which are the commands CI runs;
+    pushes wait until the owner is back, and CI then checks the whole backlog. Every spec edit asks
+    the owner first, so a spec fix found while they sleep becomes a ruling here. The builder
+    follows the ruling, and the spec catches up in the morning.

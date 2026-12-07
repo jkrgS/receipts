@@ -220,8 +220,18 @@ the order the finder yields them:
   and comment lines included, so the examiner can tell new code from context.
 
 `run_commit` (from S7) yields one `Hit` for each commit detector whose `matches(subject)` is true:
-`path=""`, both lines 0, `symbol` the commit's sha, `excerpt` the redacted subject and `added`
-empty.
+`path=""`, both lines 1, `symbol` the commit's sha, `excerpt` the redacted subject and
+`added=(1,)`. Line 1 lets the examiner cite the subject, since a `Citation` starts at line 1.
+Commit hits show differently:
+
+- `verify` and `receipt` show `commit {sha[:7]}: {excerpt}` instead of
+  `{path}:{lines} · {detector}`, and `receipt` prints no numbered excerpt and no permalink after
+  it.
+- `export`'s evidence line reads ``- Evidence: commit [`{sha[:7]}`]({commit link}): {excerpt}``,
+  with the link only for a GitHub remote.
+- `defend`'s template question reads `In commit {commit} you wrote: …` (examiner §7).
+- A citation with an empty path shows as `commit {sha[:7]}` instead of `{path}:{line}`, in the
+  exam block's `Cited` line and in `defend`'s focus line, whoever asked the question.
 
 ## 3. Detectors, v1
 
@@ -516,7 +526,10 @@ hit's lines on GitHub:
 
 - It reads the owner and the repository from a remote on `github.com`, in any case: a URL with a
   scheme whose path is `/{owner}/{repo}`, or an scp-style `[user@]github.com:{owner}/{repo}`. A
-  trailing `/` and then a trailing `.git` are removed first.
+  trailing `/` and then a trailing `.git` are removed first. From S7 (E5), that reading is
+  `parse_github_repo(remote_url: str | None) -> tuple[str, str] | None`, which `build_permalink`
+  calls, and `build_commit_link(remote_url: str | None, sha: str) -> str | None` uses it to give
+  `f"https://github.com/{owner}/{repo}/commit/{sha}"`.
 - It returns `f"https://github.com/{owner}/{repo}/blob/{hit.commit_sha}/{path}#L{start}-L{end}"`,
   with `#L{start}` alone when the hit is one line, and the path through `urllib.parse.quote`.
 - It returns `None` for no remote, another host, any other path shape, or a commit hit (`path`
@@ -529,12 +542,96 @@ in `domain/hits.py`, numbers an excerpt's lines for both the CLI and the examine
 
 ## 7. Post-commit hook (`service/hooks.py`, E1)
 
-- `install(repo)` writes `<git rev-parse --git-path hooks>/post-commit`. This respects
-  `core.hooksPath`.
-- The hook is `#!/bin/sh` with a marker line `# receipts post-commit hook`, and runs
-  `"<absolute receipts executable>" verify --hook --repo "<root>" || true`.
-- If a post-commit hook exists without the marker, install refuses unless `--force` is given. With
-  `--force` it chains the old hook: the old one is renamed to `post-commit.local` and called first.
-- `uninstall` removes only a hook that carries the marker, and restores `post-commit.local`.
-- The hook never fails a commit, and adds no more than about 1 s to it: the exam runs in the
-  background.
+```python
+@dataclass(frozen=True, slots=True)
+class HookChange:
+    repo: RepoLink; hook: Path; changed: bool; chained: bool
+    # changed: the hook was written or removed; chained: a post-commit.local exists afterwards
+
+def install_hook(session: Session, profile: Profile, start: Path, *, force: bool) -> HookChange
+def uninstall_hook(session: Session, profile: Profile, start: Path) -> HookChange
+```
+
+- Both find the linked repository around `start` with `find_repo` (§6). The hooks folder is
+  `GitRepo.hooks_dir()`, a new method that runs `git rev-parse --git-path hooks` in the root and
+  resolves its answer against the root, so `core.hooksPath` is respected. The hook is
+  `post-commit` in that folder.
+- A hooks folder outside the repository's common git folder is refused. That folder is
+  `GitRepo.common_dir()`, a new method that runs `git rev-parse --git-common-dir` and resolves
+  its answer against the root; a linked worktree keeps its hooks there too. It is refused because
+  the hook holds absolute paths and must never be committed or shared. Such a folder comes from
+  `core.hooksPath`, like this project's own `.githooks`:
+
+  ```python
+  ReceiptsError(f"{format_path(folder)} is outside .git: core.hooksPath points there.", "Unset core.hooksPath for this repository, or add the hook yourself.")
+  ```
+
+- The hook is this script, written as UTF-8 and made executable (`0o755`), with each value
+  passed through `shlex.quote`:
+
+  ```sh
+  #!/bin/sh
+  # receipts post-commit hook
+  [ -x "$(dirname "$0")/post-commit.local" ] && "$(dirname "$0")/post-commit.local" "$@"
+  {python} -P -m receipts --home {home} --profile {handle} verify --hook --repo {root} || true
+  ```
+
+  `{python}` is `sys.executable`, `{home}` is `settings.home`, and `{root}` is the repository's
+  root, all absolute: the file lives in `.git`, never in a commit or on screen. `-P` keeps the
+  repository's own files off Python's path, so a `receipts.py` committed there can't stand in for
+  the package. The chain line is always there, and does nothing without a `post-commit.local`.
+  `|| true` also covers a usage error (exit 2).
+- `install_hook` writes the hook when there is none, or when the one there carries the marker line
+  `# receipts post-commit hook`, so installing twice is safe, and creates the hooks folder when it
+  is missing. A hook without the marker raises the first error below, unless `force` is set: then
+  it is renamed to `post-commit.local` first. A `post-commit.local` that already exists is never
+  overwritten: `force` then raises the second. A repository has one receipts hook.
+
+  ```python
+  ReceiptsError(f"{format_path(hook)} already exists.", "Run receipts hook install --force to keep it: receipts calls it first.")
+  ReceiptsError(f"{format_path(local)} already exists.", "Move it away, then run the install again.")
+  ```
+
+- `uninstall_hook` removes only a hook that carries the marker, and renames `post-commit.local`
+  back to `post-commit` when it exists. With no marked hook it changes nothing (`changed` false).
+- `receipts hook install [--repo PATH] [--force]` and `receipts hook uninstall [--repo PATH]`
+  print through `cli/render/hooks.py`. PATH defaults to the current folder, as in `verify`, and
+  each flag has its one name (ruling 23). Install prints these lines, the second only when
+  `chained`:
+
+  ```text
+  Installed the post-commit hook in {format_path(hook)}.
+  Your old hook runs first, as post-commit.local.
+  Each commit now runs receipts verify; exams run in the background.
+  ```
+
+  Uninstall prints `Removed the post-commit hook from {format_path(hook)}.`, then
+  `Restored your old hook.` when `chained`; or, when nothing changed,
+  `No receipts hook in {format_path(root)}.`
+
+**`verify --hook`** is what the hook runs:
+
+- `verify(..., background: bool = False)`: with `background`, `exam_mode` `inline` acts as
+  `background` for this run; `off` stays off, and `--no-exam` still starts no exam.
+- Output is terse, on stdout: one line per issued receipt,
+  `receipts: receipt for {title} ({skill} {level})`, then
+  `receipts: exams run in the background; receipts status shows them.` when a background exam
+  started. Nothing else: no scan line, warnings, panel, progress or `Next:` line.
+- It always exits 0. `command_session(ctx, *, hook: bool = False)`: with `hook`, any error, an
+  unexpected one included, prints one line to stderr, `receipts: {message}`, with no hint, and
+  the command exits 0; `--debug` still raises.
+- The hook never fails a commit. It adds a second or two to it, the time Python and pydantic-ai
+  take to start plus one commit's scan; the exam runs in the background.
+
+Tests on temporary repos:
+
+- `install_hook` and `uninstall_hook`: a fresh install, its mode `0o755` and its text; a second
+  install; a foreign hook refused, then chained with `force`; an existing `post-commit.local`;
+  `core.hooksPath` inside `.git` and outside it; uninstall with and without a chained hook; and
+  no hook. One test quotes a home path that holds a space and a `'`.
+- The CLI's output for each case.
+- End to end, with `RECEIPTS_EXAM_MODE=off`: install the hook, put a `post-commit.local` that
+  writes a file, commit a file that earns a receipt, and find the receipt in the store and the
+  file written.
+- `verify --hook`: its output, the background start (with `subprocess.Popen` replaced), and exit
+  code 0 on an error.

@@ -14,6 +14,7 @@ receipts is one Python package, installed as a CLI. It runs locally:
 - State lives in a SQLite file under the user's data directory.
 - Practice repos are read with the `git` binary.
 - The only network call is the LLM.
+- It runs on macOS and Linux: the hook is a `/bin/sh` script, and the exam lock uses `fcntl`.
 
 ```
 src/receipts/
@@ -31,15 +32,17 @@ src/receipts/
     replan.py              PlanInputs, plan_inputs(), describe_change() (planning spec §7)
     hits.py                Hit, StoredHit: what detectors find and what the store keeps; build_permalink(), number_lines() from S5b
     receipts.py            ExamStatus, Receipt, view_receipts() (§5), from S5b
-    exams.py               VerdictOutcome, CitedLine, VerdictView, ExamView: what the CLI shows of an exam, from S6
+    exams.py               VerdictOutcome, CitedLine, VerdictView, ExamView: what the CLI shows of an exam, from S6; GradeMark, QuestionView, GradeView, DefenseView from E2
+    demo.py                DemoFile, DemoStep: the demo's script (E3)
   catalog/                 packaged data to domain types, validated with Pydantic, cached with functools.cache
     loader.py              build_graph(), build_catalog(); cached load_graph(), load_catalog(); exports CatalogError
     _read.py               CatalogError, read_file(), find_skill(), require_unique(): the readers' shared helpers, private to the package
     _schema.py             the Pydantic models of the TOML files, private to the package
     _steps.py              build_steps(): the step files' rules, private to the package
     _version.py            hash_toml_files(): the catalog's version, private to the package
+    demo.py                load_demo_script(): the demo's script (E3)
   evidence/                git to hits
-    git.py                 GitRepo, Commit, FileChange, BlobReader, NotAGitRepoError
+    git.py                 GitRepo, Commit, FileChange, BlobReader, NotAGitRepoError; GitRepo.hooks_dir(), common_dir() from E1
     detectors/__init__.py  imports every detector module; re-exports the framework, run_file(), run_commit()
     detectors/framework.py Match, FileContext, Detector, CommitDetector, REGISTRY, COMMIT_REGISTRY, detector(), commit_detector()
     detectors/syntax.py    the shared AST helpers: imports(), dotted(), routes(), scoped(), sql_texts(), …
@@ -49,13 +52,15 @@ src/receipts/
     redact.py              redact()
     match.py               requirements_met(), pick_evidence()
   examiner/                the LLM (pydantic-ai)
-    schema.py              Citation, Verdict, Excerpt, ExamContext, ExamOutcome, ExamRecord; Question, Grade from E2
-    agents.py              model_settings(), build_examiner(); the questioner and grader from E2
-    prompts.py             EXAMINER_INSTRUCTIONS, render_exam_prompt(); E2's instructions and prompt from E2
-    grounding.py           check_citations(), validate_verdict()
-    guard.py               injection_suspected(), guard_verdict()
+    schema.py              Citation, Verdict, Excerpt, ExamContext, ExamOutcome, ExamRecord; Question, Grade, GradeContext, Defense from E2
+    agents.py              model_settings(), build_examiner(); build_questioner(), build_grader() from E2
+    prompts.py             EXAMINER_INSTRUCTIONS, render_exam_prompt(); QUESTIONER_INSTRUCTIONS, GRADER_INSTRUCTIONS, render_grade_prompt() from E2
+    grounding.py           check_citations(), validate_verdict(); validate_question(), validate_grade() from E2
+    context.py             make_context(): the agents' deps from a step's template and its evidence
+    failures.py            describe_failure(), log_failure(): the failure texts and the log
+    guard.py               injection_suspected(), guard_verdict(); guard_grade() from E2
     faults.py              build_fault_models(): FunctionModel fakes behind RECEIPTS_LLM_FAULT
-    service.py             examine(), describe_failure(); ask(), grade() from E2: never raise
+    service.py             Answer, run_agent(), examine(); ask(), grade() from E2: never raise
   store/
     db.py                  connect(), MIGRATIONS, now()
     store.py               Store: one connection, one object per table (§5)
@@ -63,25 +68,27 @@ src/receipts/
   service/                 use cases the CLI calls; the only layer that combines IO and domain
     session.py             Session, open_session(): what one command works with (§6)
     profiles.py  planning.py   from S4; scanning.py  verifying.py  progress.py  receipts.py from S5b
-    examining.py  exam_records.py   from S6; hooks.py  demo.py from S7
+    examining.py  exam_records.py   from S6; exam_records.py gains E2's template question and views
+    hooks.py  defending.py  demo.py  exporting.py   from S7 (E1, E2, E3, E5)
   cli/
     __init__.py            app = typer.Typer(...), the global options; registers every command
-    context.py             Options, command_session(): settings, the session, and error handling
+    context.py             Options, command_session() (with `hook` from E1), handle_errors() from E3: settings, the session, and error handling
     profile.py             init and the `profile` sub-app
     gap.py  link.py  path.py   goals and gap; link; path
     progress.py            verify, next and status, from S5b
     receipts.py            receipt, claim and skip, from S5b
-    exam.py  hook.py  demo.py   from S6 and S7
+    exam.py                exam, from S6
+    hook.py  defend.py  demo.py  export.py   from S7 (E1, E2, E3, E5)
     render/                the Rich consoles, tables and panels: all output, no decisions (S4 turns
                            the S1 module render.py into this package)
       __init__.py          console, err_console (stderr), print_error(), print_version(); pluralize() from S5b
-      profiles.py  plans.py   from S4; progress.py  receipts.py from S5b; exams.py from S6; one module per group after that
+      profiles.py  plans.py   from S4; progress.py  receipts.py from S5b; exams.py from S6; hooks.py  defenses.py  demo.py  exports.py from S7
   data/
     skills.json            byte-identical to /skills.json (a test enforces it)
     catalog/edges.toml  roles.toml  transfer.toml  steps/<skill-slug>.toml
     demo/                  Maya's scripted commits (E3)
 tests/                     mirrors src/receipts/; conftest.py holds the shared fixtures
-evals/                     examiner eval cases (E4), opt-in
+evals/                     examiner eval cases (E4), opt-in: cases/*.toml, cases.py, examiner.py
 scripts/githooks/          commit_msg.py, pre_push.py: the logic behind .githooks/ (standard library only)
 .githooks/                 commit-msg, pre-push: two-line shims that run scripts/githooks (§9)
 .github/workflows/ci.yml   the gates and the commit rules on every push and pull request (§9)
@@ -406,11 +413,11 @@ usage error.
 | `receipts verify [--repo PATH] [--hook] [--no-exam]` | Scan new commits, issue receipts, examine them (per `exam_mode`), and print the report. PATH, an existing folder, defaults to the current one and selects the linked repository around it (evidence §6). `--no-exam` (S6) skips the exam this time and leaves it pending. `--hook` (S7) means terse output, background exams and always exit 0. |
 | `receipts next` | The next step: task, proof needed, sessions, and from S6 the last micro-task if any. |
 | `receipts status` | Progress by proof level, proven level per skill, ETA, and pending exams. |
-| `receipts receipt STEP` | One receipt: hits with excerpts, a permalink if the remote is GitHub, and from S6 and S7 the verdict and defence. |
+| `receipts receipt STEP` | One receipt: hits with excerpts, a permalink if the remote is GitHub, and from S6 and S7 the verdict and defense. |
 | `receipts claim STEP` / `skip STEP --reason TEXT` | Mark a step done without evidence. |
-| `receipts exam [STEP] [--pending] [--quiet]` | Examine one receipt, or all pending ones. `--quiet` prints nothing (the hook's background run). |
+| `receipts exam [STEP] [--pending] [--quiet]` | Examine one receipt, or all pending ones, and from E2 grade the pending defenses. `--quiet` prints nothing (the hook's background run). |
 | `receipts defend STEP` | Explain-back (E2). |
-| `receipts hook install \| uninstall` | Post-commit hook (E1). |
+| `receipts hook install [--repo PATH] [--force] \| uninstall [--repo PATH]` | Post-commit hook (E1, evidence §7). |
 | `receipts demo [--dir D] [--pause] [--no-llm]` | Sandbox demo (E3). |
 | `receipts export [--out FILE]` | Proof portfolio (E5). |
 | `receipts doctor` | git version, DB path, whether an LLM key is present (never its value), the active fault. |
@@ -743,11 +750,12 @@ as in `typer.Option("--pending", help=...)`, so Typer adds no `--no-pending`, `-
 - `verify [--repo PATH] [--no-exam]`: each issued receipt's line shows its proof as saved after
   the exam, and its hits are followed by its exam block when an exam ran. The report's `deferred`
   sentence, when set, comes after the receipts.
-- `exam [STEP] [--pending] [--quiet]` takes a STEP or `--pending`. The revision panel comes first
-  when the view has a diff. Each result prints the receipt line as `verify` does, its hits and its
-  exam block, with a blank line between results. `--pending` with none pending prints
-  `No exams pending.` `--quiet` prints nothing on stdout, for the background run; errors still go
-  to stderr. Neither a STEP nor `--pending`, or both, raise:
+- `exam [STEP] [--pending] [--quiet]` takes a STEP or `--pending`, and holds `hold_exam_lock`
+  (examiner §5) around all its work. The revision panel comes first when the view has a diff. Each
+  result prints the receipt line as `verify` does, its hits and its exam block, with a blank line
+  between results. `--pending` with none pending prints `No exams pending.` (from E2,
+  `No exams or defenses pending.`). `--quiet` prints nothing on stdout, for the background run;
+  errors still go to stderr. Neither a STEP nor `--pending`, or both, raise:
 
   ```python
   ReceiptsError("Name a step, or pass --pending.", "receipts exam 3, or receipts exam --pending.")
@@ -798,6 +806,169 @@ with the quote `def add(a: int, b: int) -> int:`, and its micro-task is
 5. `receipt 1` prints its line with `examined`, `Exam: done` and the verdict's block.
 6. `next` prints, last,
    `Micro-task from Typed functions and modules: Add a docstring to add in app/util.py line 1.`
+
+**E3: `receipts demo [--dir D] [--pause] [--no-llm]`** (`service/demo.py`, `cli/demo.py`,
+`cli/render/demo.py`). The demo replays Maya's week in a sandbox, for judges and for the video. It
+never touches the learner's own home, database or repositories.
+
+```python
+@dataclass(frozen=True, slots=True)
+class DemoFile:                                          # domain/demo.py
+    path: str; text: str
+
+@dataclass(frozen=True, slots=True)
+class DemoStep:
+    say: str | None; env: Mapping[str, str]; llm: bool
+    run: tuple[str, ...] | None; commit: str | None; files: tuple[DemoFile, ...]
+
+def load_demo_script() -> tuple[DemoStep, ...]           # catalog/demo.py, cached
+def run_demo(script: Sequence[DemoStep], folder: Path | None, *, no_llm: bool,
+             show: Callable[[str], None], wait: Callable[[], None]) -> Path   # service/demo.py
+```
+
+- **Script.** `data/demo/script.toml` holds the steps; `catalog/demo.py` reads it with `tomllib`
+  and validates it with a private Pydantic model. The file is a list `step`. Each has an optional
+  `say`, an optional `env` table of strings, an optional `llm` flag (default `false`), and exactly
+  one of `run`, a receipts command's arguments, or `commit`, a message, with a list `file` of
+  `{path, text}` tables. The texts live in the script, not as `.py` files in the package, so no
+  gate reads them as code. A script that breaks these rules raises `CatalogError`.
+- **Sandbox.** `folder` defaults to a new folder from `tempfile.mkdtemp(prefix="receipts-demo-")`;
+  `run_demo` creates one that is missing, and returns it. The demo ignores the global `--home`: its
+  home is always the sandbox's. Inside, `home/` is the demo's receipts home and `repo/` is Maya's
+  practice repository: `git init -q -b main`, then `git config user.name Maya` and
+  `git config user.email maya@example.com` in that repository only. A folder that exists and isn't
+  empty raises:
+
+  ```python
+  ReceiptsError(f"{format_path(folder)} isn't empty.", "Pass --dir with a new or empty folder.")
+  ```
+
+- **Environment.** Every child process gets the learner's environment without any `GIT_*` or
+  `RECEIPTS_*` variable, except `RECEIPTS_MODEL` and `RECEIPTS_FALLBACK_MODEL`. It adds
+  `GIT_CONFIG_GLOBAL=os.devnull` and `GIT_CONFIG_NOSYSTEM=1`, so no global hook, signing or
+  template applies, then the step's `env`. With `no_llm`, every command also gets
+  `RECEIPTS_EXAM_MODE=off`.
+- **Run.** Steps are numbered from 1, in script order. With `no_llm`, a step marked `llm = true`
+  is skipped. For each step that runs: `wait()` before every step after the first that ran, then
+  `show(f"# {say}")` when there is a `say`.
+  - A `run` step shows `$ {env}receipts {shlex.join(run)}`, where `{env}` is each pair of the
+    step's `env` as `NAME=value` and a space, or nothing; item 6's `verify` shows the first line
+    below. Then it runs the second in `repo/`, its output going straight to the terminal.
+
+    ```python
+    "$ RECEIPTS_LLM_FAULT=timeout RECEIPTS_LLM_TIMEOUT=3 receipts verify"
+    [sys.executable, "-P", "-m", "receipts", "--home", str(home), *run]
+    ```
+
+  - A `commit` step writes its files into `repo/` (creating folders), shows
+    `$ git commit -m {shlex.quote(message)}`, and runs `git add` on the files and
+    `git commit -q -m message`, capturing git's output.
+  - A command that exits with a code other than 0 stops the demo. `{what}` is `receipts {run[0]}`
+    or `git {subcommand}`, and a failed git command's stderr, through `mask_home`, is the hint:
+
+    ```python
+    ReceiptsError(f"The demo stopped at step {n}: {what} exited with {code}.", hint)
+    ```
+
+    `hint` is git's stripped stderr through `mask_home`, or `None` for a receipts command, whose
+    output has already reached the terminal.
+
+- The CLI goes through `handle_errors(ctx)`, split out of `command_session`, which wraps it: the
+  same error handling, without opening a session, so the learner's home and database stay
+  untouched. Its `show` prints through `cli/render/demo.py` and flushes stdout before each child
+  starts; its `wait` reads a line when `--pause` is set and does nothing otherwise. Each flag has
+  its one name (ruling 23). At the end it prints:
+
+  ```text
+  Demo done. Its data is in {format_path(folder)}; delete the folder when you're done, or run receipts --home {format_path(folder / "home")} status to look around.
+  ```
+
+**Maya's week** (`script.toml`). The `say` lines are the builder's to write, one short sentence
+each. The steps, in order:
+
+1. `init --handle maya --goal python-backend --daily-minutes 20 --years 5`, which links `repo/`.
+2. Her ten skills, one `profile skill set` step each, with the levels and years of
+   `tests/personas.py`; only the first has a `say`.
+3. `gap --add Kubernetes --remove "GitHub Actions"`, then `path`.
+4. Commit `app/util.py` (S5b's flow test's file), then `verify`.
+5. Commit `app/main.py` (S5b's flow test's file), then `verify`, then `next`.
+6. Commit `tests/test_util.py`, below, then `verify` with `env` `RECEIPTS_LLM_FAULT = "timeout"` and
+   `RECEIPTS_LLM_TIMEOUT = "3"`, then `status`, then `exam --pending` (`llm = true`). Under
+   `no_llm` the fault does nothing, because the exam is off.
+7. `export`, then `profile goal set ai-engineer-python`, then `path`, which shows the revision panel
+   with progress carried over.
+
+The first line below is a label, as in S5b's files, not part of the file:
+
+```python
+# tests/test_util.py
+from app.util import add, greet, is_even
+
+
+def test_add() -> None:
+    assert add(2, 3) == 5
+
+
+def test_greet() -> None:
+    assert greet("Maya") == "Hello, Maya!"
+
+
+def test_is_even() -> None:
+    assert is_even(4)
+```
+
+The demo shows neither the hook nor `defend`: both need a terminal of their own, and the video
+shows them live (ruling 25).
+
+Tests: the script loads; a bad script raises `CatalogError`; the whole demo runs with `no_llm` in
+`tmp_path` and ends with three evidenced receipts, Python 1, FastAPI 1 and Automation Testing 1; a
+folder that isn't empty is refused; `wait` runs once before each step after the first; a step that
+fails stops the demo with its message; and a `GIT_DIR` set in the environment changes nothing.
+
+**E5: `receipts export [--out FILE]`** (`service/exporting.py`, `cli/export.py`,
+`cli/render/exports.py`). `export` writes the profile's proof portfolio, for `--profile` or the
+active one, as Markdown: to stdout, or to FILE, overwriting it, with `Wrote {format_path(FILE)}.`
+printed instead. A FILE whose folder doesn't exist raises
+`ReceiptsError(f"{format_path(FILE.parent)} doesn't exist.")`. It needs a goal (`require_goal`),
+refreshes the path, and prints no panel. The render prints the text with
+`console.print(text, markup=False, highlight=False, emoji=False, soft_wrap=True)`, so Rich neither
+reads its brackets as markup, nor its `:name:` codes as emoji, nor wraps its links.
+
+```markdown
+# Proof portfolio: {handle}
+
+Goal: {goal title} · path revision {n} · exported {today}
+
+{done} of {total} steps done. Proof: claimed {a} · evidenced {b} · examined {c} · defended {d} · rejected {e}
+
+## {position}. {title} ({skill} {level}) · {proof}
+
+- Commit: [`{sha[:7]}`]({commit link})
+- Evidence: [`{path}:{lines}`]({permalink}) · {detector description}
+- Exam: {outcome} at level {level}, by {model}: {reasoning}
+- Defense: {mark}, graded by {graded_by}
+- Skipped: {reason}
+
+## Still to do
+
+- {position}. {title} ({skill} {level})
+```
+
+- `{done}` counts the DONE and SKIPPED steps. There is one `##` section per step of the current
+  path that has a receipt, in path order. Each line appears only when it applies: `Commit` for a
+  receipt with a commit, one `Evidence` line per linked hit, `Exam` with a verdict, `Defense` with
+  a graded defense, `Skipped` for a skip. Outcomes read as in the exam block (`needs work`), and
+  the reasoning has every run of whitespace joined into one space. A link needs a GitHub remote;
+  without one, the text stays in its backticks and the brackets and link go. `{lines}` reads as
+  in `receipt`.
+- `## Still to do` lists the steps with no receipt, or with a rejected one, and is left out when
+  there are none.
+- The portfolio holds no code excerpt, no home path and no email: only titles, links, verdicts,
+  and a commit hit's redacted subject.
+- `parse_github_repo` and `build_commit_link` (evidence §6) give the links.
+
+Tests: a portfolio with each kind of line, with and without a GitHub remote; `--out` writing and
+overwriting the file, and a missing folder; no goal; and an empty path.
 
 ## 7. Tests (`tests/`)
 
@@ -883,16 +1054,17 @@ max-args = 8
 [tool.ruff.lint.per-file-ignores]
 # These run git with argument lists and a fixed executable name, so S603 and S607 don't apply.
 "src/receipts/evidence/git.py" = ["S603", "S607"]
-"src/receipts/service/hooks.py" = ["S603", "S607"]
 # This one starts receipts itself with an argument list, so S603 doesn't apply; sys.executable is absolute, so S607 never fires.
 "src/receipts/service/examining.py" = ["S603"]
+# The demo runs git and receipts in its sandbox with argument lists (E3).
+"src/receipts/service/demo.py" = ["S603", "S607"]
 "scripts/githooks/*.py" = ["S603", "S607"]
 # Tests assert, compare with literal values, and drive git and the CLI in subprocesses.
 "tests/**/*.py" = ["S101", "PLR2004", "S603", "S607"]
 
 [tool.mypy]
 strict = true
-files = ["src", "tests", "scripts"]
+files = ["src", "tests", "scripts", "evals"]            # evals from S7 (E4)
 plugins = ["pydantic.mypy"]
 
 [tool.pytest.ini_options]
