@@ -2,25 +2,11 @@ from pathlib import Path
 
 import pytest
 
-from receipts.domain.profile import Profile
-from receipts.service.session import Session
 from tests.cli.runner import read_plain, run_cli
 from tests.examiner.samples import make_verdict
-from tests.practice import UTIL
-from tests.repos import TempRepo
 from tests.service.examining import use_examiner
-from tests.service.repos import link_practice
 
 pytestmark = pytest.mark.usefixtures("fixed_today")
-
-
-@pytest.fixture
-def committed(
-    session: Session, stored_maya: Profile, git_repo_in_cwd: TempRepo, tmp_path: Path
-) -> tuple[Path, str]:
-    """A home where Maya linked the working repository and committed `app/util.py`."""
-    link_practice(session, stored_maya, git_repo_in_cwd)
-    return tmp_path, git_repo_in_cwd.commit({"app/util.py": UTIL}, "Add util")
 
 
 def test_receipt_prints_the_verdict_block_right_after_the_exam_line(

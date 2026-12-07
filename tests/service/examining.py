@@ -25,6 +25,8 @@ from tests.service.repos import link_practice, verify_repo
 PYTHON_1 = "python:1:typed-functions"
 FASTAPI_1 = "fastapi:1:first-endpoints"
 OFFLINE = "examiner offline: ANTHROPIC_API_KEY is not set"
+IN_BACKGROUND = "Exams run in the background; receipts status counts the ones still pending."
+SKIPPED = "Exams skipped; run receipts exam --pending when you're ready."
 
 
 def use_agent(

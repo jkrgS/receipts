@@ -3,29 +3,14 @@ from pathlib import Path
 import pytest
 from pydantic_ai.exceptions import ModelAPIError
 
-from receipts.domain.profile import Profile
 from receipts.errors import format_path
-from receipts.service.session import Session
 from tests.cli.runner import read_plain, run_cli, squash
 from tests.examiner.fakes import Script, make_agent
 from tests.examiner.samples import make_verdict
-from tests.practice import UTIL
 from tests.repos import TempRepo
-from tests.service.examining import fake_popen, use_agent, use_examiner
-from tests.service.repos import link_practice
+from tests.service.examining import IN_BACKGROUND, SKIPPED, fake_popen, use_agent, use_examiner
 
 pytestmark = pytest.mark.usefixtures("fixed_today")
-IN_BACKGROUND = "Exams run in the background; receipts status counts the ones still pending."
-SKIPPED = "Exams skipped; run receipts exam --pending when you're ready."
-
-
-@pytest.fixture
-def committed(
-    session: Session, stored_maya: Profile, git_repo_in_cwd: TempRepo, tmp_path: Path
-) -> tuple[Path, str]:
-    """A home where Maya linked the working repository and committed `app/util.py`."""
-    link_practice(session, stored_maya, git_repo_in_cwd)
-    return tmp_path, git_repo_in_cwd.commit({"app/util.py": UTIL}, "Add util")
 
 
 def test_verify_shows_the_verdict_under_each_receipt_indented_like_the_hits(

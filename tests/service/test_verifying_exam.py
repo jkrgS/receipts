@@ -14,11 +14,16 @@ from tests.examiner.fakes import Script, make_agent
 from tests.examiner.samples import make_verdict
 from tests.practice import UTIL
 from tests.repos import TempRepo
-from tests.service.examining import OFFLINE, fake_popen, is_lock_held, use_agent, use_examiner
+from tests.service.examining import (
+    IN_BACKGROUND,
+    OFFLINE,
+    SKIPPED,
+    fake_popen,
+    is_lock_held,
+    use_agent,
+    use_examiner,
+)
 from tests.service.repos import link_practice, verify_repo
-
-IN_BACKGROUND = "Exams run in the background; receipts status counts the ones still pending."
-SKIPPED = "Exams skipped; run receipts exam --pending when you're ready."
 
 
 def in_mode(session: Session, mode: ExamMode) -> Session:

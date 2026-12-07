@@ -21,3 +21,12 @@ def waiting(
     sha = git_repo_in_cwd.commit({"app/util.py": UTIL}, "Add util")
     assert run_cli(tmp_path, "verify").exit_code == 0
     return tmp_path, sha
+
+
+@pytest.fixture
+def committed(
+    session: Session, stored_maya: Profile, git_repo_in_cwd: TempRepo, tmp_path: Path
+) -> tuple[Path, str]:
+    """A home where Maya linked the working repository and committed `app/util.py`."""
+    link_practice(session, stored_maya, git_repo_in_cwd)
+    return tmp_path, git_repo_in_cwd.commit({"app/util.py": UTIL}, "Add util")
