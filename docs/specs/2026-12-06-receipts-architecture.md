@@ -38,11 +38,12 @@ src/receipts/
     _version.py            hash_toml_files(): the catalog's version, private to the package
   evidence/                git to hits
     git.py                 GitRepo, Commit, FileChange, BlobReader, NotAGitRepoError
-    detectors/__init__.py  Detector, Match, REGISTRY, COMMIT_REGISTRY, run_file(), run_commit()
-    detectors/python.py    AST predicates
-    detectors/patterns.py  path and regex predicates (Dockerfile, CI, SQL files)
-    detectors/commits.py   commit-message predicates (the Git skill)
-    detectors/notes.py     learning/<slug>/level-<n>.md notes
+    detectors/__init__.py  imports every detector module; re-exports the framework, run_file(), run_commit()
+    detectors/framework.py Match, FileContext, Detector, CommitDetector, REGISTRY, COMMIT_REGISTRY, detector(), commit_detector()
+    detectors/syntax.py    the shared AST helpers: imports(), dotted(), routes(), scoped(), sql_texts(), …
+    detectors/run.py       run_file(), run_commit(): substantive lines, overlap, excerpts
+    detectors/<family>.py  the detector families of evidence §3: python, fastapi, rest, testing, sql, databases, infra, services, notes
+                           and, from S7, commits, ai and data
     redact.py              redact()
     match.py               requirements_met(), pick_evidence()
   examiner/                the LLM (pydantic-ai)
@@ -521,8 +522,11 @@ commands:
   were built, and `TERM=dumb` holds them at 80 columns. So `tests/conftest.py` removes `COLUMNS`
   and `TERM` from `os.environ` as it is imported, before any test imports `receipts.cli`.
 - `tests/test_architecture.py` enforces §2. `tests/catalog/test_catalog.py` checks that
-  `data/skills.json` equals `/skills.json` byte for byte when the repo root is present, and from
-  S5, that every detector the catalog names is in `REGISTRY` or `COMMIT_REGISTRY`.
+  `data/skills.json` equals `/skills.json` byte for byte when the repo root is present.
+- `tests/evidence/test_coverage.py` checks that every detector a planned step needs exists. In S5
+  that covers the steps of Maya's golden path and its override variant (planning §5); from S7, it
+  covers every detector the curated steps name, and `notes.level_note`, in `REGISTRY` or
+  `COMMIT_REGISTRY`.
 - `tests/test_conventions.py` checks the two rules of `docs/conventions.md` that a tool can: the
   Markdown line width, and that every Python module is 200 lines or fewer.
 

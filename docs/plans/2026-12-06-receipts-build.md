@@ -159,17 +159,33 @@ Specs: architecture §1–3, §5, §6 and §7; planning §7; evidence §1 (the p
   findings, and CI is green after the owner pushes
 - [ ] **Checkpoint:** capabilities 1–3 work in the terminal, ready for the owner to try.
 
-### S5 Evidence and receipts (day 4 evening, about 3.5 h). `Decision: D1`, `Decision: D2`
+### S5 Evidence: git and the detectors (day 4 evening, about 3 h). `Decision: D1`, `Decision: D2`
 
-Specs: evidence §1–6.
+Specs: evidence §1–5; architecture §1–3 and §7.
 
-- [ ] `evidence/git.py` with temporary-repo tests: added lines, a root commit, binary files,
-  quoted paths, renames, a cursor that is no longer an ancestor
-- [ ] The detector framework and every v1 detector, each with a positive and a negative case; a
-  test that every detector the catalog names is in `REGISTRY` or `COMMIT_REGISTRY` (architecture
-  §7)
-- [ ] `evidence/redact.py` and `evidence/match.py` with tests
-- [ ] `service/verifying.py`; CLI commands `verify`, `next`, `status`, `receipt`, `claim`, `skip`
+- [ ] `evidence/git.py`: `is_ancestor`, `changes` and `BlobReader`, tested on temporary repos:
+  added lines; a root commit; an empty commit and a commit that only deletes files, which both
+  yield `(commit, [])`; a binary file; a quoted path and a path with a space; a pure rename and a
+  renamed and edited file; an added code line that starts with `++`; an unknown sha in
+  `is_ancestor`; and each case where `read` gives `None`
+- [ ] `domain/hits.py`, and the framework: `framework.py`, `syntax.py` and `run.py`. Tests cover
+  registering, `applies_to`, line splitting, a file that fails to parse (including a
+  `SyntaxWarning` that must stay silent), the match and symbol rules, substantive lines (a blank
+  line, a comment or a docstring added inside old code earns nothing), both forms of the 60-line
+  cut, `added`, and redaction in excerpts
+- [ ] The 29 detectors marked S5 in evidence §3, in the modules it names, each with a positive and
+  a negative case, and `tests/evidence/test_coverage.py` (architecture §7)
+- [ ] `evidence/redact.py` and `evidence/match.py`, with tests for line-keeping redaction, the
+  value-only secret, recency, the same code counted once, and `pick_evidence`
+- [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
+  findings, and CI is green after the owner pushes
+
+### S5b Receipts (day 4 night, about 3 h). `Decision: D1`, `Decision: D2`, `Decision: D6`
+
+Specs: evidence §6 and the store's `hits` and `receipts`, settled before S5b starts.
+
+- [ ] The store's `hits` and `receipts`; `service/verifying.py`; the CLI commands `verify`,
+  `next`, `status`, `receipt`, `claim` and `skip`
 - [ ] Flow test: commit the FastAPI files in a temporary repo → `verify` issues the receipt →
   `next` moves on
 - [ ] **Checkpoint:** capabilities 1–4 work with no LLM. Push.
@@ -188,6 +204,8 @@ Specs: examiner §1–6 and §9.
 
 ### S7 Extensions (day 5 afternoon). Log a new decision whenever a real choice comes up
 
+- [ ] The 19 detectors marked S7 in evidence §3, with the commit detector framework, and the full
+  coverage test (architecture §7)
 - [ ] E1 post-commit hook (evidence §7)
 - [ ] E2 `receipts defend` (examiner §7)
 - [ ] E3 `receipts demo`: `data/demo/` holds Maya's commits as files plus a `script.toml` of steps,
@@ -315,3 +333,11 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     tie in the heap key, because a skill's steps form one chain, so only one of them is ever ready.
     NEXT's dependency check never failed, because the path is in topological order. The planner
     took both out of planning §5 and §6, and reworded `carried` to say what the code does.
+21. **S5, day 4:** S5 was too big for one slice, so it splits. S5 builds git, the detector
+    framework and the 29 detectors that Maya's golden path needs; S5b builds receipts, `verify`
+    and the commands that show progress; the other 19 detectors move to S7. A probe of git 2.45
+    found two bugs in evidence §1: `--diff-filter` drops empty and delete-only commits from
+    `git log`, and git ends a `+++` line with a tab when the path holds a space. The detectors
+    gained exact match ranges and symbols, SQL text may sit in a variable, `sql.index` also takes
+    Alembic's `op.create_index`, and the same code edited in several commits counts once, while
+    the code above it doesn't move.

@@ -38,28 +38,44 @@ class BlobReader:
 `changes(since)` runs a single process, oldest commit first:
 
 ```
-git -c core.quotepath=off log --reverse --no-merges --find-renames --diff-filter=AMR --unified=0
+git -c core.quotepath=off log --reverse --no-merges --find-renames --unified=0
     --no-color --no-ext-diff --format=%x1e%H%x1f%cI%x1f%s -p <since>..HEAD   (or HEAD when since is None)
 ```
 
-Parsing:
+It decodes git's output as UTF-8 with `errors="replace"`, because diff lines of other encodings
+must not stop a scan; only the headers below are read. There is no `--diff-filter`: in `git log`
+it also filters commits, and would drop an empty commit or one that only deletes files. Parsing:
 
-- Split stdout on `\x1e`. The first line of each record is `sha\x1fdate\x1fsubject`.
-- `+++ b/<path>` starts a file. A path in quotes is decoded with `ast.literal_eval`; if decoding
-  fails, the file is skipped.
-- Each hunk header `@@ -a[,b] +c[,d] @@` adds lines `c … c+d−1` (`d` defaults to 1; `d = 0` adds
-  nothing).
-- `Binary files … differ` skips the file. A commit with no file changes still yields
-  `(commit, [])`, because commit detectors need it.
+- Split stdout on `\x1e` and drop the empty text before the first record. The first line of each
+  record is `sha\x1fdate\x1fsubject`, and `date` is read with `datetime.fromisoformat`.
+- A `diff --git` line starts a file's header, which ends at its first hunk header. Only inside a
+  header does a line starting with `+++ ` name the file, because an added line of code that begins
+  with `++ ` also starts with `+++ `. Git ends that line with a tab when the path holds a space,
+  so one trailing tab is removed first. `+++ /dev/null` is a deleted file and adds nothing.
+  Otherwise the path follows `b/`; a path in double quotes is decoded with `ast.literal_eval`
+  before the `b/` is removed, and if decoding fails, the file is skipped.
+- Each hunk header, matching `^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@`, adds lines `c … c+d−1` to
+  the current file (`d` defaults to 1; `d = 0` adds nothing). Text after the closing `@@` is
+  ignored.
+- `Binary files … differ` adds nothing. Only a file with at least one added line becomes a
+  `FileChange`, in the order git lists the files. A commit with none still yields `(commit, [])`,
+  because commit detectors need it.
 - Renames are detected, so moving a file adds no lines: a pure rename has no `+++` line, and a
   renamed and edited file adds only its edited lines. Moving old code must not count as writing it.
 
-`BlobReader` keeps one `git cat-file --batch` process open:
+`is_ancestor(older, newer)` is true only when `git merge-base --is-ancestor` exits 0. Exit 1 (not
+an ancestor) and 128 (an unknown commit, such as one that a rewrite of history removed) are both
+false.
 
-- Write `f"{sha}:{path}\n"` and flush.
-- Read the header `<oid> <type> <size>\n`, or `<name> missing\n`.
-- Read `size` bytes plus the trailing newline.
-- Decode as UTF-8 with strict errors. Text containing a NUL byte counts as binary.
+`blobs()` returns a `BlobReader`, a context manager that keeps one `git cat-file --batch` process
+open, with binary pipes, and closes its input and waits for it on exit. `read(sha, path)`:
+
+- A path that holds a newline can't be asked for, and gives `None` without asking.
+- Write `f"{sha}:{path}\n"` in UTF-8 and flush.
+- Read the header `<oid> <type> <size>\n`, or `<name> missing\n`, which gives `None`.
+- Read `size` bytes plus the trailing newline. More than 512 KiB (`size > 524_288`) gives `None`,
+  after the bytes are read and dropped, so the next answer starts at its header.
+- Bytes holding a NUL count as binary and give `None`; so do bytes that aren't strict UTF-8.
 
 All subprocess calls take argument lists and `cwd=root`, with `check=True` except where the caller
 reads the return code (architecture §3). A `CalledProcessError` becomes
@@ -68,7 +84,7 @@ through `mask_home` (architecture §3). When the `git` executable can't be found
 raises `ReceiptsError("git is not installed or not on PATH.", "Install git, then run the command
 again.")`.
 
-S4 builds `discover`, `head` and `remote_url`, which `receipts link` needs; S5 builds the rest:
+S4 builds `discover`, `head` and `remote_url`, which `receipts link` needs, and S5 builds the rest:
 
 - `discover(start)` resolves `start` first (`Path.resolve()`), so a relative path such as `.` is
   named in full. It runs `git rev-parse --show-toplevel` in that folder, and returns the
@@ -89,151 +105,311 @@ S4 builds `discover`, `head` and `remote_url`, which `receipts link` needs; S5 b
 
   So no token and no home path reaches the store.
 
-## 2. Detector framework (`evidence/detectors/__init__.py`)
+## 2. Detector framework (`evidence/detectors/`)
+
+Detectors find patterns in a file a commit touched, or in a commit's subject. The package splits
+by concern, so no module passes 200 lines:
+
+- `framework.py`: the types below, the two registries, and the decorators that fill them.
+- `syntax.py`: the AST helpers that several detector modules share (§3).
+- `run.py`: `run_file` and `run_commit`.
+- One module per family of detectors, as §3 lists them.
+- `__init__.py` imports every detector module, which registers its detectors, and re-exports the
+  framework's names, `run_file` and `run_commit`. It lists the detector modules in `__all__` with
+  the rest, so the imports count as used.
 
 ```python
 @dataclass(frozen=True, slots=True)
 class Match:
-    line_start: int; line_end: int; symbol: str             # symbol: function or class name, path, …
+    line_start: int; line_end: int; symbol: str             # 1-based, inclusive; see "Matches"
 
 @dataclass(frozen=True, slots=True)
 class FileContext:
-    path: str; text: str; lines: tuple[str, ...]; tree: ast.Module | None   # tree only for .py; None on SyntaxError
+    path: str; text: str; lines: tuple[str, ...]; tree: ast.Module | None
+
+type Finder = Callable[[FileContext], Iterator[Match]]
 
 @dataclass(frozen=True, slots=True)
 class Detector:
-    id: str; description: str                                # description fills "Proof required" on screen
-    applies_to: Callable[[str], bool]
-    find: Callable[[FileContext], Iterator[Match]]
+    id: str; description: str; paths: tuple[str, ...]; find: Finder
+    def applies_to(self, path: str) -> bool
 
 @dataclass(frozen=True, slots=True)
-class CommitDetector:
-    id: str; description: str; find: Callable[[Commit], bool]
-
-@dataclass(frozen=True, slots=True)
-class Hit:                                                      # in domain/hits.py (architecture §2)
-    detector: str; commit: str; committed_at: datetime; path: str
-    line_start: int; line_end: int; symbol: str; excerpt: str   # excerpt is redacted
-    added: tuple[int, ...]                                      # excerpt lines this commit added
-
-@dataclass(frozen=True, slots=True)
-class StoredHit(Hit):                                           # in domain/hits.py: a Hit the store saved
-    id: int; repo_id: int
+class CommitDetector:                                       # from S7
+    id: str; description: str; matches: Callable[[str], bool]          # tests a commit's subject
 
 REGISTRY: dict[str, Detector]
 COMMIT_REGISTRY: dict[str, CommitDetector]
 
-def detector(id: str, *, description: str, paths: str | tuple[str, ...] = "*.py"
-             ) -> Callable[[Callable[[FileContext], Iterator[Match]]], Callable[[FileContext], Iterator[Match]]]
+def detector(id: str, *, description: str, paths: str | tuple[str, ...] = "*.py") -> Callable[[Finder], Finder]
+def commit_detector(id: str, *, description: str) -> Callable[[Callable[[str], bool]], Callable[[str], bool]]
+
 def run_file(change: FileChange, text: str) -> Iterator[Hit]
-def run_commit(commit: Commit) -> Iterator[Hit]               # path "", lines 0, excerpt = subject
+def run_commit(commit: Commit) -> Iterator[Hit]             # from S7
 ```
 
-- `paths` uses `fnmatch` globs against the path and against its basename. Registering the same id
-  twice raises.
-- `run_file` builds the `FileContext` once and parses `.py` files once. It then yields a `Hit` for
-  every match of every applicable detector that overlaps the change's **substantive added lines**:
-  added lines that are neither blank nor a comment (`#` in `.py`, `.toml`, `.yml`, `.yaml`, `.sh`,
-  `.gitignore` and Dockerfiles; `--` in `.sql`; in Markdown every non-blank line counts). A blank
-  line or a comment added inside old code earns nothing.
-- A hit's excerpt is the matched lines, capped at 60 (pattern matches get ±3 lines of context),
-  passed through `redact()`. Its `added` field lists the excerpt lines the commit added, blank and
-  comment lines included, so the examiner can tell new code from context. Commit hits have none.
+`Hit` and `StoredHit` live in `domain/hits.py` (architecture §2):
+
+```python
+@dataclass(frozen=True, slots=True)
+class Hit:
+    detector: str; commit_sha: str; committed_at: datetime; path: str
+    line_start: int; line_end: int; symbol: str; excerpt: str   # excerpt is redacted
+    added: tuple[int, ...]                                      # excerpt lines this commit added
+
+@dataclass(frozen=True, slots=True)
+class StoredHit(Hit):                                           # a Hit the store saved
+    id: int; repo_id: int
+```
+
+**Registering.** `detector()` registers `Detector(id, description, paths, find=function)` in
+`REGISTRY` and returns the function unchanged; a one-string `paths` becomes a one-item tuple.
+`commit_detector()` does the same for `COMMIT_REGISTRY`. A repeated id raises
+`ValueError(f"detector {id!r} is registered twice")`. `applies_to(path)` is true when one of the
+globs matches the whole path or its last part, with `fnmatch.fnmatchcase`, so case always counts
+and `*` also crosses `/`. `description` is a noun phrase under 60 characters that tells a learner
+what to commit, such as `a function with every parameter and its return annotated`; the CLI shows
+it under "Proof needed".
+
+**The file.** `run_file` builds one `FileContext` per file. `lines` is `text.split("\n")`, without
+its last item when that item is empty, so line numbers agree with git's; `str.splitlines` also
+splits on characters git doesn't. For a `.py` file, `tree` is `ast.parse(text)`, run inside
+`warnings.catch_warnings()` with `SyntaxWarning` ignored, so no warning reaches the terminal.
+`SyntaxError`, `ValueError`, `RecursionError` and `MemoryError` give `None`, as does any other kind
+of file. AST detectors skip a file whose `tree` is `None`.
+
+**Matches.** AST detectors work on nodes, so a match never comes from a comment or a docstring.
+Each finder yields its matches in `(line_start, line_end)` order.
+
+- A match on a function or a class spans its whole definition, from its first decorator to its
+  `end_lineno`, and its `symbol` is the function's or class's name.
+- A match on a statement or an expression spans that node, from `lineno` to `end_lineno`. Its
+  `symbol` is the name of the nearest function or class around it (see `scoped` in §3), or
+  `<module>`.
+- A whole-file match spans lines 1 to the last line, and its `symbol` is the file's path, except
+  for notes. An empty file yields no match.
+- Any other match in a file that isn't Python spans the lines §3 names, and its `symbol` is the
+  file's path.
+
+**Substantive lines.** A commit earns a hit only with code it wrote: a match yields a `Hit` when
+at least one of its lines is a *substantive added line*. That is a line in `change.added` that is
+not blank and not a comment, and in a `.py` file not part of a docstring:
+
+- A comment line is one whose first non-blank characters are `#`, in `.py`, `.toml`, `.yml`,
+  `.yaml`, `.sh`, `.gitignore` and Dockerfiles, or `--` in `.sql`. A comment after code doesn't
+  make its line a comment line. In any other file, such as Markdown, only blank lines don't count.
+- A docstring is a string constant that is the first statement of the module, a class or a
+  function, with all its lines.
+
+So a blank line, a comment or a docstring added inside old code earns nothing.
+
+**Hits.** `run_file` runs every detector in `REGISTRY` whose `applies_to(change.path)` is true, in
+registry order, and turns each match that earns a hit into a `Hit` with the change's commit, in
+the order the finder yields them:
+
+- A hit keeps at most 60 of its match's lines. A longer match keeps the 60 lines from its first
+  line, unless none of those is a substantive added line; then it keeps the lines from its first
+  substantive added line, 60 at most, up to the match's end. `line_start` and `line_end` are the
+  kept lines'. The examiner then always sees code the commit wrote.
+- `excerpt` is lines `line_start` to `line_end`, joined with `\n` and passed through `redact()`.
+- `added` lists, in order, every line from `line_start` to `line_end` that the commit added, blank
+  and comment lines included, so the examiner can tell new code from context.
+
+`run_commit` (from S7) yields one `Hit` for each commit detector whose `matches(subject)` is true:
+`path=""`, both lines 0, `symbol` the commit's sha, `excerpt` the redacted subject and `added`
+empty.
 
 ## 3. Detectors, v1
 
-AST helpers (`detectors/python.py`):
+S5 builds the 29 detectors that Maya's golden path and its overrides need (planning §5). S7
+builds the other 19 and the commit detector framework. Each table below belongs to one module, and
+each row names the slice that builds it. A detector takes the default paths, `*.py`, unless its
+row gives others.
 
-- `imports(tree, module) -> bool`: matches `import m`, `import m.x`, `from m import …`, and
+**AST helpers (`syntax.py`):**
+
+- `imports(tree, module) -> bool`: true for `import m`, `import m.x`, `from m import …` and
   `from m.x import …`.
-- `dotted(node) -> str`: `Name`, `Attribute` and the `func` of a `Call`, as `a.b.c`.
-- `decorators(fn) -> list[str]`.
+- `dotted(node) -> str`: a `Name`, an `Attribute`, or the `func` of a `Call`, as `a.b.c`; any
+  other node gives `""`.
+- `decorators(node) -> list[str]`: the dotted names of a function's or class's decorators; a
+  called decorator gives the name of what it calls.
 - `HTTP_VERBS = {"get", "post", "put", "patch", "delete"}`.
-- `routes(tree)`: `FunctionDef` or `AsyncFunctionDef` with a decorator call whose attribute is in
-  `HTTP_VERBS`.
+- `routes(tree)`: every function or async function with a decorator that calls an attribute
+  named in `HTTP_VERBS`, such as `@app.get("/")` or `@router.post("/")`.
+- `scoped(tree) -> Iterator[tuple[ast.AST, str]]`: every node, with the name of its nearest
+  function or class ancestor in the tree, or `<module>`. So a decorator, a default value or an
+  annotation belongs to the function it sits on.
+- `sql_texts(tree) -> Iterator[tuple[ast.Call, str]]`: each call of a method named `execute`,
+  `executemany` or `executescript` whose first argument is SQL text, with that text. SQL text is a
+  string constant, or a name that the same function, or else the module, binds exactly once, with
+  `name = …` or `name: T = …`, to a string constant. An f-string is never SQL text.
 
-Matches never come from comments or docstrings, because they work on AST nodes.
+**Names.** A call of `X(…)` is a call whose dotted name is `X` or ends in `.X`, so
+`HTTPException(…)` and `fastapi.HTTPException(…)` both count. A decorator or a base named `X`
+follows the same rule. An annotation names `X` when it is `X`, or `Annotated[X, …]`.
 
-| id | Matches when |
-|---|---|
-| `python.typed_functions` | a function whose parameters are all annotated (`self`/`cls` excepted) and that has a return annotation |
-| `python.dataclass` | a class decorated with `dataclass`, `dataclasses.dataclass`, or a call of either |
-| `python.comprehension` | a list, set or dict comprehension, or a generator expression |
-| `python.generator` | a function whose own body (nested functions excluded) contains `yield` or `yield from` |
-| `python.context_manager` | a `with`/`async with` block; a class defining `__enter__` and `__exit__`; or a function decorated with `contextmanager` or `asynccontextmanager` |
-| `python.custom_exception` | a class whose base name is `Exception` or ends in `Error` or `Exception` |
-| `python.pattern_matching` | a `match` statement with two or more cases |
-| `fastapi.app` | file imports `fastapi` and calls `FastAPI(…)` |
-| `fastapi.route` | file imports `fastapi`; a route function |
-| `fastapi.request_model` | file imports `fastapi`; a class based on `BaseModel` is a route parameter's annotation (file-local class or imported name) |
-| `fastapi.http_exception` | `raise HTTPException(…)` with a `status_code`, positional or keyword |
-| `fastapi.depends` | a route parameter whose default, or whose `Annotated[…]` metadata, calls `Depends` |
-| `fastapi.router` | a call to `APIRouter(…)` or `.include_router(…)` |
-| `fastapi.test_client` | a test file calls `TestClient(…)` |
-| `rest.verbs` | one file has routes on three or more distinct HTTP verbs (`symbol` = the verbs) |
-| `rest.status_codes` | a route decorator with a `status_code=` keyword, or `HTTPException` with a 4xx code |
-| `rest.pagination` | a route function with a parameter named `limit`, `offset`, `page`, `page_size` or `cursor` |
-| `pytest.test_function` | in `test_*.py` or `*_test.py`: a `test_*` function containing `assert` |
-| `pytest.fixture` | decorator `pytest.fixture` or `fixture` |
-| `pytest.parametrize` | decorator `pytest.mark.parametrize` |
-| `pytest.mock` | a test function taking `monkeypatch` or `mocker`, or a use of `unittest.mock` |
-| `sql.parameterized_query` | `.execute`/`.executemany` whose first argument is a string constant with a SQL verb and that also passes parameters. **An f-string first argument never matches**: it teaches injection safety. |
-| `sql.schema` | `CREATE TABLE` in a `.sql` file or in a string passed to `.execute`/`.executescript` |
-| `sql.join` | `JOIN` in a `.sql` file or in an executed SQL string |
-| `sql.transaction` | `with <conn>:` around an `.execute`; a `.commit()` call; or `BEGIN`/`COMMIT` in SQL |
-| `sql.index` | `CREATE [UNIQUE] INDEX` in SQL |
-| `sqlite.connect` | `sqlite3.connect(…)` |
-| `postgresql.driver` | imports `psycopg`, `psycopg2` or `asyncpg`, or a `postgresql://` / `postgres://` URL string; or a compose file using `image: postgres` (pattern) |
-| `postgresql.migration` | a file under `alembic/versions/` or `migrations/` |
-| `docker.dockerfile` | `Dockerfile*` with a `FROM` line and a `CMD` or `ENTRYPOINT` line (pattern) |
-| `docker.multistage` | a Dockerfile with two or more `FROM` lines, one `… AS name`, and `COPY --from=` |
-| `docker.non_root` | a Dockerfile `USER` line that is not `root` or `0` |
-| `docker.compose` | `compose.y*ml` or `docker-compose.y*ml` with a `services:` key |
-| `github_actions.workflow` | `.github/workflows/*.y*ml` with `on:` and `jobs:` keys |
-| `github_actions.matrix_or_cache` | a workflow with `matrix:`, `actions/cache`, or `cache:` under setup steps |
-| `git.gitignore` | a `.gitignore` with three or more non-comment lines |
-| `git.conventional_commit` | commit subject matches `^(feat\|fix\|docs\|refactor\|test\|chore\|perf\|ci\|build\|style\|revert)(\([\w./-]+\))?!?: .{4,}` |
-| `jwt.encode_decode` | `jwt.encode(…)` or `jwt.decode(…)`, from `jwt` or `jose` |
-| `redis.client` | `Redis(…)`, `redis.from_url(…)` or `Redis.from_url(…)` |
-| `ai.llm_call` | imports `anthropic`, `openai` or `pydantic_ai`, and calls `.messages.create`, `.responses.create`, `.chat.completions.create`, or `Agent(…).run*` |
-| `ai.openai_call` | imports `openai`, and calls `.responses.create` or `.chat.completions.create` |
-| `ai.structured_output` | `Agent(…, output_type=…)`, or `response_format=`/`text_format=` on an OpenAI call |
-| `ai.failure_handling` | a `try` whose handler names an LLM SDK or pydantic-ai exception, or `ModelFallback`/`FallbackModel` |
-| `rag.retrieval` | imports `chromadb`, `faiss`, `lancedb`, `qdrant_client` or `pgvector`; or a function whose name contains `retriev` and that calls something containing `embed` |
-| `pandas.dataframe` | imports `pandas`, and calls `read_csv`/`read_json`/`read_parquet`/`DataFrame(` |
-| `pandas.groupby` / `pandas.merge` | `.groupby(…)` followed by an aggregation / `.merge(…)` or `pd.merge(…)` |
-| `notes.level_note` | `learning/<slug>/level-<n>.md` with 120 or more words; `symbol = "<slug>/level-<n>"` |
+A test file is one whose last part matches `test_*.py` or `*_test.py`. In a `.sql` file, the whole
+file is SQL text, and a match is each line that holds the pattern. SQL keywords match as whole
+words (`\b`) in any case, and "starts with" ignores leading whitespace. Dockerfile instructions
+match in any case. A YAML key is top-level when its line starts at column 0.
 
-Every detector has at least one positive and one negative case in `tests/evidence/detectors/`, as
-a parametrized table of `(path, source, expected_symbols)`.
+**`python.py`**
+
+| Id | Slice | Matches |
+|---|---|---|
+| `python.typed_functions` | S5 | a function, sync or async, with a return annotation and an annotation on every parameter in `posonlyargs`, `args`, `vararg`, `kwonlyargs` and `kwarg`, except a first positional parameter named `self` or `cls` |
+| `python.dataclass` | S5 | a class decorated with `dataclass`, called or not |
+| `python.comprehension` | S5 | a list, set or dict comprehension, or a generator expression |
+| `python.generator` | S5 | a function whose own body holds `yield` or `yield from`, not counting nested functions, classes and lambdas |
+| `python.context_manager` | S5 | a `with` or `async with` statement; a class that defines `__enter__` and `__exit__`, or `__aenter__` and `__aexit__`; or a function decorated with `contextmanager` or `asynccontextmanager` |
+| `python.custom_exception` | S5 | a class with a base whose dotted name's last part is `Exception` or ends in `Error` or `Exception` |
+| `python.pattern_matching` | S5 | a `match` statement with two or more cases |
+
+**`fastapi.py`**
+
+| Id | Slice | Matches |
+|---|---|---|
+| `fastapi.app` | S5 | in a file that imports `fastapi`: a call of `FastAPI(…)` |
+| `fastapi.route` | S5 | in a file that imports `fastapi`: a route function |
+| `fastapi.request_model` | S5 | in a file that imports `fastapi`: a route function with a parameter that has no default and whose annotation names a class that the file defines with a base `BaseModel`, or a name the file imports with `from … import` from a module outside the standard library (`sys.stdlib_module_names`), `fastapi`, `starlette`, `pydantic` and `typing_extensions`. A relative import counts. An `Annotated[…]` whose metadata holds a `Depends(…)` call is an injected dependency, never a request model |
+| `fastapi.http_exception` | S5 | `raise HTTPException(…)` with a status code as its first argument or its `status_code` keyword: the `raise` statement |
+| `fastapi.depends` | S5 | in a file that imports `fastapi`: a route function with a parameter whose default is a `Depends(…)` call, or whose `Annotated[…]` annotation holds one |
+| `fastapi.router` | S5 | a call of `APIRouter(…)` or `include_router(…)` |
+| `fastapi.test_client` | S7 | in a test file: a call of `TestClient(…)` |
+
+**`rest.py`**
+
+| Id | Slice | Matches |
+|---|---|---|
+| `rest.verbs` | S5 | a file whose route functions use three or more distinct HTTP verbs: one match from the first route's first line to the last route's last line, with the verbs, sorted and joined by `,`, as `symbol` |
+| `rest.status_codes` | S5 | a route decorator call with a `status_code` keyword, or an `HTTPException(…)` call whose status code, as its first argument or its `status_code` keyword, is an integer from 400 to 499 or a name or attribute whose last part starts with `HTTP_4`: that call |
+| `rest.pagination` | S5 | a route function with a parameter named `limit`, `offset`, `page`, `page_size` or `cursor` |
+
+**`testing.py`**
+
+| Id | Slice | Matches |
+|---|---|---|
+| `pytest.test_function` | S5 | in a test file: a function whose name starts with `test_` and whose own body holds an `assert` statement at any depth, not counting nested functions and classes |
+| `pytest.fixture` | S5 | a function decorated with `fixture`, called or not, such as `@pytest.fixture` |
+| `pytest.parametrize` | S5 | a function decorated with a `mark.parametrize(…)` call, such as `@pytest.mark.parametrize(…)` |
+| `pytest.mock` | S7 | in a test file: a test function with a parameter named `monkeypatch` or `mocker`, or an import of `unittest.mock`, written as `import unittest.mock`, `from unittest.mock import …` or `from unittest import mock` |
+
+**`sql.py`**
+
+| Id | Slice | Paths | Matches |
+|---|---|---|---|
+| `sql.index` | S5 | `*.py`, `*.sql` | `CREATE INDEX` or `CREATE UNIQUE INDEX` in SQL text, where in a `.py` file the match is the call that runs it; or a call of `create_index(…)`, such as Alembic's `op.create_index`, or of `Index(…)`, as in SQLAlchemy |
+| `sql.schema` | S7 | `*.py`, `*.sql` | `CREATE TABLE` in SQL text |
+| `sql.join` | S7 | `*.py`, `*.sql` | `JOIN` in SQL text |
+| `sql.parameterized_query` | S7 | `*.py` | a call of `execute` or `executemany` whose SQL text starts with `SELECT`, `INSERT`, `UPDATE`, `DELETE` or `WITH`, and that passes parameters, as a second argument or a `parameters` keyword. **An f-string never counts**, passed straight or through a name: the step teaches injection safety |
+| `sql.transaction` | S7 | `*.py`, `*.sql` | a `with <name>:` block around an `execute` call; a call of a method named `commit`; or `BEGIN` or `COMMIT` in SQL text |
+
+**`databases.py`**
+
+| Id | Slice | Paths | Matches |
+|---|---|---|---|
+| `postgresql.driver` | S5 | `*.py`, `compose.y*ml`, `docker-compose.y*ml` | in a `.py` file: an import of `psycopg`, `psycopg2` or `asyncpg`, or a string constant that starts with `postgresql://`, `postgresql+` or `postgres://`. In a compose file: a line whose `image:` value, without quotes, starts with `postgres` |
+| `postgresql.migration` | S5 | `migrations/*`, `*/migrations/*`, `alembic/versions/*`, `*/alembic/versions/*` | a file other than `__init__.py`: the whole file |
+| `sqlite.connect` | S7 | `*.py` | a call of `sqlite3.connect(…)` |
+
+**`infra.py`.** A Dockerfile is a file whose last part matches `Dockerfile*` or `*.Dockerfile`, the
+paths of the three Docker detectors.
+
+| Id | Slice | Paths | Matches |
+|---|---|---|---|
+| `docker.multistage` | S5 | Dockerfiles | two or more `FROM` lines, one of them `FROM … AS <name>`, and a `COPY --from=` line: from the first `FROM` line to the last `COPY --from=` line |
+| `docker.non_root` | S5 | Dockerfiles | a `USER` line whose user, before any `:group`, is not `root` or `0`: that line |
+| `docker.compose` | S5 | `compose.y*ml`, `docker-compose.y*ml` | a top-level `services:` key: the whole file |
+| `github_actions.workflow` | S5 | `.github/workflows/*.y*ml` | top-level `on:` and `jobs:` keys, where `on` may be quoted: the whole file |
+| `docker.dockerfile` | S7 | Dockerfiles | a `FROM` line and a `CMD` or `ENTRYPOINT` line: the whole file |
+| `github_actions.matrix_or_cache` | S7 | `.github/workflows/*.y*ml` | a line holding `matrix:`, `uses: actions/cache` or `cache:`: that line. One of the three is enough; the step's rubric, which asks for a matrix and a cache, is the examiner's to check |
+| `git.gitignore` | S7 | `.gitignore` | three or more lines that are neither blank nor comments: the whole file |
+
+**`services.py`**
+
+| Id | Slice | Matches |
+|---|---|---|
+| `jwt.encode_decode` | S5 | in a file that imports `jwt` or `jose`: a call of `jwt.encode(…)` or `jwt.decode(…)` |
+| `redis.client` | S5 | in a file that imports `redis`: a call of `Redis(…)`, `StrictRedis(…)` or `from_url(…)` |
+
+**`notes.py`**
+
+| Id | Slice | Paths | Matches |
+|---|---|---|---|
+| `notes.level_note` | S5 | `*learning/*/level-*.md` | a file whose path matches `(?:^|/)learning/([^/]+)/level-([1-5])\.md$` and that holds 120 or more words (`len(text.split())`): the whole file, with `symbol = f"{slug}/level-{n}"` from the path |
+
+**`commits.py`, `ai.py` and `data.py`** (S7). The commit detector reads subjects, not files.
+
+| Id | Slice | Matches |
+|---|---|---|
+| `git.conventional_commit` | S7 | a commit subject that matches `^(feat\|fix\|docs\|refactor\|test\|chore\|perf\|ci\|build\|style\|revert)(\([\w./-]+\))?!?: .{4,}` |
+| `ai.llm_call` | S7 | in a file that imports `anthropic`, `openai` or `pydantic_ai`: a call of `messages.create(…)`, `responses.create(…)` or `chat.completions.create(…)`; or a call of a method named `run`, `run_sync` or `run_stream` on an `Agent(…)` call, or on a name that the same function, or else the module, binds to one |
+| `ai.openai_call` | S7 | in a file that imports `openai`: a call of `responses.create(…)` or `chat.completions.create(…)` |
+| `ai.structured_output` | S7 | an `Agent(…)` call with an `output_type` keyword; or, in a file that imports `openai`, a call of `responses.create`, `responses.parse`, `chat.completions.create` or `chat.completions.parse` with a `response_format` or `text_format` keyword |
+| `ai.failure_handling` | S7 | a `try` statement with a handler for an exception whose dotted name starts with `anthropic.`, `openai.` or `pydantic_ai.`, or that the file imports from one of those packages, where each element of a handler's tuple counts; or a call or import of `ModelFallback` or `FallbackModel` |
+| `rag.retrieval` | S7 | an import of `chromadb`, `faiss`, `lancedb`, `qdrant_client` or `pgvector`; or a function whose name holds `retriev` and that calls something whose dotted name holds `embed` |
+| `pandas.dataframe` | S7 | in a file that imports `pandas`: a call of `read_csv(…)`, `read_json(…)`, `read_parquet(…)` or `DataFrame(…)` |
+| `pandas.groupby` | S7 | in a file that imports `pandas`: a call of `sum`, `mean`, `count`, `min`, `max`, `median`, `size`, `agg`, `aggregate` or `apply` on the result of a `groupby(…)` call, directly or through one subscript, as in `df.groupby("k")["v"].sum()`: that outer call |
+| `pandas.merge` | S7 | in a file that imports `pandas`: a call of `merge(…)` |
+
+Every detector has a positive and a negative case in `tests/evidence/detectors/`, one test file per
+module, as a parametrized table of `(path, source, expected_symbols)`. The `fastapi.request_model`
+table includes a model imported relatively, one imported from a third-party package, and a
+negative case `db: Annotated[Session, Depends(get_session)]`.
 
 ## 4. Redaction (`evidence/redact.py`)
 
-`redact(text: str) -> str` replaces each match with `«redacted»`. It runs before a hit is stored and
-before any text goes to the LLM.
+`redact(text: str) -> str` replaces each match with `«redacted»`, applying the patterns in table
+order. It runs before a hit is stored and before any text goes to the LLM.
 
 | Pattern | Catches |
 |---|---|
-| `sk-ant-[\w-]{20,}`, `sk-[A-Za-z0-9]{20,}` | Anthropic and OpenAI keys |
-| `gh[pousr]_[A-Za-z0-9]{36,}`, `github_pat_\w{20,}` | GitHub tokens |
-| `AKIA[0-9A-Z]{16}` | AWS access key ids |
-| `xox[abprs]-[\w-]{10,}` | Slack tokens |
+| `\bsk-[\w-]{20,}` | Anthropic and OpenAI keys, `sk-ant-…` and `sk-proj-…` included |
+| `\bgh[pousr]_[A-Za-z0-9]{36,}`, `\bgithub_pat_\w{20,}` | GitHub tokens |
+| `\bAKIA[0-9A-Z]{16}\b` | AWS access key ids |
+| `\bxox[abprs]-[\w-]{10,}` | Slack tokens |
 | `-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----` | private keys |
-| `(?i)\b(api[_-]?key\|secret\|token\|passw(or)?d)\b\s*[:=]\s*(['"])[^'"]{6,}\3` | assigned secrets (the value only) |
+| `ASSIGNED_SECRET`, below | assigned secrets, under any name that holds one of the words, such as `JWT_SECRET`, a dict's `"password":`, an annotated `SECRET_KEY: str =`, or an environment default after `"JWT_SECRET",` |
 | `[\w.+-]+@[\w-]+\.[\w.]+` | email addresses |
+
+```python
+ASSIGNED_SECRET = re.compile(
+    r"(?i)([\w-]*(?:api[_-]?key|secret|token|passw(?:or)?d)[\w-]*['\"]?\s*"
+    r"(?::\s*[\w\[\]., |]+\s*)?[:=,]\s*)(['\"])([^'\"\n]{6,})\2"
+)
+```
+
+- A match that spans lines becomes one `«redacted»` per line, so an excerpt keeps its line count
+  and the examiner's line numbers stay true.
+- For an assigned secret, only the value between the quotes goes: `API_KEY = "«redacted»"`. The
+  name may carry an annotation before `=`, and a quoted name may be followed by `,` and a quoted
+  value, as in `os.getenv("JWT_SECRET", "…")`.
+- The tests cover each pattern, and these: `JWT_SECRET`, `SECRET_KEY`, `OPENAI_API_KEY`,
+  `DB_PASSWORD`, a dict key `"password": "…"`, `SECRET_KEY: str = "…"`,
+  `os.getenv("JWT_SECRET", "…")`, and an `sk-proj-…` key.
 
 ## 5. Matching requirements (`evidence/match.py`)
 
 ```python
 def requirements_met(reqs: Sequence[Requirement], hits: Sequence[StoredHit]) -> tuple[StoredHit, ...] | None
-def pick_evidence(reqs: Sequence[Requirement], hits: Sequence[StoredHit], limit: int = 3) -> tuple[StoredHit, ...]
+def pick_evidence(reqs: Sequence[Requirement], hits: Sequence[StoredHit], limit: int = 5) -> tuple[StoredHit, ...]
 ```
 
-- For each requirement, the candidates are the hits whose `detector` matches (and whose `symbol`
-  matches when the requirement has one), de-duplicated by `(commit, path, line_start)`.
-- If any requirement has fewer than `min_hits` candidates, the result is `None`.
-- Otherwise the result is the union of the `min_hits` most recent candidates of each requirement.
-- `pick_evidence` keeps the most recent hit per requirement, up to `limit`, for the examiner.
+- A hit is more recent than another when its `(committed_at, id)` is larger, so two commits in the
+  same second still order by when they were stored.
+- For each requirement, the candidates are the hits whose `detector` matches, and whose `symbol`
+  matches when the requirement has one. Candidates that share `(repo_id, path, line_start,
+  symbol)` show the same code, so only the most recent of them counts: a function of 60 lines or
+  fewer, edited in three commits, counts once while the code above it doesn't move. Code that
+  moves, or a longer match whose kept lines start elsewhere (§2), counts again, and the examiner
+  judges what it is shown. A commit hit's `symbol` is its sha, so each commit counts once.
+- If any requirement has fewer than `min_hits` candidates, the result is `None`. Otherwise it is
+  the union of each requirement's `min_hits` most recent candidates, in `id` order.
+- `pick_evidence` chooses what the examiner sees. It goes round the requirements in order, taking
+  each one's most recent candidate not yet taken, and stops taking from a requirement after its
+  `min_hits`; it stops at `limit`, and returns the hits in the order taken. So
+  `python.typed_functions ×3` shows three functions.
 
 ## 6. Verify (`service/verifying.py`)
 
@@ -256,9 +432,8 @@ def verify(session: Session, profile: Profile, repo: RepoLink, *, exam: bool) ->
 4. **Plan.** Call `refresh_path` (planning spec §7), which replans when the inputs or the planner
    changed. Load the receipts and the hits of every detector the path needs.
 5. **Issue receipts.** For each step with no receipt, or with only `claimed` and no skip:
-   `requirements_met`. If it is met, save a receipt with `proof = evidenced`, `commit_sha` = the
-   newest hit's commit, the hits linked, and `exam_status = pending` (or `none` when exams are
-   off).
+   `requirements_met`. If it is met, save a receipt with `proof = evidenced`, the most recent hit's
+   `commit_sha`, the hits linked, and `exam_status = pending` (or `none` when exams are off).
 6. **Exam.** In `inline` mode with an LLM available, examine each new receipt (examiner spec §5) and
    update it. In `background` mode (the hook), start `receipts exam --pending --quiet` as a
    detached process with `start_new_session=True`, writing to `settings.log_path`. Otherwise the
