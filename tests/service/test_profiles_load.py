@@ -28,6 +28,14 @@ def test_load_profile_by_handle_ignores_the_active_one(
     assert load_profile(session, None) == maya
 
 
+@pytest.mark.usefixtures("stored_maya")
+def test_load_profile_with_an_empty_handle_is_an_unknown_profile(session: Session) -> None:
+    with pytest.raises(ReceiptsError) as failure:
+        load_profile(session, "")
+
+    assert failure.value.message == "No profile named ''."
+
+
 def test_load_profile_before_any_profile_asks_for_init(session: Session) -> None:
     with pytest.raises(ReceiptsError) as failure:
         load_profile(session, None)
