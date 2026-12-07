@@ -1,8 +1,13 @@
 """Output for `verify`, `next` and `status`."""
 
 from receipts.cli.render import console, pluralize
-from receipts.cli.render.plans import print_next_line, print_progress_line, print_revision_panel
-from receipts.cli.render.receipts import describe_step, print_hit_lines
+from receipts.cli.render.plans import (
+    describe_step,
+    print_next_line,
+    print_progress_line,
+    print_revision_panel,
+)
+from receipts.cli.render.receipts import print_hit_lines
 from receipts.domain.profile import Profile
 from receipts.domain.progress import Proof, StepState, sessions
 from receipts.domain.skills import SkillGraph

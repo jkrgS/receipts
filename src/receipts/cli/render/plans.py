@@ -60,7 +60,7 @@ def print_path(view: PathView, profile: Profile, graph: SkillGraph) -> None:
         table.add_row(
             str(position),
             step.template.title,
-            f"{graph[step.template.skill_id].name} {step.template.level}",
+            _describe_skill(step, graph),
             _describe_minutes(step),
             ", ".join(_describe_requirement(requirement) for requirement in step.template.proof),
             entry.state.value if entry.state in _SHOWN_STATES else "",
@@ -124,6 +124,16 @@ def _describe_minutes(step: Step) -> str:
     return f"{step.minutes} ({_describe_discount(step.transfer)})"
 
 
+def describe_step(step: Step, graph: SkillGraph) -> str:
+    """Return a step's title with its skill and level, as `Typed functions (Python 1)`."""
+    return f"{step.template.title} ({_describe_skill(step, graph)})"
+
+
+def _describe_skill(step: Step, graph: SkillGraph) -> str:
+    """Return a step's skill and level, as `Python 1`."""
+    return f"{graph[step.template.skill_id].name} {step.template.level}"
+
+
 def _describe_requirement(requirement: Requirement) -> str:
     """Return a detector id, with how many hits it needs when that is more than one."""
     if requirement.min_hits > 1:
@@ -136,8 +146,7 @@ def _make_diff_panel(view: PathView, diff: PathDiff, graph: SkillGraph) -> Panel
     steps = {step.key: step for step in view.path.steps}
     lines = [f"Revision {view.revision}: {view.reason}", _count_changes(diff)]
     for key in diff.added:
-        template = steps[key].template
-        lines.append(f"+ {template.title} ({graph[template.skill_id].name} {template.level})")
+        lines.append(f"+ {describe_step(steps[key], graph)}")
     lines.extend(f"- {key}" for key in diff.removed)
     return Panel(Group(*(Text(line) for line in lines)), box=box.SIMPLE)
 

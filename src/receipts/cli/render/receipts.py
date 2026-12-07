@@ -1,18 +1,11 @@
 """Output for one receipt: its proof, its hits and the commands that change it."""
 
 from receipts.cli.render import console
-from receipts.cli.render.plans import print_revision_panel
+from receipts.cli.render.plans import describe_step, print_revision_panel
 from receipts.domain.hits import Hit, number_lines
-from receipts.domain.path import Step
 from receipts.domain.receipts import ExamStatus
 from receipts.domain.skills import SkillGraph
 from receipts.service.receipts import ReceiptDetail, StepChange
-
-
-def describe_step(step: Step, graph: SkillGraph) -> str:
-    """Return a step's title with its skill and level, as `Typed functions (Python 1)`."""
-    template = step.template
-    return f"{template.title} ({graph[template.skill_id].name} {template.level})"
 
 
 def describe_lines(hit: Hit) -> str:
