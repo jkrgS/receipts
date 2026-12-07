@@ -3,6 +3,8 @@ from pathlib import Path
 
 import pytest
 
+from receipts.domain.profile import Profile
+from receipts.service import profiles
 from receipts.service.profiles import load_profile, set_skill
 from receipts.service.session import Session
 from tests.cli.runner import read_plain, run_cli, squash
@@ -14,6 +16,16 @@ from tests.service.examining import use_agent, use_examiner
 
 pytestmark = pytest.mark.usefixtures("fixed_today")
 MAIN_PASS = make_verdict("pass", citations=[make_citation(3, "app = FastAPI()", "app/main.py")])
+
+
+def is_lock_held(home: Path) -> bool:
+    """Say whether someone else holds the exam lock under `home`."""
+    with (home / "exam.lock").open("a") as other:
+        try:
+            fcntl.flock(other, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return True
+        return False
 
 
 @pytest.mark.usefixtures("stored_maya")
@@ -145,5 +157,22 @@ def test_exam_holds_the_exam_lock_while_it_examines(
 
     use_agent(monkeypatch, probe)  # type: ignore[arg-type]  # the probe returns the agent
     run_cli(home, "exam", "1")
+
+    assert held == [True]
+
+
+def test_exam_loads_the_profile_under_the_exam_lock(
+    waiting: tuple[Path, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    home, _ = waiting
+    held: list[bool] = []
+    load = profiles.load_profile
+
+    def probe(session: Session, handle: str | None) -> Profile:
+        held.append(is_lock_held(home))
+        return load(session, handle)
+
+    monkeypatch.setattr(profiles, "load_profile", probe)
+    run_cli(home, "exam", "--pending")
 
     assert held == [True]

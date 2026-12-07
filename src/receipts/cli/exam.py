@@ -31,8 +31,8 @@ def exam_receipts(
             )
         if step is not None and pending:
             raise ReceiptsError("Give a step or --pending, not both.")
-        profile = profiles.load_profile(session, get_options(ctx).handle)
         with examining.hold_exam_lock(session.settings):
+            profile = profiles.load_profile(session, get_options(ctx).handle)
             if step is None:
                 view, results = examining.examine_pending(session, profile)
             else:
