@@ -754,11 +754,12 @@ as in `typer.Option("--pending", help=...)`, so Typer adds no `--no-pending`, `-
   the exam, and its hits are followed by its exam block when an exam ran. The report's `deferred`
   sentence, when set, comes after the receipts.
 - `exam [STEP] [--pending] [--quiet]` takes a STEP or `--pending`, and holds `hold_exam_lock`
-  (examiner §5) from its argument checks until its exams are saved. The revision panel comes first when the view has a diff. Each
-  result prints the receipt line as `verify` does, its hits and its exam block, with a blank line
-  between results. `--pending` with none pending prints `No exams pending.` (from E2,
-  `No exams or defenses pending.`). `--quiet` prints nothing on stdout, for the background run;
-  errors still go to stderr. Neither a STEP nor `--pending`, or both, raise:
+  (examiner §5) from its argument checks until its exams are saved. The revision panel comes first
+  when the view has a diff. Each result prints the receipt line as `verify` does, its hits and its
+  exam block, with a blank line between results. `--pending` with none pending prints
+  `No exams pending.` (from E2, `No exams or defenses pending.`). `--quiet` prints nothing on
+  stdout, for the background run; errors still go to stderr. Neither a STEP nor `--pending`, or
+  both, raise:
 
   ```python
   ReceiptsError("Name a step, or pass --pending.", "receipts exam 3, or receipts exam --pending.")
