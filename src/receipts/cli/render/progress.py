@@ -44,7 +44,7 @@ def print_next(
     view: PathView,
     profile: Profile,
     graph: SkillGraph,
-    micro_task: tuple[Step, str] | None = None,
+    micro_task: tuple[Step, str] | None,
 ) -> None:
     """Show the step to do next with its task and proof, or that nothing is left."""
     print_revision_panel(view, graph)
