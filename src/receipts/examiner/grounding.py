@@ -7,7 +7,7 @@ from pydantic_ai import ModelRetry, RunContext
 from receipts.examiner.schema import Citation, ExamContext, Excerpt, Verdict
 
 
-def _norm(text: str) -> str:
+def _squash_spaces(text: str) -> str:
     return " ".join(text.split())
 
 
@@ -27,7 +27,7 @@ def check_citations(citations: Sequence[Citation], evidence: Sequence[Excerpt]) 
         where = f"{citation.path}:{citation.line}"
         if (text := _find_line(citation, evidence)) is None:
             problems.append(f"{where} is not in the evidence")
-        elif _norm(citation.quote) not in _norm(text):
+        elif _squash_spaces(citation.quote) not in _squash_spaces(text):
             problems.append(f"{where} does not contain {citation.quote!r}")
     return problems
 

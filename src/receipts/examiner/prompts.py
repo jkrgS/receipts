@@ -41,11 +41,14 @@ def _render_section(excerpt: Excerpt) -> str:
 def render_evidence(evidence: Sequence[Excerpt]) -> list[str]:
     """Return the evidence sections: the first whole, then each that keeps the block in its cap."""
     sections: list[str] = []
+    length = 0
     for excerpt in evidence:
         section = _render_section(excerpt)
-        if sections and len("\n".join([*sections, section])) > EVIDENCE_CAP:
+        joined = length + len(section) + (1 if sections else 0)
+        if sections and joined > EVIDENCE_CAP:
             break
         sections.append(section)
+        length = joined
     return sections
 
 

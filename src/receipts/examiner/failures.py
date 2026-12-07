@@ -21,14 +21,18 @@ _REJECTED = "its answer was rejected (refused, empty or cut off)"
 
 def _describe_group(group: FallbackExceptionGroup, settings: Settings) -> str:
     # `ResponseRejected`, which pydantic-ai keeps private, stands for a rejected attempt.
-    errors = iter(e for e in group.exceptions if type(e).__name__ != "ResponseRejected")
+    errors = (e for e in group.exceptions if type(e).__name__ != "ResponseRejected")
     reasons = []
     for attempt in group.attempts:
         if attempt.outcome == "rejected":
             reason = _REJECTED
         else:
             error = next(errors, None)
-            reason = describe_failure(error, settings) if error else "unexpected examiner error"
+            reason = (
+                describe_failure(error, settings)
+                if error is not None
+                else "unexpected examiner error"
+            )
         reasons.append(f"{attempt.model_name}: {reason}")
     return "both models failed: " + "; ".join(reasons)
 

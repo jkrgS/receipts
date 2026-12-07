@@ -57,7 +57,7 @@ def examine(
             return agent
         primary, fallback = (
             build_fault_models(settings)
-            if settings.fault
+            if settings.fault is not None
             else (settings.model, settings.fallback_model)
         )
         return build_examiner(primary, fallback, model_settings(settings))
