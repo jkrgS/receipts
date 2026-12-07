@@ -12,6 +12,8 @@ from receipts.cli.gap import list_goals, show_gap
 from receipts.cli.link import link_repo
 from receipts.cli.path import show_path
 from receipts.cli.profile import init_profile, profile_app
+from receipts.cli.progress import show_next, show_status, verify_commits
+from receipts.cli.receipts import claim_step, show_receipt, skip_step
 
 app = typer.Typer(
     name="receipts",
@@ -26,6 +28,12 @@ app.command("goals")(list_goals)
 app.command("link")(link_repo)
 app.command("gap")(show_gap)
 app.command("path")(show_path)
+app.command("verify")(verify_commits)
+app.command("next")(show_next)
+app.command("status")(show_status)
+app.command("receipt")(show_receipt)
+app.command("claim")(claim_step)
+app.command("skip")(skip_step)
 
 
 def _show_version(requested: bool) -> None:

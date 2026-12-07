@@ -7,10 +7,14 @@ from tests.repos import TempRepo
 
 
 def link_practice(
-    session: Session, profile: Profile, repo: TempRepo, baseline: str | None = None
+    session: Session,
+    profile: Profile,
+    repo: TempRepo,
+    baseline: str | None = None,
+    remote: str | None = None,
 ) -> RepoLink:
     """Link the repository to the profile and return the link as the store holds it."""
-    session.store.repos.link(profile.id, repo.root, baseline, None)
+    session.store.repos.link(profile.id, repo.root, baseline, remote)
     return find_repo(session, profile, repo.root)
 
 
