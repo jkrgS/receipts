@@ -1,17 +1,20 @@
 import dataclasses
 
 import pytest
+from pydantic_ai import Agent
 
 from receipts.domain.profile import Profile
 from receipts.domain.progress import Proof
 from receipts.domain.receipts import ExamStatus
+from receipts.examiner.schema import ExamContext, Verdict
 from receipts.service.session import Session
 from receipts.service.verifying import find_repo, verify
 from receipts.settings import ExamMode
+from tests.examiner.fakes import Script, make_agent
 from tests.examiner.samples import make_verdict
 from tests.practice import UTIL
 from tests.repos import TempRepo
-from tests.service.examining import OFFLINE, fake_popen, use_examiner
+from tests.service.examining import OFFLINE, fake_popen, is_lock_held, use_agent, use_examiner
 from tests.service.repos import link_practice, verify_repo
 
 IN_BACKGROUND = "Exams run in the background; receipts status counts the ones still pending."
@@ -48,6 +51,22 @@ def test_an_inline_exam_examines_each_new_receipt_and_the_report_counts_it(
     assert (report.deferred, script.calls) == (None, 1)
     assert report.view is not None
     assert report.view.progress.by_proof[Proof.EXAMINED] == 1
+
+
+def test_inline_exams_run_while_the_exam_lock_is_held(
+    linked: Session, stored_maya: Profile, git_repo: TempRepo, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    held: list[bool] = []
+    script = Script([make_verdict("pass")])
+
+    def probe() -> Agent[ExamContext, Verdict]:
+        held.append(is_lock_held(linked.settings.home))
+        return make_agent(script)
+
+    use_agent(monkeypatch, probe)
+    verify_repo(linked, stored_maya, git_repo)
+
+    assert held == [True]
 
 
 def test_an_exam_that_rejects_the_receipt_reopens_the_step_in_the_report(

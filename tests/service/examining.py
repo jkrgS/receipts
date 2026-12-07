@@ -1,7 +1,9 @@
 """Helpers the examining tests share: a fake examiner, and a receipt it can examine."""
 
+import fcntl
 import subprocess
 from collections.abc import Callable
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
@@ -40,6 +42,16 @@ def use_examiner(
     script = Script(steps, name)
     use_agent(monkeypatch, lambda: make_agent(script))
     return script
+
+
+def is_lock_held(home: Path) -> bool:
+    """Say whether someone else holds the exam lock under `home`."""
+    with (home / "exam.lock").open("a") as other:
+        try:
+            fcntl.flock(other, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return True
+        return False
 
 
 def issue_python_1(session: Session, profile: Profile, repo: TempRepo) -> Receipt:

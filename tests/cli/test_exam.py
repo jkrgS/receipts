@@ -12,20 +12,10 @@ from tests.examiner.fakes import make_agent
 from tests.examiner.samples import make_citation, make_verdict
 from tests.practice import MAIN
 from tests.repos import TempRepo
-from tests.service.examining import use_agent, use_examiner
+from tests.service.examining import is_lock_held, use_agent, use_examiner
 
 pytestmark = pytest.mark.usefixtures("fixed_today")
 MAIN_PASS = make_verdict("pass", citations=[make_citation(3, "app = FastAPI()", "app/main.py")])
-
-
-def is_lock_held(home: Path) -> bool:
-    """Say whether someone else holds the exam lock under `home`."""
-    with (home / "exam.lock").open("a") as other:
-        try:
-            fcntl.flock(other, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            return True
-        return False
 
 
 @pytest.mark.usefixtures("stored_maya")

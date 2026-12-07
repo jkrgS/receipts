@@ -14,7 +14,7 @@ from receipts.domain.receipts import ExamStatus, Receipt
 from receipts.errors import ReceiptsError, format_path
 from receipts.evidence.git import GitRepo
 from receipts.evidence.match import requirements_met
-from receipts.service.examining import examine_receipt, start_background_exam
+from receipts.service.examining import examine_receipt, hold_exam_lock, start_background_exam
 from receipts.service.planning import PathView, refresh_path, require_goal
 from receipts.service.scanning import ScanReport, scan_repo
 from receipts.service.session import Session
@@ -85,7 +85,8 @@ def _examine_issued(
     if mode is ExamMode.BACKGROUND:
         start_background_exam(session.settings, profile.handle)
         return issued, _IN_BACKGROUND
-    results = (examine_receipt(session, item.step, item.receipt, item.hits) for item in issued)
+    with hold_exam_lock(session.settings):
+        results = [examine_receipt(session, item.step, item.receipt, item.hits) for item in issued]
     return tuple(IssuedReceipt(r.step, r.receipt, r.hits, r.exam) for r in results), None
 
 
