@@ -1,6 +1,7 @@
 """Output for one receipt: its proof, its hits and the commands that change it."""
 
 from receipts.cli.render import console
+from receipts.cli.render.defenses import print_kept_defense
 from receipts.cli.render.exams import print_verdict
 from receipts.cli.render.hits import describe_lines
 from receipts.cli.render.plans import describe_step, print_revision_panel
@@ -26,6 +27,8 @@ def print_receipt(detail: ReceiptDetail, graph: SkillGraph) -> None:
         console.print(f"Exam: {receipt.exam_status}{note}")
     if detail.verdict is not None:
         print_verdict(detail.verdict, 0)
+    if detail.defense is not None:
+        print_kept_defense(detail.defense)
     for hit, permalink in zip(detail.hits, detail.permalinks, strict=True):
         console.print()
         console.print(f"{hit.path}:{describe_lines(hit)} · {hit.detector}")

@@ -50,7 +50,7 @@ def test_exam_of_a_step_with_no_receipt_says_to_commit_and_verify(tmp_path: Path
 
 @pytest.mark.usefixtures("stored_maya")
 def test_exam_pending_with_nothing_pending_says_so(tmp_path: Path) -> None:
-    assert read_plain(tmp_path, "exam", "--pending") == ["No exams pending."]
+    assert read_plain(tmp_path, "exam", "--pending") == ["No exams or defenses pending."]
 
 
 def test_exam_of_a_step_prints_its_receipt_hits_and_verdict_indented(

@@ -7,7 +7,7 @@ import typer
 from receipts.cli.context import command_session, get_options
 from receipts.cli.render import exams as render_exams
 from receipts.errors import ReceiptsError
-from receipts.service import examining, profiles
+from receipts.service import defending, examining, profiles
 
 
 def exam_receipts(
@@ -35,8 +35,9 @@ def exam_receipts(
             profile = profiles.load_profile(session, get_options(ctx).handle)
             if step is None:
                 view, results = examining.examine_pending(session, profile)
+                graded = defending.grade_pending_defenses(session, profile)
             else:
                 view, result = examining.examine_step(session, profile, step)
-                results = (result,)
+                results, graded = (result,), ()
         if not quiet:
-            render_exams.print_exams(view, results, session.graph)
+            render_exams.print_exams(view, results, graded, session.graph)

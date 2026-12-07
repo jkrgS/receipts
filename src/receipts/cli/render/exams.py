@@ -3,6 +3,7 @@
 from collections.abc import Iterable, Sequence
 
 from receipts.cli.render import console
+from receipts.cli.render.defenses import print_defense_results
 from receipts.cli.render.hits import print_hit_lines
 from receipts.cli.render.plans import describe_step, print_revision_panel
 from receipts.domain.exams import ExamView, VerdictView
@@ -10,6 +11,7 @@ from receipts.domain.hits import StoredHit
 from receipts.domain.path import Step
 from receipts.domain.receipts import Receipt
 from receipts.domain.skills import SkillGraph
+from receipts.service.defending import DefenseResult
 from receipts.service.examining import ExamResult
 from receipts.service.planning import PathView
 
@@ -60,12 +62,18 @@ def print_receipt_summary(
         print_exam_block(exam, _BODY)
 
 
-def print_exams(view: PathView, results: Sequence[ExamResult], graph: SkillGraph) -> None:
-    """Show the revision panel, then each exam's receipt with a blank line between them."""
+def print_exams(
+    view: PathView,
+    results: Sequence[ExamResult],
+    defenses: Sequence[DefenseResult],
+    graph: SkillGraph,
+) -> None:
+    """Show the revision panel, each exam's receipt, then each defense graded after them."""
     print_revision_panel(view, graph)
-    if not results:
-        console.print("No exams pending.")
+    if not results and not defenses:
+        console.print("No exams or defenses pending.")
     for position, result in enumerate(results):
         if position:
             console.print()
         print_receipt_summary(result.step, result.receipt, result.hits, result.exam, graph)
+    print_defense_results(defenses, graph, after_exams=bool(results))
