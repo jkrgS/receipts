@@ -1,21 +1,18 @@
 """`verify`, `next` and `status`: scan commits, and show where the learner stands."""
 
-from pathlib import Path
 from typing import Annotated
 
 import typer
 
-from receipts.cli.context import RepoOption, command_session, get_options
+from receipts.cli.context import HERE, RepoOption, command_session, get_options
 from receipts.cli.render import hooks as render_hooks
 from receipts.cli.render import progress as render_progress
 from receipts.service import exam_records, planning, profiles, progress, verifying
 
-_HERE = Path()
-
 
 def verify_commits(
     ctx: typer.Context,
-    repo: RepoOption = _HERE,
+    repo: RepoOption = HERE,
     hook: Annotated[
         bool,
         typer.Option("--hook", help="What the post-commit hook runs: terse, and it never fails."),

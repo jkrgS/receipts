@@ -1,23 +1,20 @@
 """`hook install` and `hook uninstall`: run receipts verify after each commit."""
 
-from pathlib import Path
 from typing import Annotated
 
 import typer
 
-from receipts.cli.context import RepoOption, command_session, get_options
+from receipts.cli.context import HERE, RepoOption, command_session, get_options
 from receipts.cli.render import hooks as render_hooks
 from receipts.service import hooks, profiles
 
 hook_app = typer.Typer(help="Run receipts verify after each commit.", no_args_is_help=True)
 
-_HERE = Path()
-
 
 @hook_app.command("install")
 def install_hook(
     ctx: typer.Context,
-    repo: RepoOption = _HERE,
+    repo: RepoOption = HERE,
     force: Annotated[
         bool,
         typer.Option(
@@ -32,7 +29,7 @@ def install_hook(
 
 
 @hook_app.command("uninstall")
-def uninstall_hook(ctx: typer.Context, repo: RepoOption = _HERE) -> None:
+def uninstall_hook(ctx: typer.Context, repo: RepoOption = HERE) -> None:
     """Remove the post-commit hook, and put back the hook it replaced."""
     with command_session(ctx) as session:
         profile = profiles.load_profile(session, get_options(ctx).handle)

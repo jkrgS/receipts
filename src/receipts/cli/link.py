@@ -5,18 +5,16 @@ from typing import Annotated
 
 import typer
 
-from receipts.cli.context import command_session, get_options
+from receipts.cli.context import HERE, command_session, get_options
 from receipts.cli.render import profiles as render_profiles
 from receipts.service import profiles
-
-_HERE = Path()
 
 
 def link_repo(
     ctx: typer.Context,
     path: Annotated[
         Path, typer.Argument(exists=True, file_okay=False, help="A folder inside the repository.")
-    ] = _HERE,
+    ] = HERE,
     all_history: Annotated[
         bool,
         typer.Option(

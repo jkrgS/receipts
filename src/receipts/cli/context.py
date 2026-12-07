@@ -15,6 +15,8 @@ from receipts.errors import ReceiptsError
 from receipts.service.session import Session, open_session
 from receipts.settings import Settings
 
+HERE = Path()
+
 # A plain alias, not a `type` statement: Typer reads an option's settings only through `Annotated`.
 RepoOption = Annotated[
     Path,
