@@ -3,9 +3,13 @@
 from collections.abc import Mapping
 
 from receipts.domain.path import LearningPath
+from receipts.domain.profile import Profile
 from receipts.domain.progress import Proof, ReceiptView
 from receipts.domain.receipts import ExamStatus, Receipt
+from receipts.service.planning import refresh_path
 from receipts.service.session import Session
+
+KEY = "automation-testing:1:first-tests"
 
 
 def save_receipt(
@@ -52,3 +56,30 @@ def claim(session: Session, profile_id: int, path: LearningPath, key: str) -> Re
     return save_receipt(
         session, profile_id, path, key, ReceiptView(Proof.CLAIMED, False, None, None)
     )
+
+
+def save_proof(
+    session: Session,
+    profile: Profile,
+    proof: Proof,
+    *,
+    skipped_reason: str | None = None,
+    note: str | None = None,
+    hit_ids: tuple[int, ...] = (),
+) -> Receipt:
+    """Save a receipt of the given proof for the step `KEY`, linked to the hits."""
+    step = next(step for step in refresh_path(session, profile).path.steps if step.key == KEY)
+    receipt = Receipt(
+        None,
+        profile.id,
+        KEY,
+        step.template.skill_id,
+        step.template.level,
+        proof,
+        None,
+        None,
+        ExamStatus.DONE if proof is Proof.REJECTED else ExamStatus.NONE,
+        note,
+        skipped_reason,
+    )
+    return session.store.receipts.save(receipt, hit_ids)
