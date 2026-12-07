@@ -44,11 +44,11 @@ def render_evidence(evidence: Sequence[Excerpt]) -> list[str]:
     length = 0
     for excerpt in evidence:
         section = _render_section(excerpt)
-        joined = length + len(section) + (1 if sections else 0)
-        if sections and joined > EVIDENCE_CAP:
+        block_length = length + len(section) + (1 if sections else 0)
+        if sections and block_length > EVIDENCE_CAP:
             break
         sections.append(section)
-        length = joined
+        length = block_length
     return sections
 
 

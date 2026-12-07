@@ -6,7 +6,6 @@ from pydantic_ai import Agent
 from receipts.domain.profile import Profile
 from receipts.examiner.schema import ExamContext, Verdict
 from receipts.service import profiles
-from receipts.service.profiles import load_profile, set_skill
 from receipts.service.session import Session
 from tests.cli.runner import read_plain, run_cli, squash
 from tests.examiner.fakes import make_agent
@@ -118,7 +117,7 @@ def test_exam_prints_the_revision_panel_first_when_the_path_changed(
     waiting: tuple[Path, str], session: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     home, _ = waiting
-    set_skill(session, load_profile(session, "maya"), "Java", 2, 1)
+    profiles.set_skill(session, profiles.load_profile(session, "maya"), "Java", 2, 1)
     use_examiner(monkeypatch, make_verdict("pass"))
 
     lines = squash(run_cli(home, "exam", "--pending").stdout).splitlines()

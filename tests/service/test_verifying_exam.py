@@ -26,7 +26,7 @@ from tests.service.examining import (
 from tests.service.repos import link_practice, verify_repo
 
 
-def in_mode(session: Session, mode: ExamMode) -> Session:
+def set_exam_mode(session: Session, mode: ExamMode) -> Session:
     """Return the session with its settings in the given exam mode."""
     return dataclasses.replace(
         session, settings=dataclasses.replace(session.settings, exam_mode=mode)
@@ -105,7 +105,7 @@ def test_a_background_exam_is_started_for_the_profile_and_the_receipts_wait(
 ) -> None:
     started = fake_popen(monkeypatch)
 
-    report = verify_repo(in_mode(linked, ExamMode.BACKGROUND), stored_maya, git_repo)
+    report = verify_repo(set_exam_mode(linked, ExamMode.BACKGROUND), stored_maya, git_repo)
 
     [issued] = report.issued
     assert (issued.exam, issued.receipt.exam_status) == (None, ExamStatus.PENDING)
@@ -119,10 +119,10 @@ def test_nothing_issued_starts_no_background_exam(
 ) -> None:
     started = fake_popen(monkeypatch)
     git_repo.commit({"notes.md": "# Notes\n"}, "Add notes")
-    verify_repo(in_mode(linked, ExamMode.OFF), stored_maya, git_repo)
+    verify_repo(set_exam_mode(linked, ExamMode.OFF), stored_maya, git_repo)
     git_repo.commit({"more.md": "# More\n"}, "Add more")
 
-    report = verify_repo(in_mode(linked, ExamMode.BACKGROUND), stored_maya, git_repo)
+    report = verify_repo(set_exam_mode(linked, ExamMode.BACKGROUND), stored_maya, git_repo)
 
     assert (report.issued, report.deferred, started) == ((), None, [])
 
@@ -139,7 +139,7 @@ def test_no_exam_leaves_the_receipts_pending_and_says_so(
     started = fake_popen(monkeypatch)
     repo = find_repo(linked, stored_maya, git_repo.root)
 
-    report = verify(in_mode(linked, mode), stored_maya, repo, exam=False)
+    report = verify(set_exam_mode(linked, mode), stored_maya, repo, exam=False)
 
     [issued] = report.issued
     assert (issued.exam, issued.receipt.exam_status) == (None, ExamStatus.PENDING)
@@ -152,7 +152,7 @@ def test_with_exams_off_the_receipts_have_no_exam_and_nothing_is_deferred(
 ) -> None:
     repo = find_repo(linked, stored_maya, git_repo.root)
 
-    report = verify(in_mode(linked, ExamMode.OFF), stored_maya, repo, exam=exam)
+    report = verify(set_exam_mode(linked, ExamMode.OFF), stored_maya, repo, exam=exam)
 
     [issued] = report.issued
     assert (issued.exam, issued.receipt.exam_status) == (None, ExamStatus.NONE)
@@ -164,7 +164,7 @@ def test_no_exam_with_nothing_issued_defers_nothing(
 ) -> None:
     git_repo.commit({"notes.md": "# Notes\n"}, "Add notes")
     repo = find_repo(linked, stored_maya, git_repo.root)
-    verify(in_mode(linked, ExamMode.OFF), stored_maya, repo)
+    verify(set_exam_mode(linked, ExamMode.OFF), stored_maya, repo)
     git_repo.commit({"more.md": "# More\n"}, "Add more")
 
     report = verify(linked, stored_maya, repo, exam=False)
