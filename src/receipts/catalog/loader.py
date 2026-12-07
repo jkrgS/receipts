@@ -42,11 +42,11 @@ def build_graph(skills_json: str, edges_toml: str) -> SkillGraph:
     by_name = {skill.name: skill for skill in skills}
 
     builds_on = [find_skill("edges.toml", "builds_on", by_name, name) for name in edges.builds_on]
+    requires: dict[int, set[int]] = {}
     for skill in builds_on:
         if skill.parent_id is None:
             raise CatalogError(f"edges.toml: builds_on: '{skill.name}' has no parent")
-
-    requires = {skill.id: {skill.parent_id} for skill in builds_on}
+        requires[skill.id] = {skill.parent_id}
     extra: dict[int, list[Prerequisite]] = {}
     for edge in edges.extra:
         skill = find_skill("edges.toml", "extra", by_name, edge.skill)

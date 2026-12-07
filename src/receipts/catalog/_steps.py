@@ -24,15 +24,15 @@ def build_steps(
         for step in entry.step:
             grouped.setdefault((skill.id, step.level), []).append(
                 StepTemplate(
-                    skill.id,
-                    step.level,
-                    step.key,
-                    step.title,
-                    step.objective,
-                    step.task,
-                    step.minutes,
-                    step.rubric,
-                    tuple(
+                    skill_id=skill.id,
+                    level=step.level,
+                    key=step.key,
+                    title=step.title,
+                    objective=step.objective,
+                    task=step.task,
+                    minutes=step.minutes,
+                    rubric=step.rubric,
+                    proof=tuple(
                         Requirement(proof.detector, proof.min_hits, proof.symbol)
                         for proof in step.proof
                     ),
