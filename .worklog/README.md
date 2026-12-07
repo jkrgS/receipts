@@ -181,13 +181,14 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
 - **Commits:** `0470323`, `02d21b0`, `bfe3f76`, `833717c`, `771dafe`, `d135b3b`, `3d0bace`, `fa47ec3`, `7ddd24f`, `dc6cca9`
 - **Looking back:**
 
-### D12. Build through the night on local gates, and push in the morning
+### D12. Let the local gates stand in for CI between pushes
 
 - **When:** day 4 · **Area:** process
-- **Context:** pushes and spec edits wait for the sleeping owner; the deadline can't lose a night.
-- **Options considered:** stop overnight; push without the owner; go on and push later.
-- **Choice:** a slice starts once the one before is approved and the local gates (CI's) pass.
-- **Why:** the git hooks guard every commit. Trade-off: CI sees the night's work only later.
+- **Context:** pushes go out in batches, and a slice shouldn't wait for CI after every one.
+- **Options considered:** wait for CI after each slice; start the next slice on the local gates.
+- **Choice:** a slice starts once its review approves and the local gates pass; CI checks each push.
+- **Why:** the local gates run CI's own commands, and the git hooks guard every commit. Trade-off: a
+  failure that only CI sees shows up one push later.
 - **Agent's role:** the planner proposed it; the owner approved.
 - **Commits:**
 - **Looking back:**

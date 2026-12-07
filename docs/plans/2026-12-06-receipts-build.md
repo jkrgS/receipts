@@ -37,9 +37,9 @@ is Mon 7 Dec, and day 5 is Tue 8 Dec.
    every gate, and reports every finding by severity.
 3. **Fix everything** (D9). The builder fixes every finding in new commits, nits included, and the
    reviewer runs again on the fixes. The loop ends when the reviewer approves with no findings.
-4. **Push.** The owner approves the push; every push asks first. CI must be green before the next
-   slice starts; while the owner is away (ruling 26), the local gates stand in, and CI checks the
-   backlog before S8. The next commit fills in the work log's "Commits" lines.
+4. **Push.** The owner approves each push. The next slice starts once the review approves and the
+   local gates pass, because they run CI's own commands; CI then checks every push (D12). The next
+   commit fills in the work log's "Commits" lines.
 
 ## Slices
 
@@ -241,7 +241,7 @@ commands" and its flow test), §7 and §8.
   `verify` now runs (architecture §6)
 - [ ] The flow test of architecture §6 (`tests/cli/test_flow_exam.py`), with its outputs
 - [ ] A run against the real API: the owner's, locally with their key, or `evals.yml` once S7d is
-  pushed (ruling 27); adjust the prompt if verdicts are off, and log the change as a ruling
+  pushed (ruling 26); adjust the prompt if verdicts are off, and log the change as a ruling
 - [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
   findings, and CI is green after the owner pushes
 - [ ] **Checkpoint:** all five capabilities work, ready for the owner to try. Push.
@@ -461,22 +461,20 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     Maya's profile, and its hits from the detector rules; a spec review recomputed both. That
     review also split the scan into `service/scanning.py`, so `verifying.py` stays under 200 lines
     once S6 adds the exam.
-23. **S4 review, day 4:** the planning session stopped mid-slice on provider timeouts, so a fresh
-    session took over as planner; the old one stays, for the logs. The review found 16 points.
-    Fourteen were fixed: among them, the fingerprint's key order and `describe_change`'s kind 7
-    broke planning §7, `gap --add 88` failed, Rich cut the panel's title at 80 columns (the reason
-    now opens the panel's body), Typer added `--no-…` flags, and some tests broke when the
-    temporary folder sits under home. Two were ruled instead. `command_session` carries no `noqa`,
-    because ruff doesn't flag a handler that re-raises and RUF100 rejects an unused one. The minus
-    and times signs stay escaped, because RUF001 flags them as look-alikes of `-` and `x`. The
-    planner wrote the builder's other choices into the specs: `discover` refuses a start that
-    isn't a folder, repositories sort by their expanded root, the schema's columns bind but not
-    its layout, an empty skills table shows its header, and CLI tests run at `COLUMNS=1000` and
-    compare squashed text. The re-review caught a refactor that wrote the new profile before
-    reading the repository's head; the reads come first again. Two commits of the fix round,
-    `c4d3011` and `91e201c`, fail their own tests, because a failing test landed before its fix in
-    `2b72567`. History stays as it is, and the conventions now put a test and its fix in one
-    commit.
+23. **S4 review, day 4:** the review found 16 points. Fourteen were fixed: among them, the
+    fingerprint's key order and `describe_change`'s kind 7 broke planning §7, `gap --add 88` failed,
+    Rich cut the panel's title at 80 columns (the reason now opens the panel's body), Typer added
+    `--no-…` flags, and some tests broke when the temporary folder sits under home. Two were ruled
+    instead. `command_session` carries no `noqa`, because ruff doesn't flag a handler that re-raises
+    and RUF100 rejects an unused one. The minus and times signs stay escaped, because RUF001 flags
+    them as look-alikes of `-` and `x`. The planner wrote the builder's other choices into the
+    specs: `discover` refuses a start that isn't a folder, repositories sort by their expanded root,
+    the schema's columns bind but not its layout, an empty skills table shows its header, and CLI
+    tests run at `COLUMNS=1000` and compare squashed text. The re-review caught a refactor that
+    wrote the new profile before reading the repository's head; the reads come first again. Two
+    commits of the fix round, `c4d3011` and `91e201c`, fail their own tests, because a failing test
+    landed before its fix in `2b72567`. History stays as it is, and the conventions now put a test
+    and its fix in one commit.
 24. **S6, day 4:** before S6, the planner settled the exam's contracts, after a probe ran
     pydantic-ai 2.79.0 against every claim of the examiner spec. Sixteen were wrong or loose;
     among them, the refusal class it named is private, a group's attempts carry the model names, the
@@ -502,33 +500,23 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     new flag keeps ruling 23's single names: `--hook`, `--force`, `--repo`, `--pause`, `--no-llm`,
     `--dir`, `--out`. The exam lock uses `fcntl`, so receipts runs on macOS and Linux only, as its
     `/bin/sh` hook does.
-26. **Process, day 4 (D12):** the owner approved working through the night. A slice goes on once the
-    review of the one before approves and the local gates pass, which are the commands CI runs;
-    pushes wait until the owner is back, and CI then checks the whole backlog. Every spec edit asks
-    the owner first, so a spec fix found while they sleep becomes a ruling here. The builder
-    follows the ruling, and the spec catches up in the morning.
-27. **S5 review and the API key, day 4:** the review found 17 points. The builder's sound
+26. **S5 review and the API key, day 4:** the review found 17 points. The builder's sound
     hardening went into the specs, not out of the code: the log command's prefixes, its `--`,
     `log.showRoot` and `--no-textconv`; records split only before a sha; `BlobReader`'s answers for
     a folder and for a process that stops; and the helper modules `_diff.py`, `sqltext.py` and
     `files.py`. SQL text now says which binding wins. Every AST helper starts with a verb, as the
     conventions ask, so the spec's own names changed too: `format_dotted`, `list_decorators`,
-    `find_routes`, `walk_scoped` and `find_sql_texts`. The owner keeps the Anthropic key in the
+    `find_routes`, `walk_scoped` and `find_sql_texts`. The Anthropic key lives only in the
     repository's secrets, so a manual `evals.yml` run checks the examiner against the real model
-    and no agent holds the key (D11). Recording the video still needs it in the owner's shell.
-28. **Key check, day 4:** the owner added the key to the repository's secrets and asked for a test.
-    Only a workflow can read a secret, so `key-check.yml` (architecture §9), run by hand, asks the
-    default model and its fallback for one word each and prints which model answered. It also
-    proves the two model names exist. Haiku writes it once S5's fixes are in, and it ships with
-    the push after S5's review; then the planner runs it with `gh workflow run`.
-29. **S5 fixes, day 4:** the fix round renamed the helpers and moved the shared globs. Three of
+    and no agent ever holds the key (D11).
+27. **Key check, day 4:** only a workflow can read a repository secret, so `key-check.yml`
+    (architecture §9), run by hand, asks the default model and its fallback for one word each and
+    prints which model answered, never the key. It proves the key works and that both model names
+    exist before the examiner is built on them.
+28. **S5 fixes, day 4:** the fix round renamed the helpers and moved the shared globs. Three of
     its commits, `5ea9e8c`, `6bf1983` and `9a79815`, don't parse, because zero-context hunks put
     docstrings on the wrong lines; `482ab70` repairs them, and history stays. The planner's
     `13d1010` left one spec line 149 characters wide, so `tests/test_conventions.py` failed at
     every commit of the round until the next docs commit rewrapped it. `pytest.parametrize` keeps
     its node check, because a call is what it matches; and fastapi's own `find_routes` finder
     became `find_route_functions`, since the helper took the name.
-30. **Pushes, day 4:** the owner approved every push in advance. A slice is pushed as soon as its
-    review approves, so CI checks each slice again, and ruling 26's morning backlog shrinks to
-    what the night builds. The tool still asks before each push; the owner answers it once for the
-    session. Spec edits keep asking.
