@@ -47,7 +47,7 @@ def view_outcome(outcome: ExamOutcome) -> ExamView:
     """Copy an exam's outcome into the view the CLI shows."""
     if (record := make_record(outcome)) is not None:
         return ExamView(view_record(record), None)
-    return ExamView(None, outcome.failure or "the examiner gave no answer")
+    return ExamView(None, outcome.failure)
 
 
 def find_last_micro_task(
