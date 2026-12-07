@@ -1,3 +1,4 @@
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -6,8 +7,11 @@ from receipts.domain.hits import build_permalink
 from receipts.domain.profile import Profile
 from receipts.domain.progress import Proof
 from receipts.errors import ReceiptsError
+from receipts.examiner.schema import ExamRecord
+from receipts.service.exam_records import view_record
 from receipts.service.receipts import NoReceiptError, ReceiptDetail, show_receipt
 from receipts.service.session import Session
+from tests.examiner.samples import make_verdict
 from tests.hits import make_hit
 from tests.service.receipts import KEY, save_proof
 
@@ -60,6 +64,22 @@ def test_each_hit_gets_the_permalink_of_its_repositorys_remote(
     assert detail.permalinks == (build_permalink(GITHUB, detail.hits[0]), None, None)
     assert detail.permalinks[0] is not None
     assert detail.permalinks[0].startswith("https://github.com/maya/practice/blob/")
+
+
+def test_a_receipt_with_a_verdict_shows_its_view(session: Session, stored_maya: Profile) -> None:
+    record = ExamRecord(verdict=make_verdict("needs_work"), model="fake-examiner")
+    saved = save_proof(session, stored_maya, Proof.EVIDENCED)
+    session.store.receipts.save(replace(saved, verdict_json=record.model_dump_json()), None)
+
+    detail = show_receipt(session, stored_maya, KEY)
+
+    assert detail.verdict == view_record(record)
+
+
+def test_a_receipt_with_no_verdict_shows_none(session: Session, stored_maya: Profile) -> None:
+    save_proof(session, stored_maya, Proof.EVIDENCED)
+
+    assert show_receipt(session, stored_maya, KEY).verdict is None
 
 
 def test_a_rejected_receipt_can_be_shown(session: Session, stored_maya: Profile) -> None:

@@ -1,5 +1,9 @@
 """Helpers the examining tests share: a fake examiner, and a receipt it can examine."""
 
+import subprocess
+from types import SimpleNamespace
+from typing import Any
+
 import pytest
 
 from receipts.domain.profile import Profile
@@ -12,6 +16,7 @@ from tests.service.repos import link_practice, verify_repo
 
 PYTHON_1 = "python:1:typed-functions"
 FASTAPI_1 = "fastapi:1:first-endpoints"
+OFFLINE = "examiner offline: ANTHROPIC_API_KEY is not set"
 
 
 def use_examiner(
@@ -31,3 +36,28 @@ def issue_python_1(session: Session, profile: Profile, repo: TempRepo) -> Receip
     link_practice(session, profile, repo)
     repo.commit({"app/util.py": UTIL}, "Add util")
     return verify_repo(session, profile, repo).issued[0].receipt
+
+
+class FakePopen:
+    """Records how a process was started, and starts none."""
+
+    def __init__(self, command: list[str], **options: Any) -> None:
+        self.command = command
+        self.options = options
+        self.log_name = options["stdout"].name
+
+
+def fake_popen(monkeypatch: pytest.MonkeyPatch) -> list[FakePopen]:
+    """Replace `subprocess.Popen` with a recorder, and return the list it fills."""
+    started: list[FakePopen] = []
+
+    def start(command: list[str], **options: Any) -> FakePopen:
+        started.append(FakePopen(command, **options))
+        return started[-1]
+
+    # Only the examining module's view of subprocess changes, so git still runs in the tests.
+    monkeypatch.setattr(
+        "receipts.service.examining.subprocess",
+        SimpleNamespace(Popen=start, DEVNULL=subprocess.DEVNULL),
+    )
+    return started

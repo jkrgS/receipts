@@ -11,6 +11,7 @@ from receipts.service.session import Session
 from receipts.settings import ExamMode
 from tests.practice import MAIN, UTIL
 from tests.repos import TempRepo
+from tests.service.examining import OFFLINE
 from tests.service.receipts import claim
 from tests.service.repos import link_practice, verify_repo
 
@@ -37,7 +38,7 @@ def test_a_commit_that_proves_a_step_issues_an_evidenced_pending_receipt(
     assert [hit.line_start for hit in issued.hits] == [1, 5, 9]
     receipt = issued.receipt
     assert (receipt.proof, receipt.exam_status) == (Proof.EVIDENCED, ExamStatus.PENDING)
-    assert (receipt.commit_sha, receipt.exam_note, receipt.skipped_reason) == (sha, None, None)
+    assert (receipt.commit_sha, receipt.exam_note, receipt.skipped_reason) == (sha, OFFLINE, None)
     assert receipt.repo_id == report.repo.id
     assert linked.store.receipts.list_for(stored_maya.id) == {PYTHON_1: receipt}
     assert receipt.id is not None
@@ -97,19 +98,6 @@ def test_exam_mode_off_issues_receipts_with_no_exam(
     report = verify_repo(quiet, stored_maya, git_repo)
 
     assert report.issued[0].receipt.exam_status is ExamStatus.NONE
-
-
-def test_exam_mode_background_issues_pending_receipts(
-    linked: Session, stored_maya: Profile, git_repo: TempRepo
-) -> None:
-    waiting = dataclasses.replace(
-        linked, settings=dataclasses.replace(linked.settings, exam_mode=ExamMode.BACKGROUND)
-    )
-    git_repo.commit({"app/util.py": UTIL}, "Add util")
-
-    report = verify_repo(waiting, stored_maya, git_repo)
-
-    assert report.issued[0].receipt.exam_status is ExamStatus.PENDING
 
 
 def test_a_claimed_step_backed_by_evidence_becomes_evidenced_and_linked(

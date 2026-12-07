@@ -10,7 +10,7 @@ from receipts.service.session import Session
 from tests.examiner.samples import make_citation, make_verdict
 from tests.practice import MAIN, UTIL
 from tests.repos import TempRepo
-from tests.service.examining import FASTAPI_1, PYTHON_1, use_examiner
+from tests.service.examining import FASTAPI_1, OFFLINE, PYTHON_1, use_examiner
 from tests.service.repos import link_practice, verify_repo
 
 PYTHON_PASS = make_verdict("pass")
@@ -85,6 +85,4 @@ def test_a_failing_exam_leaves_every_receipt_pending(
     _, results = examine_pending(two_pending, stored_maya)
 
     assert [result.receipt.exam_status for result in results] == [ExamStatus.PENDING] * 2
-    assert {result.exam.failure for result in results} == {
-        "examiner offline: ANTHROPIC_API_KEY is not set"
-    }
+    assert {result.exam.failure for result in results} == {OFFLINE}

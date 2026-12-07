@@ -8,6 +8,7 @@ from receipts.domain.receipts import ExamStatus, Receipt
 from receipts.service.session import Session
 from tests.practice import MATH, UTIL
 from tests.repos import TempRepo
+from tests.service.examining import OFFLINE
 from tests.service.repos import link_practice, verify_repo
 
 PYTHON_1 = "python:1:typed-functions"
@@ -50,7 +51,7 @@ def test_new_code_earns_a_rejected_step_with_exactly_its_own_hits(
 
     [issued] = report.issued
     assert (issued.receipt.id, issued.receipt.proof) == (receipt.id, Proof.EVIDENCED)
-    assert (issued.receipt.exam_status, issued.receipt.exam_note) == (ExamStatus.PENDING, None)
+    assert (issued.receipt.exam_status, issued.receipt.exam_note) == (ExamStatus.PENDING, OFFLINE)
     assert {hit.path for hit in issued.hits} == {"app/math.py"}
     assert receipt.id is not None
     assert session.store.receipts.list_hits(receipt.id) == list(issued.hits)

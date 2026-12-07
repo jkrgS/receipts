@@ -3,33 +3,19 @@ import subprocess
 import sys
 import threading
 from pathlib import Path
-from typing import Any
 
 import pytest
 
 from receipts.service.examining import hold_exam_lock, start_background_exam
 from receipts.settings import Settings
 from tests.examiner.fakes import make_settings
-
-
-class FakePopen:
-    """Records how a process was started, and starts none."""
-
-    started: list["FakePopen"] = []  # noqa: RUF012  the test resets it through the fixture
-
-    def __init__(self, command: list[str], **options: Any) -> None:
-        self.command = command
-        self.options = options
-        self.log_name = options["stdout"].name
-        FakePopen.started.append(self)
+from tests.service.examining import FakePopen, fake_popen
 
 
 @pytest.fixture
-def popen(monkeypatch: pytest.MonkeyPatch) -> type[FakePopen]:
-    """Replace `subprocess.Popen`, so no process starts."""
-    FakePopen.started = []
-    monkeypatch.setattr(subprocess, "Popen", FakePopen)
-    return FakePopen
+def popen(monkeypatch: pytest.MonkeyPatch) -> list[FakePopen]:
+    """Replace `subprocess.Popen`, so no process starts, and list the ones that would have."""
+    return fake_popen(monkeypatch)
 
 
 @pytest.fixture
@@ -38,11 +24,11 @@ def settings(tmp_path: Path) -> Settings:
 
 
 def test_the_background_exam_runs_pending_exams_quietly_in_a_fresh_interpreter(
-    popen: type[FakePopen], settings: Settings
+    popen: list[FakePopen], settings: Settings
 ) -> None:
     start_background_exam(settings, "maya")
 
-    [started] = popen.started
+    [started] = popen
     assert started.command == [
         sys.executable,
         "-P",
@@ -59,11 +45,11 @@ def test_the_background_exam_runs_pending_exams_quietly_in_a_fresh_interpreter(
 
 
 def test_the_background_exam_detaches_and_writes_to_the_log(
-    popen: type[FakePopen], settings: Settings
+    popen: list[FakePopen], settings: Settings
 ) -> None:
     start_background_exam(settings, "maya")
 
-    [started] = popen.started
+    [started] = popen
     assert started.options["stdin"] == subprocess.DEVNULL
     assert started.options["start_new_session"] is True
     assert started.options["stdout"] is started.options["stderr"]
@@ -72,14 +58,14 @@ def test_the_background_exam_detaches_and_writes_to_the_log(
 
 
 def test_the_background_exam_appends_to_a_log_that_exists(
-    popen: type[FakePopen], settings: Settings
+    popen: list[FakePopen], settings: Settings
 ) -> None:
     settings.log_path.parent.mkdir(parents=True)
     settings.log_path.write_text("earlier line\n", encoding="utf-8")
 
     start_background_exam(settings, "maya")
 
-    assert popen.started
+    assert popen
     assert settings.log_path.read_text(encoding="utf-8") == "earlier line\n"
 
 

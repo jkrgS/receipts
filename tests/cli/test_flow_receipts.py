@@ -129,7 +129,7 @@ def test_the_flow_from_the_first_commit_to_a_receipt_and_a_path_with_states(
     plain = Text.from_ansi(shown.stdout).plain.splitlines()
     assert plain[:3] == [
         f"Typed functions and modules (Python 1) · evidenced · {util[:7]}",
-        "Exam: pending",
+        "Exam: pending: examiner offline: ANTHROPIC_API_KEY is not set",
         "",
     ]
     assert plain[3:6] == [

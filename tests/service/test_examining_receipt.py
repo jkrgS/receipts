@@ -10,9 +10,7 @@ from receipts.service.planning import refresh_path
 from receipts.service.session import Session
 from tests.examiner.samples import make_verdict
 from tests.repos import TempRepo
-from tests.service.examining import PYTHON_1, issue_python_1, use_examiner
-
-OFFLINE = "examiner offline: ANTHROPIC_API_KEY is not set"
+from tests.service.examining import OFFLINE, PYTHON_1, issue_python_1, use_examiner
 
 
 @pytest.fixture

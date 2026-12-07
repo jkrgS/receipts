@@ -40,7 +40,7 @@ def test_receipt_shows_the_proof_the_commit_the_exam_and_each_hit_numbered(
     assert (result.exit_code, result.stderr) == (0, "")
     assert lines[:3] == [
         f"Typed functions and modules (Python 1) · evidenced · {sha[:7]}",
-        "Exam: pending",
+        "Exam: pending: examiner offline: ANTHROPIC_API_KEY is not set",
         "",
     ]
     assert lines[3:7] == [

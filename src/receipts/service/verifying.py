@@ -5,6 +5,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from receipts.domain.exams import ExamView
 from receipts.domain.hits import StoredHit
 from receipts.domain.path import Step
 from receipts.domain.profile import Profile, RepoLink
@@ -13,10 +14,14 @@ from receipts.domain.receipts import ExamStatus, Receipt
 from receipts.errors import ReceiptsError, format_path
 from receipts.evidence.git import GitRepo
 from receipts.evidence.match import requirements_met
+from receipts.service.examining import examine_receipt, start_background_exam
 from receipts.service.planning import PathView, refresh_path, require_goal
 from receipts.service.scanning import ScanReport, scan_repo
 from receipts.service.session import Session
 from receipts.settings import ExamMode
+
+_IN_BACKGROUND = "Exams run in the background; receipts status counts the ones still pending."
+_SKIPPED = "Exams skipped; run receipts exam --pending when you're ready."
 
 
 @dataclass(frozen=True, slots=True)
@@ -26,6 +31,7 @@ class IssuedReceipt:
     step: Step
     receipt: Receipt
     hits: tuple[StoredHit, ...]
+    exam: ExamView | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,6 +42,7 @@ class VerifyReport:
     scan: ScanReport
     issued: tuple[IssuedReceipt, ...]
     view: PathView | None
+    deferred: str | None = None
 
 
 def find_repo(session: Session, profile: Profile, start: Path) -> RepoLink:
@@ -50,17 +57,36 @@ def find_repo(session: Session, profile: Profile, start: Path) -> RepoLink:
     )
 
 
-def verify(session: Session, profile: Profile, repo: RepoLink) -> VerifyReport:
-    """Scan the repository's new commits and issue a receipt for each step they now prove."""
+def verify(
+    session: Session, profile: Profile, repo: RepoLink, *, exam: bool = True
+) -> VerifyReport:
+    """Scan the repository's new commits, issue a receipt for each step they now prove, and exam."""
     require_goal(profile)
     scan = scan_repo(session, repo)
     if scan.head is None:
         return VerifyReport(repo, scan, (), None)
     planned = refresh_path(session, profile)
-    issued = _issue_receipts(session, profile, planned)
-    return VerifyReport(
-        repo, scan, issued, dataclasses.replace(refresh_path(session, profile), diff=planned.diff)
+    issued, deferred = _examine_issued(
+        session, profile, _issue_receipts(session, profile, planned), exam=exam
     )
+    view = dataclasses.replace(refresh_path(session, profile), diff=planned.diff)
+    return VerifyReport(repo, scan, issued, view, deferred)
+
+
+def _examine_issued(
+    session: Session, profile: Profile, issued: tuple[IssuedReceipt, ...], *, exam: bool
+) -> tuple[tuple[IssuedReceipt, ...], str | None]:
+    """Examine the new receipts now, start their exams in the background, or say why not."""
+    mode = session.settings.exam_mode
+    if not issued or mode is ExamMode.OFF:
+        return issued, None
+    if not exam:
+        return issued, _SKIPPED
+    if mode is ExamMode.BACKGROUND:
+        start_background_exam(session.settings, profile.handle)
+        return issued, _IN_BACKGROUND
+    results = (examine_receipt(session, item.step, item.receipt, item.hits) for item in issued)
+    return tuple(IssuedReceipt(r.step, r.receipt, r.hits, r.exam) for r in results), None
 
 
 def _issue_receipts(
