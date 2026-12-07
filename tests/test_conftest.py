@@ -3,6 +3,7 @@ import os
 import pytest
 from pydantic_ai import models
 
+from tests import conftest
 from tests.conftest import REMOVED_KEYS
 from tests.repos import TempRepo
 
@@ -55,3 +56,26 @@ def test_the_key_variables_are_removed_and_kept_for_the_evals() -> None:
     assert "ANTHROPIC_API_KEY" not in os.environ
     assert "OPENAI_API_KEY" not in os.environ
     assert set(REMOVED_KEYS) <= {"ANTHROPIC_API_KEY", "OPENAI_API_KEY"}
+
+
+def test_eval_keys_puts_the_removed_keys_back_and_allows_requests(
+    monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest
+) -> None:
+    fake_key = "sk-ant-" + "x" * 24
+    monkeypatch.setattr(conftest, "REMOVED_KEYS", {"ANTHROPIC_API_KEY": fake_key})
+
+    request.getfixturevalue("eval_keys")
+
+    assert os.environ["ANTHROPIC_API_KEY"] == fake_key
+    assert models.ALLOW_MODEL_REQUESTS is True
+
+
+def test_eval_keys_skips_the_test_when_no_key_was_removed(
+    monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest
+) -> None:
+    monkeypatch.setattr(conftest, "REMOVED_KEYS", {})
+
+    with pytest.raises(pytest.skip.Exception):
+        request.getfixturevalue("eval_keys")
+
+    assert models.ALLOW_MODEL_REQUESTS is False

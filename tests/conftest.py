@@ -35,6 +35,16 @@ REMOVED_KEYS = {
 
 
 @pytest.fixture
+def eval_keys(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Give an eval the developer's keys and the network back, or skip it when there are none."""
+    if not REMOVED_KEYS:
+        pytest.skip("no ANTHROPIC_API_KEY or OPENAI_API_KEY is set")
+    for variable, value in REMOVED_KEYS.items():
+        monkeypatch.setenv(variable, value)
+    monkeypatch.setattr(models, "ALLOW_MODEL_REQUESTS", True)
+
+
+@pytest.fixture
 def git_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TempRepo:
     """An empty repository on `main`, cut off from user config, hooks and real identity."""
     for name in [name for name in os.environ if name.startswith("GIT_")]:
