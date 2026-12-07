@@ -65,30 +65,27 @@ def refresh_path(session: Session, profile: Profile, *, force: bool = False) -> 
     current = paths.get_current(profile.id)
     current_keys = [step.key for step in current.steps] if current is not None else []
     new_keys = [step.key for step in path.steps]
-    if (
-        current is not None
-        and not force
-        and current.fingerprint == inputs.fingerprint()
-        and current_keys == new_keys
-    ):
+    same_inputs = current is not None and current.fingerprint == inputs.fingerprint()
+    if current is not None and same_inputs and not force and current_keys == new_keys:
         revision, reason, diff = current.revision, current.reason, None
     else:
-        planner_changed = (
-            current is not None
-            and current.fingerprint == inputs.fingerprint()
-            and current_keys != new_keys
-        )
         reason = (
             "the planner changed"
-            if planner_changed
+            if same_inputs and current_keys != new_keys
             else describe_change(current.inputs if current else None, inputs, graph)
         )
         revision = paths.save(profile.id, path, inputs, reason).revision
         diff = path_diff(current_keys, path, {}) if current is not None else None
 
     state = progress(path, {}, profile.daily_minutes, session.today)
-    daily = profile.daily_minutes
-    return PathView(path, revision, reason, diff, state, sessions(state.remaining_minutes, daily))
+    return PathView(
+        path,
+        revision,
+        reason,
+        diff,
+        state,
+        sessions(state.remaining_minutes, profile.daily_minutes),
+    )
 
 
 def _require_goal(profile: Profile) -> Goal:
