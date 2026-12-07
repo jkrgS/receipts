@@ -146,10 +146,10 @@ def blank_maya(session: Session, plain_folder: Path) -> Profile:
 
 
 @pytest.fixture
-def linked(session: Session, stored_maya: Profile, git_repo_in_cwd: TempRepo) -> TempRepo:
-    """The working repository, linked to Maya."""
-    link_practice(session, stored_maya, git_repo_in_cwd)
-    return git_repo_in_cwd
+def linked_repo(session: Session, stored_maya: Profile, git_repo: TempRepo) -> TempRepo:
+    """The temporary repository, linked to Maya; the working directory stays where it was."""
+    link_practice(session, stored_maya, git_repo)
+    return git_repo
 
 
 @pytest.fixture
