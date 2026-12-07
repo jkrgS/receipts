@@ -50,7 +50,7 @@ max-args = 8
 
 [tool.mypy]
 strict = true
-files = ["src", "tests", "scripts"]
+files = ["src", "tests", "scripts", "evals"]
 plugins = ["pydantic.mypy"]
 
 [tool.pytest.ini_options]
