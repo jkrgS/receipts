@@ -94,7 +94,7 @@ src/receipts/
 tests/                     mirrors src/receipts/; conftest.py holds the shared fixtures
 evals/                     examiner eval cases (E4), opt-in: cases/*.toml, cases.py, examiner.py
 scripts/githooks/          commit_msg.py, pre_push.py: the logic behind .githooks/ (standard library only)
-scripts/agent_logs/        export.py, scrub.py, render.py: the agent sessions as scrubbed transcripts (§10)
+scripts/agent_logs/        export.py, curate.py, scrub.py, render.py: the sessions as curated, scrubbed transcripts (§10)
 agent-logs/                the transcripts, their sessions.md index and a README.md written by hand (S8)
 .githooks/                 commit-msg, pre-push: two-line shims that run scripts/githooks (§9)
 .github/workflows/ci.yml   the gates and the commit rules on every push and pull request (§9)
@@ -1235,9 +1235,10 @@ The hook tests set their own git identity, so CI needs none.
 The hackathon reviews the agent sessions, and asks for paths, emails and account ids to be taken
 out first. opencode's `session export --sanitize` replaces every message's text and every tool call
 with a marker, which would leave nothing to review. So `scripts/agent_logs/` exports the sessions
-as they are, scrubs them itself and renders a readable transcript of each. It is a package of the
-standard library only, split by concern so no module passes 200 lines (`export.py`, `scrub.py`,
-`render.py`, `__main__.py`), and runs from the repository root:
+as they are, curates and scrubs them itself, and renders a readable transcript of each. It is a
+package of the standard library only, split by concern so no module passes 200 lines
+(`export.py`, `curate.py`, `scrub.py`, `render.py`, `__main__.py`), and runs from the repository
+root:
 
 ```sh
 uv run python -m scripts.agent_logs --out agent-logs SESSION_ID...
@@ -1245,16 +1246,30 @@ uv run python -m scripts.agent_logs --out agent-logs SESSION_ID...
 
 - **Sessions.** Each id given, and every session reachable from one: a `ses_` id that appears in a
   session's export, and whose own export names that session as its `parentID`. Each is read with
-  `opencode session export <id>` and parsed as JSON. The exporter is a parameter, so tests pass a
-  fake.
+  `opencode session export <id>` and parsed as JSON. The exporter and the lists' paths are
+  parameters, so tests pass fakes.
 - **The denylist** is `info/denylist` in git's common folder (`git rev-parse --git-common-dir`),
   one name per line, blank lines skipped, as the check skill reads it.
+- **Curation** (`curate.py`) comes first. The logs show the build, not the arrangements between
+  the owner and the planner, so two more lists sit beside the denylist, where git never commits
+  them: `info/agent-logs-keep` and `info/agent-logs-cut`. Each holds one id per line, a message's
+  (`msg_…`) or a tool call's (`toolu_…`), with blank lines and `#` comments skipped.
+  - In a top-level session, one with no `parentID`, these are left out unless the keep list holds
+    their id: the `user` messages (the owner's), the text of `assistant` messages (the planner's
+    replies, whose tool calls stay), `question` tool calls and `compaction` summaries.
+  - Whatever the cut list holds is left out, in any session: a whole message, or one tool call
+    with its output. The cut list wins over the keep list. The planner's tool calls that read the
+    session exports, the denylist or its own notes go there.
+  - Everything else stays: each subagent's session whole, and in a top-level session the
+    planner's other tool calls, the subagents' reports and the agent and model switches.
+  - An id in either list that no exported session holds stops the run with exit 1, naming the id,
+    so a mistyped cut can't leave its target in.
 - **Scrubbing**, in this order, on every string a transcript shows: titles, texts, tool inputs and
   outputs, reports and summaries.
   1. `/Users/<name>` and `/home/<name>` become `~`; then the machine's account name
      (`getpass.getuser()`), wherever it still stands, becomes `<user>`.
   2. A tool call whose input still holds a denylisted name, in any case, is dropped with its
-     output, so a read of another codebase leaves nothing behind.
+     output, so nothing it read is shown.
   3. Each denylisted name left, in any case, becomes `[private]`.
   4. Each match of the check skill's email pattern, except at `example.com`, `example.org` and
      `example.net`, and `git@github.com`, becomes `<email>`.
@@ -1269,13 +1284,15 @@ uv run python -m scripts.agent_logs --out agent-logs SESSION_ID...
   - a user's text as a quote, under `**User**`;
   - a synthetic message, such as a subagent's report, as it is, under `**{its description}**`;
   - an assistant's text as it is; each tool call as `` → `{tool}` ``, then its input as
-    `key: value` lines in a fenced block, each value cut to 20 lines, then its output in a fenced
-    block cut to 30 lines, with `… {n} more lines` after it when cut;
+    `key: value` lines in a fenced block, each value trimmed to 20 lines, then its output in a
+    fenced block trimmed to 30 lines, with `… {n} more lines` after it when trimmed;
   - a compaction's summary under `**Context compacted**`, and an agent or model switch as one
     line.
 
-  Reasoning parts, idle markers and system messages are left out. A fence has one backtick more
-  than the longest run of backticks inside it, at least three.
+  Reasoning parts, idle markers and system messages are never shown. What curation leaves out, and
+  a tool call that scrubbing step 2 drops, shows as one line for each run of them, `*[left out]*`,
+  so a reader sees where something is missing; what is never shown doesn't split a run. A fence
+  has one backtick more than the longest run of backticks inside it, at least three.
 - **Index.** `sessions.md`, a table of the sessions in order (number, title linked to its
   transcript, agent, model, parent's number). `README.md` beside it is written by hand in S8, and
   the script never touches it. A run first removes the `NN-*.md` files and `sessions.md` that an
@@ -1286,8 +1303,17 @@ uv run python -m scripts.agent_logs --out agent-logs SESSION_ID...
 - `agent-logs/` is a record, not prose, so the Markdown width rule of `tests/test_conventions.py`
   skips it, as it skips the starter kit; `docs/conventions.md` says so.
 
-Tests (`tests/agent_logs/`, with a fake exporter, a fake denylist and no opencode): sessions found
-through `parentID` and an id that isn't a child ignored; each scrubbing step, in order, a tool call
-with a denylisted input dropped with its output included; a transcript's lines, a cut input and a
-cut output; a fence that outgrows the backticks inside it; the index; the earlier run's files
-removed and `README.md` kept; and the check refusing to write.
+Tests (`tests/agent_logs/`, with a fake exporter, fake lists and no opencode):
+
+- sessions found through `parentID`, and an id that isn't a child ignored;
+- curation: in a top-level session each of the four kinds left out, and each kept when the keep
+  list holds it; a planner's tool call kept while its message's text is left out; a cut message
+  and a cut tool call in a subagent's session; the cut list winning; and an id in either list
+  that no session holds stopping the run;
+- each scrubbing step, in order, a tool call with a denylisted input dropped with its output
+  included;
+- a transcript's lines, a trimmed input and a trimmed output; one `*[left out]*` line for a run,
+  two when a kept item splits a run, and none for a reasoning part alone; a fence that outgrows
+  the backticks inside it;
+- the index; the earlier run's files removed and `README.md` kept; and the check refusing to
+  write.
