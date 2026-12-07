@@ -565,7 +565,8 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     denylist's names are replaced with the check skill's own patterns. It renders one readable
     transcript per session rather than publishing the raw JSON, whose 40 MB of tool output would
     bury the work, and where an escaped newline before a decorator reads as an email address.
-34. **Commit bodies, day 4:** the planner's `1cedebc` runs its body past 72 characters on one line,
-    as `5653154` and `77423d8` did. A body-width check joins the commit hook in the first commit
-    after the push that carries `1cedebc`, because CI checks a push's commits with the script at
-    its head and would reject it.
+34. **Commit bodies, day 4:** 22 commits of the history, the planner's `1cedebc` the latest, have a
+    body line over 72 characters, which no check caught; history stays. From S7b's first commit
+    the commit hook rejects such a line in the message being written. The range mode leaves body
+    width alone, because a new branch's push and the check skill's fallback read the whole history
+    and would reject those 22.

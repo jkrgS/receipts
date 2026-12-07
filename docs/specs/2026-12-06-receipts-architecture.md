@@ -76,7 +76,7 @@ src/receipts/
     hooks.py  defending.py  demo.py  exporting.py   from S7 (E1, E2, E3, E5)
   cli/
     __init__.py            app = typer.Typer(...), the global options; registers every command
-    context.py             Options, command_session() (with `hook` from E1), handle_errors() from E3: settings, the session, and error handling
+    context.py             Options, RepoOption and HERE from E1, command_session() (with `hook` from E1), handle_errors() from E3: settings, the session, and error handling
     profile.py             init and the `profile` sub-app
     gap.py  link.py  path.py   goals and gap; link; path
     progress.py            verify, next and status, from S5b
@@ -399,17 +399,17 @@ def view_receipts(receipts: Mapping[str, Receipt]) -> dict[str, ReceiptView]
 ## 6. CLI surface (`cli/`)
 
 Global options: `--profile/-p HANDLE` (default: the active profile), `--home PATH` (overrides
-`RECEIPTS_HOME`), `--debug` and `--version`. The callback keeps the first three in
-`ctx.obj` as `Options(handle: str | None, home: Path | None, debug: bool)`, a frozen dataclass in
+`RECEIPTS_HOME`), `--debug` and `--version`. The callback keeps the first three in `ctx.obj` as
+`Options(handle: str | None, home: Path | None, debug: bool)`, a frozen dataclass in
 `cli/context.py`. `app` is built with `pretty_exceptions_show_locals=False`, so a traceback never
 prints local values. Each command module defines plain functions, or a sub-app (`profile` in
 `profile.py`, and from E1 `hook` in `hook.py`), and `cli/__init__.py` registers them, so no module
-imports `app`. `verify`, `hook install` and `hook uninstall` share one `--repo` option, defined
-once in `cli/context.py` as a plain `RepoOption = Annotated[...]` assignment: Typer finds an
-option's settings through `get_origin`, which can't see through a `type` statement, so a `type`
-alias would drop `exists`, `file_okay` and the help. Typer checks the numbers: a
-LEVEL is 1 to 5, `--years` is 0 or more, and daily minutes are 1 to 1440; anything else is a
-usage error.
+imports `app`. `verify`, `hook install` and `hook uninstall` share one `--repo` option, defined once
+in `cli/context.py` as a plain `RepoOption = Annotated[...]` assignment: Typer finds an option's
+settings through `get_origin`, which can't see through a `type` statement, so a `type` alias would
+drop `exists`, `file_okay` and the help. Its default, the current folder, is `HERE = Path()` beside
+it. Typer checks the numbers: a LEVEL is 1 to 5, `--years` is 0 or more, and daily minutes are 1 to
+1440; anything else is a usage error.
 
 | Command | Does |
 |---|---|
@@ -1153,7 +1153,7 @@ line, prefixed with the hook's name (`commit-msg:`, `pre-push:`), and exits 1 wh
 TYPES: frozenset[str]      # the backticked words of the Types item in docs/conventions.md
 SCOPES: frozenset[str]     # the backticked words of the Scopes item
 def clean(raw: str) -> str                                  # drops `#` lines and everything from git's scissors line
-def check_message(message: str, worklog: str) -> list[str]  # the problems; empty when the message is fine
+def check_message(message: str, worklog: str, *, body_width: bool = False) -> list[str]  # the problems; empty when the message is fine
 def main(argv: Sequence[str] | None = None) -> int
 ```
 
@@ -1163,8 +1163,10 @@ def main(argv: Sequence[str] | None = None) -> int
    type outside `TYPES` or a scope outside `SCOPES` is named, with the allowed values.
 2. A first line longer than 72 characters.
 3. A body that doesn't follow a blank line.
-4. From S7b (ruling 34): a body line longer than 72 characters, unless it holds no space, as a long
-   URL doesn't.
+4. Only with `body_width`, which the hook passes (from S7b, ruling 34): a body line longer than 72
+   characters, unless it holds no space after its leading whitespace and list marker (`-`, `*` or
+   a number and `.`), as a long URL doesn't. The range mode leaves body width alone: 22 commits of
+   the history break the rule, and history is never rewritten.
 5. A `Decision` trailer whose value isn't exactly one ID: `D` and a number without leading zeros.
    Trailers are read with `git interpret-trailers --parse`, the parser behind
    `git log %(trailers)`; keys compare case-insensitively.
@@ -1176,7 +1178,7 @@ def main(argv: Sequence[str] | None = None) -> int
 `main` has two modes:
 
 - `commit_msg.py MSG_FILE`, the hook: cleans the file and passes when nothing is left, since git
-  then aborts the empty commit itself. The work log is the staged copy
+  then aborts the empty commit itself. It checks body width too. The work log is the staged copy
   (`git show :.worklog/README.md`), or empty when there is none. A failure ends with the hint
   "Your message is in .git/COMMIT_EDITMSG: fix it and run git commit -e -F .git/COMMIT_EDITMSG".
 - `commit_msg.py --range REVS`, for CI: checks each commit of
