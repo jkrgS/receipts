@@ -6,6 +6,7 @@ from types import TracebackType
 from typing import Self
 
 from receipts.store.db import connect
+from receipts.store.overrides import Overrides
 from receipts.store.profiles import Profiles
 
 
@@ -15,6 +16,7 @@ class Store:
     def __init__(self, connection: sqlite3.Connection) -> None:
         self._connection = connection
         self.profiles = Profiles(connection)
+        self.overrides = Overrides(connection)
 
     @classmethod
     def open(cls, path: Path) -> Self:
