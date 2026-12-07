@@ -1,0 +1,129 @@
+"""Detectors for Python language features."""
+
+import ast
+from collections.abc import Iterator
+
+from receipts.evidence.detectors.framework import FileContext, Match, detector
+from receipts.evidence.detectors.syntax import (
+    FUNCTIONS,
+    definition,
+    dotted,
+    is_named,
+    ordered,
+    own_nodes,
+    scoped,
+    statement,
+)
+
+_COMPREHENSIONS = (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)
+_METHOD_RECEIVERS = frozenset({"self", "cls"})
+
+
+@detector(
+    "python.typed_functions",
+    description="a function with every parameter and its return annotated",
+)
+def find_typed_functions(context: FileContext) -> Iterator[Match]:
+    if context.tree is None:
+        return
+    yield from ordered(
+        definition(node)
+        for node in ast.walk(context.tree)
+        if isinstance(node, FUNCTIONS) and _is_typed(node)
+    )
+
+
+def _is_typed(function: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
+    args = function.args
+    positional = [*args.posonlyargs, *args.args]
+    if positional and positional[0].arg in _METHOD_RECEIVERS:
+        positional = positional[1:]
+    others = [arg for arg in (args.vararg, args.kwarg) if arg is not None]
+    parameters = [*positional, *args.kwonlyargs, *others]
+    return function.returns is not None and all(arg.annotation is not None for arg in parameters)
+
+
+@detector("python.dataclass", description="a class decorated with @dataclass")
+def find_dataclasses(context: FileContext) -> Iterator[Match]:
+    if context.tree is None:
+        return
+    yield from ordered(
+        definition(node)
+        for node in ast.walk(context.tree)
+        if isinstance(node, ast.ClassDef)
+        and any(is_named(decorator, "dataclass") for decorator in node.decorator_list)
+    )
+
+
+@detector("python.comprehension", description="a comprehension or a generator expression")
+def find_comprehensions(context: FileContext) -> Iterator[Match]:
+    if context.tree is None:
+        return
+    yield from ordered(
+        statement(node, scope)
+        for node, scope in scoped(context.tree)
+        if isinstance(node, _COMPREHENSIONS)
+    )
+
+
+@detector("python.generator", description="a function that yields values")
+def find_generators(context: FileContext) -> Iterator[Match]:
+    if context.tree is None:
+        return
+    yield from ordered(
+        definition(node)
+        for node in ast.walk(context.tree)
+        if isinstance(node, FUNCTIONS)
+        and any(isinstance(inner, ast.Yield | ast.YieldFrom) for inner in own_nodes(node))
+    )
+
+
+@detector("python.context_manager", description="a with block or a custom context manager")
+def find_context_managers(context: FileContext) -> Iterator[Match]:
+    if context.tree is None:
+        return
+    matches: list[Match] = []
+    for node, scope in scoped(context.tree):
+        if isinstance(node, ast.With | ast.AsyncWith):
+            matches.append(statement(node, scope))
+        elif isinstance(node, ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef) and (
+            _is_context_manager(node)
+        ):
+            matches.append(definition(node))
+    yield from ordered(matches)
+
+
+def _is_context_manager(node: ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
+    """Return whether a class defines the protocol, or a function is a generator-based manager."""
+    if isinstance(node, ast.ClassDef):
+        defined = {member.name for member in node.body if isinstance(member, FUNCTIONS)}
+        return {"__enter__", "__exit__"} <= defined or {"__aenter__", "__aexit__"} <= defined
+    return any(
+        is_named(decorator, "contextmanager", "asynccontextmanager")
+        for decorator in node.decorator_list
+    )
+
+
+@detector("python.custom_exception", description="a custom exception class")
+def find_custom_exceptions(context: FileContext) -> Iterator[Match]:
+    if context.tree is None:
+        return
+    yield from ordered(
+        definition(node)
+        for node in ast.walk(context.tree)
+        if isinstance(node, ast.ClassDef)
+        and any(
+            dotted(base).rpartition(".")[2].endswith(("Error", "Exception")) for base in node.bases
+        )
+    )
+
+
+@detector("python.pattern_matching", description="a match statement with two or more cases")
+def find_pattern_matching(context: FileContext) -> Iterator[Match]:
+    if context.tree is None:
+        return
+    yield from ordered(
+        statement(node, scope)
+        for node, scope in scoped(context.tree)
+        if isinstance(node, ast.Match) and len(node.cases) > 1
+    )

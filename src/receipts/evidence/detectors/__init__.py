@@ -1,5 +1,6 @@
 """Detectors: patterns in the code a commit added; importing this package registers them all."""
 
+from receipts.evidence.detectors import python
 from receipts.evidence.detectors.framework import (
     REGISTRY,
     Detector,
@@ -18,5 +19,6 @@ __all__ = [
     "Match",
     "build_context",
     "detector",
+    "python",
     "run_file",
 ]
