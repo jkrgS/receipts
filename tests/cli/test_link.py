@@ -8,7 +8,7 @@ from receipts.service.session import Session
 from tests.cli.runner import run_cli, squash
 from tests.repos import TempRepo
 
-pytestmark = pytest.mark.usefixtures("stored_maya")
+pytestmark = pytest.mark.usefixtures("stored_maya", "home")
 
 
 def test_link_with_a_path_links_the_repository_from_head(

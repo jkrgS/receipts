@@ -45,6 +45,7 @@ def test_link_repo_of_a_repository_without_commits_has_no_baseline(
     assert link_repo(session, blank_maya, git_repo.root, all_history=False).baseline_sha is None
 
 
+@pytest.mark.usefixtures("home")
 def test_link_repo_twice_raises_and_keeps_the_first_link(
     session: Session, blank_maya: Profile, git_repo: TempRepo
 ) -> None:

@@ -43,7 +43,10 @@ def test_the_error_names_a_relative_start_in_full(plain_folder_in_cwd: Path) -> 
     assert failure.value.start == plain_folder_in_cwd.resolve()
 
 
-def test_the_error_shows_a_start_inside_home_as_a_tilde_path(home: Path) -> None:
+def test_the_error_shows_a_start_inside_home_as_a_tilde_path(
+    home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(home.parent))
     folder = home / "practice"
     folder.mkdir()
 

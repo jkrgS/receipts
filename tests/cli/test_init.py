@@ -33,6 +33,7 @@ def test_init_stores_the_options(tmp_path: Path, session: Session) -> None:
     assert (profile.experience_years, profile.daily_minutes, profile.goal) == (5.5, 20, None)
 
 
+@pytest.mark.usefixtures("home")
 def test_init_in_a_repository_links_it_from_head(tmp_path: Path, git_repo_in_cwd: TempRepo) -> None:
     sha = git_repo_in_cwd.commit({"app.py": "print('hi')\n"}, "feat: add app")
 
@@ -44,6 +45,7 @@ def test_init_in_a_repository_links_it_from_head(tmp_path: Path, git_repo_in_cwd
     )
 
 
+@pytest.mark.usefixtures("home")
 def test_init_in_a_repository_without_commits_counts_every_commit(
     tmp_path: Path, git_repo_in_cwd: TempRepo
 ) -> None:
