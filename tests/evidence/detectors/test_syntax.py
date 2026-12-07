@@ -6,6 +6,7 @@ from receipts.evidence.detectors.syntax import (
     find_import_nodes,
     find_routes,
     format_dotted,
+    get_route_verb,
     imports,
     is_call_of,
     is_named,
@@ -123,7 +124,7 @@ def test_routes_are_functions_with_a_decorator_that_calls_an_http_verb() -> None
 def test_route_calls_are_the_decorators_that_call_a_verb() -> None:
     function = first_function("@cache(1)\n" + "@app.get('/')\n" + "@app.put('/')\ndef f(): pass\n")
 
-    assert [call.func.attr for call in list_route_calls(function)] == ["get", "put"]  # type: ignore[attr-defined]
+    assert [get_route_verb(call) for call in list_route_calls(function)] == ["get", "put"]
 
 
 def test_scoped_names_the_nearest_function_or_class_around_every_node() -> None:

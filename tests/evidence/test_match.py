@@ -1,6 +1,7 @@
 import pytest
 
 from receipts.domain.catalog import Requirement
+from receipts.domain.hits import StoredHit
 from receipts.evidence.match import requirements_met
 from tests.evidence.stored import ids, make_hit
 
@@ -65,16 +66,16 @@ def test_the_same_code_edited_in_several_commits_counts_once() -> None:
 
 
 @pytest.mark.parametrize(
-    "other",
+    "second",
     [
-        pytest.param({"line_start": 9}, id="code-that-moved"),
-        pytest.param({"path": "b.py"}, id="another-file"),
-        pytest.param({"repo_id": 2}, id="another-repository"),
-        pytest.param({"symbol": "g"}, id="another-symbol"),
+        pytest.param(make_hit(2, minute=1, line_start=9), id="code-that-moved"),
+        pytest.param(make_hit(2, minute=1, path="b.py"), id="another-file"),
+        pytest.param(make_hit(2, minute=1, repo_id=2), id="another-repository"),
+        pytest.param(make_hit(2, minute=1, symbol="g"), id="another-symbol"),
     ],
 )
-def test_code_that_differs_in_place_counts_again(other: dict[str, object]) -> None:
-    hits = [make_hit(1), make_hit(2, minute=1, **other)]  # type: ignore[arg-type]
+def test_code_that_differs_in_place_counts_again(second: StoredHit) -> None:
+    hits = [make_hit(1), second]
 
     assert ids(requirements_met([Requirement("python.typed_functions", 2)], hits)) == [1, 2]
 
