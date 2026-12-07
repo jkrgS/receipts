@@ -6,7 +6,7 @@ from pathlib import Path
 
 from pydantic import BaseModel
 from pydantic_ai import Agent, RunContext
-from pydantic_ai.messages import ModelMessage, ModelResponse, ToolCallPart
+from pydantic_ai.messages import ModelMessage, ModelRequest, ModelResponse, ToolCallPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.models.test import TestModel
 from pydantic_ai.settings import ModelSettings
@@ -41,7 +41,8 @@ class Script:
     def _respond(self, messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         step = self.steps[min(self.calls, len(self.steps) - 1)]
         self.calls += 1
-        self.instructions = getattr(messages[-1], "instructions", None)
+        request = messages[-1]
+        self.instructions = request.instructions if isinstance(request, ModelRequest) else None
         match step:
             case Exception():
                 raise step
