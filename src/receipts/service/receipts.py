@@ -55,14 +55,16 @@ def claim_step(session: Session, profile: Profile, step_text: str) -> StepChange
     """Mark a step done without evidence."""
     view, step, receipt = _find_receipt(session, profile, step_text)
     title = step.template.title
-    if receipt is not None and not (
-        receipt.proof is Proof.CLAIMED and receipt.skipped_reason is not None
-    ):
-        if receipt.proof is Proof.CLAIMED:
-            raise ReceiptsError(f"{title} is already claimed.")
-        if receipt.proof is Proof.REJECTED:
-            raise RejectedStepError(title)
-        raise ReceiptsError(f"{title} already has a receipt: {receipt.proof}.")
+    if receipt is not None:
+        match (receipt.proof, receipt.skipped_reason):
+            case (Proof.CLAIMED, None):
+                raise ReceiptsError(f"{title} is already claimed.")
+            case (Proof.CLAIMED, _):
+                pass  # a skipped step can still be claimed
+            case (Proof.REJECTED, _):
+                raise RejectedStepError(title)
+            case _:
+                raise ReceiptsError(f"{title} already has a receipt: {receipt.proof}.")
     return StepChange(view, step, _save_claim(session, profile, step, None))
 
 
