@@ -6,6 +6,9 @@ from fnmatch import fnmatchcase
 
 from receipts.evidence.detectors.framework import FileContext, Match, get_file_name
 
+DOCKERFILES = ("Dockerfile*", "*.Dockerfile")
+COMPOSE_FILES = ("compose.y*ml", "docker-compose.y*ml")
+
 
 def is_test_file(path: str) -> bool:
     """Return whether the last part of the path is `test_*.py` or `*_test.py`."""
@@ -16,7 +19,7 @@ def is_test_file(path: str) -> bool:
 def is_dockerfile(path: str) -> bool:
     """Return whether the last part of the path is `Dockerfile*` or `*.Dockerfile`."""
     name = get_file_name(path)
-    return fnmatchcase(name, "Dockerfile*") or fnmatchcase(name, "*.Dockerfile")
+    return any(fnmatchcase(name, glob) for glob in DOCKERFILES)
 
 
 def match_whole_file(context: FileContext) -> Iterator[Match]:

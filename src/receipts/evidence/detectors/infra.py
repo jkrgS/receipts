@@ -3,11 +3,9 @@
 import re
 from collections.abc import Iterator
 
-from receipts.evidence.detectors.files import match_whole_file
+from receipts.evidence.detectors.files import COMPOSE_FILES, DOCKERFILES, match_whole_file
 from receipts.evidence.detectors.framework import FileContext, Match, detector
 
-_DOCKERFILES = ("Dockerfile*", "*.Dockerfile")
-_COMPOSE_FILES = ("compose.y*ml", "docker-compose.y*ml")
 _FROM = re.compile(r"^\s*FROM\s", re.IGNORECASE)
 _FROM_AS = re.compile(r"^\s*FROM\s.*\sAS\s+\S+", re.IGNORECASE)
 _COPY_FROM = re.compile(r"^\s*COPY\s+(?:--\S+\s+)*--from=", re.IGNORECASE)
@@ -23,7 +21,7 @@ def _find_lines(context: FileContext, pattern: re.Pattern[str]) -> list[int]:
 @detector(
     "docker.multistage",
     description="a multi-stage Dockerfile that copies between stages",
-    paths=_DOCKERFILES,
+    paths=DOCKERFILES,
     """Match a Dockerfile with a named stage and a copy from another stage."""
 )
 def find_multistage(context: FileContext) -> Iterator[Match]:
@@ -35,7 +33,7 @@ def find_multistage(context: FileContext) -> Iterator[Match]:
 
 
 @detector(
-    "docker.non_root", description="a Dockerfile USER line that isn't root", paths=_DOCKERFILES
+    "docker.non_root", description="a Dockerfile USER line that isn't root", paths=DOCKERFILES
     """Match a `USER` line whose user is not root."""
 )
 def find_non_root(context: FileContext) -> Iterator[Match]:
@@ -48,7 +46,7 @@ def find_non_root(context: FileContext) -> Iterator[Match]:
 @detector(
     "docker.compose",
     description="a Docker Compose file with services",
-    paths=_COMPOSE_FILES,
+    paths=COMPOSE_FILES,
     """Match the whole of a Compose file with a top-level `services:` key."""
 )
 def find_compose(context: FileContext) -> Iterator[Match]:

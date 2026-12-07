@@ -4,7 +4,7 @@ import ast
 import re
 from collections.abc import Iterator
 
-from receipts.evidence.detectors.files import match_lines, match_whole_file
+from receipts.evidence.detectors.files import COMPOSE_FILES, match_lines, match_whole_file
 from receipts.evidence.detectors.framework import FileContext, Match, detector, get_file_name
 from receipts.evidence.detectors.syntax import (
     find_import_nodes,
@@ -21,7 +21,7 @@ _IMAGE = re.compile(r"""^\s*image:\s*["']?postgres""")
 @detector(
     "postgresql.driver",
     description="a PostgreSQL driver import, URL or image",
-    paths=("*.py", "compose.y*ml", "docker-compose.y*ml"),
+    paths=("*.py", *COMPOSE_FILES),
 )
 def find_drivers(context: FileContext) -> Iterator[Match]:
     """Match a PostgreSQL driver import or URL in Python, or a postgres image in Compose."""
