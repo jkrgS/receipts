@@ -1,6 +1,7 @@
 """Use cases for profiles: create, load, switch, edit their skills and goal, link repositories."""
 
 import re
+from dataclasses import dataclass
 from pathlib import Path
 
 from receipts.domain.profile import Goal, Profile, RepoLink
@@ -11,6 +12,15 @@ from receipts.service.session import Session
 from receipts.store.profiles import StoredProfile
 
 _HANDLE = re.compile(r"[a-z0-9][a-z0-9_-]{0,31}")
+
+
+@dataclass(frozen=True, slots=True)
+class _RepoReading:
+    """What linking a repository stores, read before anything is written."""
+
+    root: Path
+    baseline_sha: str | None
+    remote_url: str | None
 
 
 def create_profile(
@@ -34,15 +44,15 @@ def create_profile(
         )
     goal = session.catalog.goal(goal_text, session.graph) if goal_text is not None else None
     try:
-        repo = GitRepo.discover(here)
+        reading = _read_repo(GitRepo.discover(here), all_history=False)
     except NotAGitRepoError:
-        repo = None
+        reading = None
 
     stored = session.store.profiles.create(
         handle, years, daily_minutes, goal.key if goal is not None else None
     )
     session.store.profiles.set_active(handle)
-    link = _store_link(session, stored.id, repo, all_history=False) if repo is not None else None
+    link = _store_link(session, stored.id, reading) if reading is not None else None
     return _make_profile(session, stored), link
 
 
@@ -107,16 +117,23 @@ def set_daily_minutes(session: Session, profile: Profile, minutes: int) -> None:
 
 def link_repo(session: Session, profile: Profile, start: Path, *, all_history: bool) -> RepoLink:
     """Link the repository around `start`; with `all_history`, every commit counts."""
-    repo = GitRepo.discover(start)
-    if any(link.root == repo.root for link in list_repos(session, profile)):
-        raise ReceiptsError(f"{format_path(repo.root)} is already linked.")
-    return _store_link(session, profile.id, repo, all_history=all_history)
+    reading = _read_repo(GitRepo.discover(start), all_history=all_history)
+    if any(link.root == reading.root for link in list_repos(session, profile)):
+        raise ReceiptsError(f"{format_path(reading.root)} is already linked.")
+    return _store_link(session, profile.id, reading)
 
 
-def _store_link(session: Session, profile_id: int, repo: GitRepo, *, all_history: bool) -> RepoLink:
-    """Store a link to the repository, counting commits from its HEAD unless `all_history`."""
+def _read_repo(repo: GitRepo, *, all_history: bool) -> _RepoReading:
+    """Read the repository's root, baseline (its HEAD unless `all_history`) and remote."""
     baseline = None if all_history else repo.head()
-    return session.store.repos.link(profile_id, repo.root, baseline, repo.remote_url())
+    return _RepoReading(repo.root, baseline, repo.remote_url())
+
+
+def _store_link(session: Session, profile_id: int, reading: _RepoReading) -> RepoLink:
+    """Store a link to a repository that has been read."""
+    return session.store.repos.link(
+        profile_id, reading.root, reading.baseline_sha, reading.remote_url
+    )
 
 
 def _make_profile(session: Session, stored: StoredProfile) -> Profile:

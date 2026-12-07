@@ -6,6 +6,7 @@ from receipts.domain.catalog import UnknownGoalError
 from receipts.domain.profile import Profile
 from receipts.domain.skills import UnknownSkillError
 from receipts.errors import ReceiptsError
+from receipts.evidence.git import GitRepo
 from receipts.service.profiles import create_profile, list_repos
 from receipts.service.session import Session
 from tests.repos import TempRepo
@@ -152,6 +153,21 @@ def test_create_profile_stops_before_writing_when_git_is_missing(
     monkeypatch.setenv("PATH", str(tmp_path / "empty"))
 
     with pytest.raises(ReceiptsError, match="git is not installed"):
+        create_maya(session, git_repo.root)
+
+    assert_nothing_written(session)
+
+
+@pytest.mark.parametrize("reader", ["head", "remote_url"])
+def test_create_profile_stops_before_writing_when_the_repository_cannot_be_read(
+    session: Session, git_repo: TempRepo, monkeypatch: pytest.MonkeyPatch, reader: str
+) -> None:
+    def fail(_: GitRepo) -> str | None:
+        raise RuntimeError("unreadable")
+
+    monkeypatch.setattr(GitRepo, reader, fail)
+
+    with pytest.raises(RuntimeError, match="unreadable"):
         create_maya(session, git_repo.root)
 
     assert_nothing_written(session)
