@@ -85,7 +85,9 @@ uv run --quiet --script scripts/githooks/commit_msg.py --range "$r"
 
 ## Rules
 
-- Run the commands as written, from the repository root.
+- Run the commands as written, from the repository root. Judge a gate by its own exit code:
+  piped into `tail` or `head` without `set -o pipefail`, a failing gate exits 0 and reads as a
+  pass.
 - Fix every failure, however small. Never call one pre-existing or flaky: find its cause.
 - A gate that can't run is a failure: fix what stops it, or report the verdict as blocked.
 - A fix changes files, so run every gate again after fixing, and report the final run.
