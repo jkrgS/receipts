@@ -30,10 +30,10 @@ class PlanInputs:
             {
                 "goal_key": self.goal_key,
                 "goal_title": self.goal_title,
-                "targets": dict(self.targets),
-                "added": dict(self.added),
+                "targets": _write_levels(self.targets),
+                "added": _write_levels(self.added),
                 "removed": sorted(self.removed),
-                "levels": dict(self.levels),
+                "levels": _write_levels(self.levels),
                 "catalog_version": self.catalog_version,
             },
             sort_keys=True,
@@ -56,6 +56,11 @@ class PlanInputs:
     def fingerprint(self) -> str:
         """Return a hash that changes exactly when an input does."""
         return hashlib.sha256(self.to_json().encode()).hexdigest()
+
+
+def _write_levels(levels: Mapping[int, int]) -> dict[str, int]:
+    """Turn skill ids into the decimal-string keys JSON needs, which sort as text."""
+    return {str(skill_id): level for skill_id, level in levels.items()}
 
 
 def _read_levels(raw: Mapping[str, int]) -> dict[int, int]:
@@ -107,11 +112,14 @@ def describe_change(old: PlanInputs | None, new: PlanInputs, graph: SkillGraph) 
     )
     changes += describe_each(new.removed - old.removed, lambda _, name: f"removed {name}")
     changes += describe_each(old.removed - new.removed, lambda _, name: f"brought back {name}")
+    dropped = old.levels.keys() - new.levels.keys()
     changes += describe_each(
-        releveled, lambda skill_id, name: f"{name} level set to {new.levels[skill_id]}"
-    )
-    changes += describe_each(
-        old.levels.keys() - new.levels.keys(), lambda _, name: f"{name} dropped from your skills"
+        releveled | dropped,
+        lambda skill_id, name: (
+            f"{name} dropped from your skills"
+            if skill_id in dropped
+            else f"{name} level set to {new.levels[skill_id]}"
+        ),
     )
     if old.catalog_version != new.catalog_version:
         changes.append("the catalog changed")

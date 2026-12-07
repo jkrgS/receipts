@@ -76,7 +76,7 @@ def test_describe_change_lists_the_kinds_in_order(graph: SkillGraph) -> None:
     assert describe_change(old, new, graph) == (
         "goal changed to AI engineer (Python); added Kubernetes; Docker target set to 3; "
         "no longer adding Redis; removed GitHub Actions; brought back Git; "
-        "Python level set to 3; AWS dropped from your skills; the catalog changed"
+        "AWS dropped from your skills; Python level set to 3; the catalog changed"
     )
 
 
@@ -85,3 +85,14 @@ def test_describe_change_orders_skills_by_casefolded_name(graph: SkillGraph) -> 
     new = make_inputs(graph, added={"Redis": 1, "jQuery": 1, "Docker": 1})
 
     assert describe_change(old, new, graph) == "added Docker; added jQuery; added Redis"
+
+
+def test_describe_change_merges_level_changes_and_dropped_skills_by_name(
+    graph: SkillGraph,
+) -> None:
+    old = make_inputs(graph, levels={"Python": 2, "AWS": 3, "SQL": 1})
+    new = make_inputs(graph, levels={"Python": 3, "Jest": 2, "SQL": 1})
+
+    assert describe_change(old, new, graph) == (
+        "AWS dropped from your skills; Jest level set to 2; Python level set to 3"
+    )

@@ -13,8 +13,8 @@ from tests.domain.replans import make_inputs
 
 GOLDEN_JSON = (
     '{"added": {"61": 1}, "catalog_version": "v1", "goal_key": "python-backend", '
-    '"goal_title": "Python backend engineer", "levels": {"9": 3, "12": 4}, '
-    '"removed": [7, 40], "targets": {"9": 2, "11": 3}}'
+    '"goal_title": "Python backend engineer", "levels": {"12": 4, "9": 3}, '
+    '"removed": [7, 40], "targets": {"11": 3, "9": 2}}'
 )
 
 
