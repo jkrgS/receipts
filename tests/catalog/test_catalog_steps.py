@@ -28,18 +28,18 @@ def list_texts(template: StepTemplate) -> list[str]:
 def test_the_packaged_steps_are_the_curated_table(catalog: Catalog, graph: SkillGraph) -> None:
     rows: list[Row] = [
         (
-            graph[t.skill_id].name,
-            t.level,
-            t.key,
-            t.title,
-            t.minutes,
-            format_proof(t.proof),
+            graph[template.skill_id].name,
+            template.level,
+            template.key,
+            template.title,
+            template.minutes,
+            format_proof(template.proof),
         )
-        for t in list_templates(catalog)
+        for template in list_templates(catalog)
     ]
 
+    assert len(CURATED) == 31
     assert sorted(rows) == sorted(CURATED)
-    assert len(rows) == 31
 
 
 def test_every_packaged_step_is_curated_and_none_has_a_symbol(catalog: Catalog) -> None:

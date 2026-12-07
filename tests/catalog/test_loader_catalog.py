@@ -80,7 +80,7 @@ def test_build_catalog_groups_curated_steps_by_skill_and_level_in_file_order(
 ) -> None:
     second = STEP.replace("depends-and-routers", "second").replace("Dependencies and", "Second")
     other_level = edit_step("level = 3", "level = 1")
-    steps = {"fastapi.toml": FILE + second, "python.toml": other_level.replace("FastAPI", "Python")}
+    steps = {"python.toml": other_level.replace("FastAPI", "Python"), "fastapi.toml": FILE + second}
 
     catalog = build_catalog(graph, "", "", steps, "v1")
 
@@ -107,7 +107,7 @@ def test_build_catalog_turns_a_step_into_a_curated_template(graph: SkillGraph) -
             "Add a dependency and use it in two routes.",
             75,
             ("A dependency is injected", "The dependency cleans up", "Routes live in a router"),
-            (Requirement("fastapi.depends", 2), Requirement("fastapi.router", 1, None)),
+            (Requirement("fastapi.depends", 2), Requirement("fastapi.router")),
             curated=True,
         ),
     )

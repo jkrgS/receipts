@@ -11,9 +11,17 @@ PATTERN = "String should match pattern"
 @pytest.mark.parametrize(
     ("name", "text", "message"),
     [
-        pytest.param("fastapi.toml", "skill = [", "steps/fastapi.toml: ", id="bad-toml"),
+        pytest.param(
+            "fastapi.toml", "skill = [", "steps/fastapi.toml: Invalid value", id="bad-toml"
+        ),
         pytest.param(
             "fastapi.toml", HEAD, "steps/fastapi.toml: step: Field required", id="no-step"
+        ),
+        pytest.param(
+            "fastapi.toml",
+            HEAD + "step = []",
+            "steps/fastapi.toml: step: Tuple should have at least 1 item after validation, not 0",
+            id="empty-step-list",
         ),
         pytest.param(
             "fastapi.toml",
@@ -130,7 +138,7 @@ PATTERN = "String should match pattern"
         ),
         pytest.param(
             "fastapi.toml",
-            edit_step("", "", head='skill = "Cobol"\n'),
+            'skill = "Cobol"\n' + STEP,
             "steps/fastapi.toml: skill: 'Cobol' is not a skill",
             id="unknown-skill",
         ),

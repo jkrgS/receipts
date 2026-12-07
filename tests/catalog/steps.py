@@ -17,7 +17,7 @@ proof = [{ detector = "fastapi.depends", min_hits = 2 }, { detector = "fastapi.r
 FILE = HEAD + STEP
 
 
-def edit_step(old: str, new: str, *, head: str = HEAD) -> str:
+def edit_step(old: str, new: str) -> str:
     """Return a step file whose step has `old` replaced by `new`; `old` must be in the step."""
     assert old in STEP, old
-    return head + STEP.replace(old, new)
+    return HEAD + STEP.replace(old, new)
