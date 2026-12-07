@@ -51,7 +51,7 @@ def test_the_owner_and_repository_keep_their_case() -> None:
 def test_a_one_line_hit_links_one_line() -> None:
     hit = make_hit(line_start=7, line_end=7)
 
-    assert build_permalink("git@github.com:maya/practice.git", hit) == (f"{BASE}/app/models.py#L7")
+    assert build_permalink("git@github.com:maya/practice.git", hit) == f"{BASE}/app/models.py#L7"
 
 
 def test_a_path_that_needs_quoting_is_quoted_and_keeps_its_slashes() -> None:

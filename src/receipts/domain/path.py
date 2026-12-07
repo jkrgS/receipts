@@ -135,9 +135,9 @@ def find_step(path: LearningPath, text: str) -> Step:
             )
         return path.steps[position - 1]
     folded = text.casefold()
-    matches = [key for key in keys if key == folded] or (
-        [key for key in keys if key.startswith(folded)] if folded else []
-    )
+    if folded in keys:
+        return path.steps[keys.index(folded)]
+    matches = [key for key in keys if key.startswith(folded)] if folded else []
     if not matches:
         raise ReceiptsError(
             f"No step matches '{text}'.",
