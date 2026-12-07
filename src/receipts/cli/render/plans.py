@@ -15,6 +15,7 @@ from receipts.domain.skills import SkillGraph
 from receipts.service.planning import PathView
 
 _SHOWN_STATES = frozenset({StepState.NEXT, StepState.DONE, StepState.SKIPPED})
+# Escaped: ruff's RUF001 flags these two as look-alikes of - and x.
 _MINUS = "\u2212"
 _TIMES = "\u00d7"
 
