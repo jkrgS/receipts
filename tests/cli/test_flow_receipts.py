@@ -1,10 +1,12 @@
 import os
+import re
 from pathlib import Path
 
 import pytest
 from rich.text import Text
 
 from receipts.errors import format_path
+from receipts.store.store import Store
 from tests.cli.runner import run_cli, squash
 from tests.personas import MAYA_SKILLS
 from tests.practice import MAIN, UTIL
@@ -32,6 +34,8 @@ HITS = [
 ]
 
 
+DETECTORS = ["fastapi.app", "fastapi.route", "python.typed_functions"]
+
 pytestmark = pytest.mark.usefixtures("fixed_today")
 
 
@@ -50,6 +54,15 @@ def read_lines(home: Path, *command: str) -> list[str]:
     result = run_cli(home, *command)
     assert (result.exit_code, result.stderr) == (0, "")
     return squash(result.stdout).splitlines()
+
+
+def read_detectors(home: Path, commit_sha: str) -> list[str]:
+    """Return the detectors of the hits a commit has in Maya's store, sorted."""
+    with Store.open(home / "receipts.db") as store:
+        profile = store.profiles.get("maya")
+        assert profile is not None
+        hits = store.hits.list_for(profile.id, DETECTORS)
+    return sorted(hit.detector for hit in hits if hit.commit_sha == commit_sha)
 
 
 def test_the_flow_from_the_first_commit_to_a_receipt_and_a_path_with_states(
@@ -75,6 +88,13 @@ def test_the_flow_from_the_first_commit_to_a_receipt_and_a_path_with_states(
     second = read_lines(maya_home, "verify")
 
     assert second[0] == f"Scanned 1 commit in {root}: 5 new hits."
+    assert read_detectors(maya_home, main) == [
+        "fastapi.app",
+        "fastapi.route",
+        "fastapi.route",
+        "python.typed_functions",
+        "python.typed_functions",
+    ]
     assert second[1] == f"Receipt: First endpoints (FastAPI 1) · evidenced · {main[:7]}"
     assert [line.strip() for line in second[2:5]] == [
         "app/main.py:3 · fastapi.app",
@@ -119,6 +139,9 @@ def test_the_flow_from_the_first_commit_to_a_receipt_and_a_path_with_states(
         "   2 + |     return a + b",
     ]
     assert [line for line in plain if " · python." in line] == HITS
+    numbered = [line for line in plain if re.match(r"\s+\d+ [ +] \|", line)]
+    assert len(numbered) == 6
+    assert all(" + |" in line for line in numbered)
 
     states = {
         position: row.split()[-1]
