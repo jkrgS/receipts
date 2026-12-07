@@ -83,6 +83,23 @@ def test_a_rejected_receipt_with_no_links_counts_every_hit(
     assert {hit.path for hit in issued.hits} == {"app/util.py"}
 
 
+def test_a_rejected_receipt_with_no_id_counts_every_hit(
+    rejected: tuple[Session, Receipt],
+    stored_maya: Profile,
+    git_repo: TempRepo,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    session, receipt = rejected
+    unsaved = dataclasses.replace(receipt, id=None)
+    monkeypatch.setattr(session.store.receipts, "list_for", lambda _: {PYTHON_1: unsaved})
+    git_repo.commit({"notes.md": "# Notes\n"}, "Add notes")
+
+    [issued] = verify_repo(session, stored_maya, git_repo).issued
+
+    assert issued.receipt.proof is Proof.EVIDENCED
+    assert {hit.path for hit in issued.hits} == {"app/util.py"}
+
+
 def test_a_rejected_receipt_that_is_skipped_is_earned_by_new_code(
     rejected: tuple[Session, Receipt], stored_maya: Profile, git_repo: TempRepo
 ) -> None:

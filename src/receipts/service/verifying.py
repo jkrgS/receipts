@@ -102,8 +102,8 @@ def _list_counted_hits(
     """Return the hits that may earn a step: all of them, none, or those after a rejection."""
     if receipt is None or (receipt.proof is Proof.CLAIMED and receipt.skipped_reason is None):
         return hits
-    if receipt.proof is not Proof.REJECTED or receipt.id is None:
+    if receipt.proof is not Proof.REJECTED:
         return []
-    linked = session.store.receipts.list_hits(receipt.id)
+    linked = session.store.receipts.list_hits(receipt.id) if receipt.id is not None else []
     newest_id = max((hit.id for hit in linked), default=0)
     return [hit for hit in hits if hit.id > newest_id]
