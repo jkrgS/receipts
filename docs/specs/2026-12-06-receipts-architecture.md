@@ -85,7 +85,7 @@ src/receipts/
     render/                the Rich consoles, tables and panels: all output, no decisions (S4 turns
                            the S1 module render.py into this package)
       __init__.py          console, err_console (stderr), print_error(), print_version(); pluralize() from S5b
-      profiles.py  plans.py   from S4; progress.py  receipts.py from S5b; exams.py from S6; hooks.py  defenses.py  demo.py  exports.py from S7
+      profiles.py  plans.py   from S4; progress.py  receipts.py from S5b; exams.py  hits.py (a hit's lines, shared) from S6; hooks.py  defenses.py  demo.py  exports.py from S7
   data/
     skills.json            byte-identical to /skills.json (a test enforces it)
     catalog/edges.toml  roles.toml  transfer.toml  steps/<skill-slug>.toml

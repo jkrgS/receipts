@@ -530,10 +530,10 @@ ReceiptsError(f"{format_path(root)} is not linked to {handle}.", f"Run receipts 
      `off` and `PENDING` otherwise. It replaces the step's earlier receipt (architecture §5).
 7. **Exam** (S6). `verify` takes `exam: bool = True`, and `--no-exam` passes `False`. With no
    receipt issued, nothing happens here. Otherwise:
-   - `exam` and `exam_mode` `inline`: each issued receipt goes through `examine_receipt` (examiner
-     §5) with its hits, and its `IssuedReceipt` holds the receipt as saved and the result's
-     `ExamView` as `exam`. An offline examiner is a failure too, so the report says why the exam
-     waits.
+   - `exam` and `exam_mode` `inline`: inside `hold_exam_lock` (examiner §5), each issued receipt
+     goes through `examine_receipt` with its hits, and its `IssuedReceipt` holds the receipt as
+     saved and the result's `ExamView` as `exam`. An offline examiner is a failure too, so the
+     report says why the exam waits.
    - `exam` and `exam_mode` `background`: `start_background_exam(settings, handle)` (examiner §5),
      and `deferred` is the first sentence below.
    - `exam` false, with `exam_mode` `inline` or `background`: the receipts stay pending, and

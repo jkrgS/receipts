@@ -522,3 +522,11 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     its node check, because a call is what it matches; and fastapi's own `find_routes` finder
     became `find_route_functions`, since the helper took the name.
 30. **Pushes, day 4:** each slice is pushed once its review approves, and CI checks it (D12).
+31. **S6, day 4:** two builders split S6, the examiner core and then the wiring. `2d2af55` fails
+    the 200-line gate on its own, because its gate run went on past a failure, and `e2da7a2` fixes
+    it; history stays. The review settled the builders' open choices: `cli/render/hits.py` holds a
+    hit's lines, so `render/receipts.py` and `render/exams.py` don't import each other;
+    `make_record` turns an outcome into what a receipt keeps; `examine_step` checks for no receipt,
+    then a rejection, then an exam already done, then a claim; and the exam lock covers all of
+    `exam`'s work after its argument checks, and `verify`'s inline exams too, so no receipt is
+    examined twice.
