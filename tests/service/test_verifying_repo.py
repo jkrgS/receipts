@@ -8,6 +8,7 @@ from receipts.errors import ReceiptsError, format_path
 from receipts.evidence.git import NotAGitRepoError
 from receipts.service.session import Session
 from receipts.service.verifying import find_repo, verify
+from tests.practice import UTIL
 from tests.repos import TempRepo
 from tests.service.repos import link_practice
 
@@ -75,7 +76,7 @@ def test_find_repo_reads_the_cursor_the_store_holds_now(
 def test_verify_without_a_goal_raises_before_scanning(
     session: Session, blank_maya: Profile, git_repo: TempRepo
 ) -> None:
-    git_repo.commit({"a.py": "x = 1\n"}, "Add a")
+    git_repo.commit({"app/util.py": UTIL}, "Add util")
     link = link_practice(session, blank_maya, git_repo)
 
     with pytest.raises(ReceiptsError, match=r"maya has no goal yet\."):

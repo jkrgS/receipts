@@ -1,4 +1,3 @@
-import dataclasses
 from pathlib import Path
 
 import pytest
@@ -126,4 +125,4 @@ def test_a_step_that_is_not_in_the_path_raises_and_claims_nothing(
 
 def test_claiming_without_a_goal_raises(session: Session, blank_maya: Profile) -> None:
     with pytest.raises(ReceiptsError, match=r"maya has no goal yet\."):
-        claim_step(session, dataclasses.replace(blank_maya), "1")
+        claim_step(session, blank_maya, "1")
