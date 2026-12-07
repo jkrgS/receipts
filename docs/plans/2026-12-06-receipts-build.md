@@ -241,7 +241,7 @@ commands" and its flow test), §7 and §8.
   `verify` now runs (architecture §6)
 - [ ] The flow test of architecture §6 (`tests/cli/test_flow_exam.py`), with its outputs
 - [ ] A run against the real API: the owner's, locally with their key, or `evals.yml` once S7d is
-  pushed (ruling 26); adjust the prompt if verdicts are off, and log the change as a ruling
+  pushed (ruling 27); adjust the prompt if verdicts are off, and log the change as a ruling
 - [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
   findings, and CI is green after the owner pushes
 - [ ] **Checkpoint:** all five capabilities work, ready for the owner to try. Push.
@@ -500,7 +500,8 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     new flag keeps ruling 23's single names: `--hook`, `--force`, `--repo`, `--pause`, `--no-llm`,
     `--dir`, `--out`. The exam lock uses `fcntl`, so receipts runs on macOS and Linux only, as its
     `/bin/sh` hook does.
-26. **S5 review and the API key, day 4:** the review found 17 points. The builder's sound
+26. **Local gates, day 4:** recorded as D12 in the work log.
+27. **S5 review and the API key, day 4:** the review found 17 points. The builder's sound
     hardening went into the specs, not out of the code: the log command's prefixes, its `--`,
     `log.showRoot` and `--no-textconv`; records split only before a sha; `BlobReader`'s answers for
     a folder and for a process that stops; and the helper modules `_diff.py`, `sqltext.py` and
@@ -509,14 +510,15 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     `find_routes`, `walk_scoped` and `find_sql_texts`. The Anthropic key lives only in the
     repository's secrets, so a manual `evals.yml` run checks the examiner against the real model
     and no agent ever holds the key (D11).
-27. **Key check, day 4:** only a workflow can read a repository secret, so `key-check.yml`
+28. **Key check, day 4:** only a workflow can read a repository secret, so `key-check.yml`
     (architecture §9), run by hand, asks the default model and its fallback for one word each and
     prints which model answered, never the key. It proves the key works and that both model names
     exist before the examiner is built on them.
-28. **S5 fixes, day 4:** the fix round renamed the helpers and moved the shared globs. Three of
+29. **S5 fixes, day 4:** the fix round renamed the helpers and moved the shared globs. Three of
     its commits, `5ea9e8c`, `6bf1983` and `9a79815`, don't parse, because zero-context hunks put
     docstrings on the wrong lines; `482ab70` repairs them, and history stays. The planner's
     `13d1010` left one spec line 149 characters wide, so `tests/test_conventions.py` failed at
     every commit of the round until the next docs commit rewrapped it. `pytest.parametrize` keeps
     its node check, because a call is what it matches; and fastapi's own `find_routes` finder
     became `find_route_functions`, since the helper took the name.
+30. **Pushes, day 4:** each slice is pushed once its review approves, and CI checks it (D12).
