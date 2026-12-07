@@ -44,19 +44,19 @@ def test_save_inserts_a_new_receipt_and_returns_it_as_stored(store: Store, home:
     assert store.receipts.list_for(maya.id) == {KEY: saved}
 
 
-def test_save_ignores_the_receipts_own_id_and_times(store: Store) -> None:
+def test_save_ignores_the_receipts_own_id_and_times(
+    store: Store, monkeypatch: pytest.MonkeyPatch
+) -> None:
     maya = store.profiles.create("maya", 5, 20, None)
     stamp = datetime(2001, 1, 1, tzinfo=UTC)
-
     stamped = dataclasses.replace(make_receipt(maya.id), id=999, created_at=stamp, updated_at=stamp)
+    monkeypatch.setattr(receipts_module, "now", lambda: "2026-12-07T09:30:00+00:00")
 
     saved = store.receipts.save(stamped)
 
     assert saved.id != 999
-    assert saved.created_at is not None
-    assert saved.created_at.year == datetime.now(UTC).year
-    assert saved.updated_at is not None
-    assert saved.updated_at.year == datetime.now(UTC).year
+    assert saved.created_at == datetime(2026, 12, 7, 9, 30, tzinfo=UTC)
+    assert saved.updated_at == datetime(2026, 12, 7, 9, 30, tzinfo=UTC)
 
 
 def test_save_stores_times_as_iso_text_from_now(
