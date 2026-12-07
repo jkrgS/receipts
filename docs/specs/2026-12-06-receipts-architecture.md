@@ -1088,7 +1088,39 @@ markers = ["eval: examiner evals against the real model; opt in with -m eval"]
 Judges read the work log against the git history, and history is never rewritten, so a malformed
 commit can't be fixed later. Two hooks check each commit and push locally, and CI checks the same
 rules on every push. From S7d, a second workflow, `evals.yml`, runs the examiner's evals against
-the real model by hand only, with the key from the repository's secrets (examiner §8).
+the real model by hand only, with the key from the repository's secrets (examiner §8). Before
+that, `key-check.yml`, also run by hand only, proves the secret works: it asks the default model
+and the default fallback model for one word each, and prints which model answered, never the key.
+
+```yaml
+name: Key check
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  key-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked
+      - name: Ask both default models for one word
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          uv run --locked python - <<'PY'
+          from pydantic_ai import Agent
+          from pydantic_ai.settings import ModelSettings
+          from receipts.settings import DEFAULT_FALLBACK_MODEL, DEFAULT_MODEL
+
+          for name in (DEFAULT_MODEL, DEFAULT_FALLBACK_MODEL):
+              agent = Agent(name, model_settings=ModelSettings(max_tokens=5))
+              result = agent.run_sync("Reply with one word: ok")
+              print(f"{name}: answered by {result.response.model_name}")
+          PY
+```
 
 **Shims.** `.githooks/commit-msg` and `.githooks/pre-push` are committed executable (mode
 `100755`) and hold two lines each, for example:

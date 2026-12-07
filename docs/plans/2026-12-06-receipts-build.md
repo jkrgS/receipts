@@ -516,3 +516,8 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     `find_routes`, `walk_scoped` and `find_sql_texts`. The owner keeps the Anthropic key in the
     repository's secrets, so a manual `evals.yml` run checks the examiner against the real model
     and no agent holds the key (D11). Recording the video still needs it in the owner's shell.
+28. **Key check, day 4:** the owner added the key to the repository's secrets and asked for a test.
+    Only a workflow can read a secret, so `key-check.yml` (architecture §9), run by hand, asks the
+    default model and its fallback for one word each and prints which model answered. It also
+    proves the two model names exist. Haiku writes it once S5's fixes are in, and it ships with
+    the push after S5's review; then the planner runs it with `gh workflow run`.
