@@ -8,7 +8,9 @@ from receipts.evidence.detectors.framework import FileContext, Match, detector
 from receipts.evidence.detectors.syntax import (
     FUNCTIONS,
     is_named,
+    list_decorators,
     match_definition,
+    matches_name,
     order_matches,
     walk_own_nodes,
 )
@@ -37,7 +39,7 @@ def find_fixtures(context: FileContext) -> Iterator[Match]:
         match_definition(node)
         for node in ast.walk(context.tree)
         if isinstance(node, FUNCTIONS)
-        and any(is_named(decorator, "fixture") for decorator in node.decorator_list)
+        and any(matches_name(name, "fixture") for name in list_decorators(node))
     )
 
 

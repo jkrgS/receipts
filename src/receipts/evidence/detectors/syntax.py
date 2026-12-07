@@ -45,10 +45,14 @@ def format_dotted(node: ast.AST) -> str:
     return ".".join([node.id, *reversed(parts)])
 
 
-def is_named(node: ast.AST, *names: str) -> bool:
+def matches_name(name: str, *names: str) -> bool:
     """Return whether the dotted name is one of the names, or ends in `.` and one of them."""
-    name = format_dotted(node)
     return any(name == wanted or name.endswith(f".{wanted}") for wanted in names)
+
+
+def is_named(node: ast.AST, *names: str) -> bool:
+    """Return whether the node's dotted name `matches_name` one of the names."""
+    return matches_name(format_dotted(node), *names)
 
 
 def is_call_of(node: ast.AST, *names: str) -> bool:

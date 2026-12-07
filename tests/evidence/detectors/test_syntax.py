@@ -11,6 +11,7 @@ from receipts.evidence.detectors.syntax import (
     is_named,
     list_decorators,
     list_route_calls,
+    matches_name,
     walk_scoped,
 )
 from tests.evidence.detectors.syntax import first_function, parse_expression
@@ -79,6 +80,20 @@ def test_is_named_and_is_call_of(source: str, names: tuple[str, ...], expected: 
 
     assert is_named(node, *names) is expected
     assert is_call_of(node, *names) is expected
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        pytest.param("fixture", True, id="bare"),
+        pytest.param("pytest.fixture", True, id="dotted-suffix"),
+        pytest.param("my_fixture", False, id="longer-name"),
+        pytest.param("fixture.x", False, id="prefix-only"),
+        pytest.param("", False, id="empty"),
+    ],
+)
+def test_matches_name(name: str, expected: bool) -> None:
+    assert matches_name(name, "fixture") is expected
 
 
 def test_is_call_of_needs_a_call() -> None:

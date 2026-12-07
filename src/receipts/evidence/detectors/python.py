@@ -7,9 +7,10 @@ from receipts.evidence.detectors.framework import FileContext, Match, detector
 from receipts.evidence.detectors.syntax import (
     FUNCTIONS,
     format_dotted,
-    is_named,
+    list_decorators,
     match_definition,
     match_statement,
+    matches_name,
     order_matches,
     walk_own_nodes,
     walk_scoped,
@@ -53,7 +54,7 @@ def find_dataclasses(context: FileContext) -> Iterator[Match]:
         match_definition(node)
         for node in ast.walk(context.tree)
         if isinstance(node, ast.ClassDef)
-        and any(is_named(decorator, "dataclass") for decorator in node.decorator_list)
+        and any(matches_name(name, "dataclass") for name in list_decorators(node))
     )
 
 
@@ -104,8 +105,8 @@ def _is_context_manager(node: ast.ClassDef | ast.FunctionDef | ast.AsyncFunction
         defined = {member.name for member in node.body if isinstance(member, FUNCTIONS)}
         return {"__enter__", "__exit__"} <= defined or {"__aenter__", "__aexit__"} <= defined
     return any(
-        is_named(decorator, "contextmanager", "asynccontextmanager")
-        for decorator in node.decorator_list
+        matches_name(name, "contextmanager", "asynccontextmanager")
+        for name in list_decorators(node)
     )
 
 
