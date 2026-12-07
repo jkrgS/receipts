@@ -101,13 +101,13 @@ def show_receipt(session: Session, profile: Profile, step_text: str) -> ReceiptD
     verdict = None if record is None else view_record(record)
     defense = read_defense(receipt)
     return ReceiptDetail(
-        view,
-        step,
-        receipt,
-        hits,
-        permalinks,
-        verdict,
-        None if defense is None else view_defense(defense),
+        view=view,
+        step=step,
+        receipt=receipt,
+        hits=hits,
+        permalinks=permalinks,
+        verdict=verdict,
+        defense=None if defense is None else view_defense(defense),
     )
 
 
