@@ -20,7 +20,7 @@ from receipts.service.scanning import ScanReport, scan_repo
 from receipts.service.session import Session
 from receipts.settings import ExamMode
 
-_IN_BACKGROUND = "Exams run in the background; receipts status counts the ones still pending."
+IN_BACKGROUND = "Exams run in the background; receipts status counts the ones still pending."
 _SKIPPED = "Exams skipped; run receipts exam --pending when you're ready."
 
 
@@ -58,33 +58,52 @@ def find_repo(session: Session, profile: Profile, start: Path) -> RepoLink:
 
 
 def verify(
-    session: Session, profile: Profile, repo: RepoLink, *, exam: bool = True
+    session: Session,
+    profile: Profile,
+    repo: RepoLink,
+    *,
+    exam: bool = True,
+    background: bool = False,
 ) -> VerifyReport:
-    """Scan the new commits, issue a receipt for each step they prove, and examine them."""
+    """Scan the new commits, issue a receipt for each step they prove, and examine them.
+
+    With `background`, an inline exam starts apart from this run instead, as in the hook.
+    """
     require_goal(profile)
     scan = scan_repo(session, repo)
     if scan.head is None:
         return VerifyReport(repo, scan, (), None)
     planned = refresh_path(session, profile)
     issued, deferred = _examine_issued(
-        session, profile, _issue_receipts(session, profile, planned), exam=exam
+        session,
+        profile,
+        _issue_receipts(session, profile, planned),
+        exam=exam,
+        background=background,
     )
     view = dataclasses.replace(refresh_path(session, profile), diff=planned.diff)
     return VerifyReport(repo, scan, issued, view, deferred)
 
 
 def _examine_issued(
-    session: Session, profile: Profile, issued: tuple[IssuedReceipt, ...], *, exam: bool
+    session: Session,
+    profile: Profile,
+    issued: tuple[IssuedReceipt, ...],
+    *,
+    exam: bool,
+    background: bool,
 ) -> tuple[tuple[IssuedReceipt, ...], str | None]:
     """Examine the new receipts now, start their exams in the background, or say why not."""
     mode = session.settings.exam_mode
+    if background and mode is ExamMode.INLINE:
+        mode = ExamMode.BACKGROUND
     if not issued or mode is ExamMode.OFF:
         return issued, None
     if not exam:
         return issued, _SKIPPED
     if mode is ExamMode.BACKGROUND:
         start_background_exam(session.settings, profile.handle)
-        return issued, _IN_BACKGROUND
+        return issued, IN_BACKGROUND
     with hold_exam_lock(session.settings):
         results = [examine_receipt(session, item.step, item.receipt, item.hits) for item in issued]
     return tuple(IssuedReceipt(r.step, r.receipt, r.hits, r.exam) for r in results), None

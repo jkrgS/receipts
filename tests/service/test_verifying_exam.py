@@ -1,5 +1,3 @@
-import dataclasses
-
 import pytest
 from pydantic_ai import Agent
 
@@ -20,17 +18,11 @@ from tests.service.examining import (
     SKIPPED,
     fake_popen,
     is_lock_held,
+    set_exam_mode,
     use_agent,
     use_examiner,
 )
 from tests.service.repos import link_practice, verify_repo
-
-
-def set_exam_mode(session: Session, mode: ExamMode) -> Session:
-    """Return the session with its settings in the given exam mode."""
-    return dataclasses.replace(
-        session, settings=dataclasses.replace(session.settings, exam_mode=mode)
-    )
 
 
 @pytest.fixture

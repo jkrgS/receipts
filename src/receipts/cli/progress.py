@@ -6,6 +6,7 @@ from typing import Annotated
 import typer
 
 from receipts.cli.context import command_session, get_options
+from receipts.cli.render import hooks as render_hooks
 from receipts.cli.render import progress as render_progress
 from receipts.service import exam_records, planning, profiles, progress, verifying
 
@@ -23,17 +24,23 @@ def verify_commits(
             help="A folder inside a linked repository; default: the current folder.",
         ),
     ] = _HERE,
+    hook: Annotated[
+        bool,
+        typer.Option("--hook", help="What the post-commit hook runs: terse, and it never fails."),
+    ] = False,
     no_exam: Annotated[
         bool, typer.Option("--no-exam", help="Skip the exam this time and leave it pending.")
     ] = False,
 ) -> None:
     """Scan new commits, issue a receipt for each step they prove, and show the result."""
-    with command_session(ctx) as session:
+    with command_session(ctx, hook=hook) as session:
         profile = profiles.load_profile(session, get_options(ctx).handle)
         link = verifying.find_repo(session, profile, repo)
-        render_progress.print_verify(
-            verifying.verify(session, profile, link, exam=not no_exam), profile, session.graph
-        )
+        report = verifying.verify(session, profile, link, exam=not no_exam, background=hook)
+        if hook:
+            render_hooks.print_hook_report(report, session.graph)
+        else:
+            render_progress.print_verify(report, profile, session.graph)
 
 
 def show_next(ctx: typer.Context) -> None:

@@ -1,5 +1,6 @@
 """Helpers the examining tests share: a fake examiner, and a receipt it can examine."""
 
+import dataclasses
 import fcntl
 import subprocess
 from collections.abc import Callable
@@ -17,6 +18,7 @@ from receipts.domain.receipts import ExamStatus, Receipt
 from receipts.examiner.schema import ExamContext, ExamRecord, Verdict
 from receipts.service.planning import refresh_path
 from receipts.service.session import Session
+from receipts.settings import ExamMode
 from tests.examiner.fakes import Script, Step, make_agent
 from tests.examiner.samples import make_verdict
 from tests.practice import UTIL
@@ -45,6 +47,13 @@ def use_examiner(
     script = Script(steps, name)
     use_agent(monkeypatch, lambda: make_agent(script))
     return script
+
+
+def set_exam_mode(session: Session, mode: ExamMode) -> Session:
+    """Return the session with its settings in the given exam mode."""
+    return dataclasses.replace(
+        session, settings=dataclasses.replace(session.settings, exam_mode=mode)
+    )
 
 
 def is_lock_held(home: Path) -> bool:

@@ -10,6 +10,7 @@ from pathlib import Path
 import typer
 
 from receipts.cli import render
+from receipts.cli.render import hooks as render_hooks
 from receipts.errors import ReceiptsError
 from receipts.service.session import Session, open_session
 from receipts.settings import Settings
@@ -31,8 +32,11 @@ def get_options(ctx: typer.Context) -> Options:
 
 
 @contextmanager
-def command_session(ctx: typer.Context) -> Iterator[Session]:
-    """Open a session for one command, and turn its failures into a message and exit code 1."""
+def command_session(ctx: typer.Context, *, hook: bool = False) -> Iterator[Session]:
+    """Open a session for one command, and turn its failures into a message and exit code 1.
+
+    In a hook, a failure is one line on stderr and the command still exits 0.
+    """
     options = get_options(ctx)
     env = (
         {**os.environ, "RECEIPTS_HOME": str(options.home)}
@@ -48,10 +52,12 @@ def command_session(ctx: typer.Context) -> Iterator[Session]:
         if options.debug:
             raise
         if isinstance(error, ReceiptsError):
-            render.print_error(error.message, error.hint)
+            message, hint = error.message, error.hint
         else:
-            render.print_error(
-                f"unexpected failure ({type(error).__name__}).",
-                "Run the command again with --debug to see the traceback.",
-            )
-        raise typer.Exit(1) from None
+            message = f"unexpected failure ({type(error).__name__})."
+            hint = "Run the command again with --debug to see the traceback."
+        if hook:
+            render_hooks.print_hook_error(message)
+        else:
+            render.print_error(message, hint)
+        raise typer.Exit(0 if hook else 1) from None
