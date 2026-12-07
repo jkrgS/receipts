@@ -50,9 +50,9 @@ def test_the_background_exam_detaches_and_writes_to_the_log(
     start_background_exam(settings, "maya")
 
     [started] = popen
-    assert started.options["stdin"] == subprocess.DEVNULL
-    assert started.options["start_new_session"] is True
-    assert started.options["stdout"] is started.options["stderr"]
+    assert started.stdin == subprocess.DEVNULL
+    assert started.start_new_session is True
+    assert started.stdout is started.stderr
     assert started.log_name == str(settings.log_path)
     assert settings.log_path.parent.is_dir()
 

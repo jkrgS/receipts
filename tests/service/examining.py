@@ -3,9 +3,10 @@
 import fcntl
 import subprocess
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import IO
 
 import pytest
 from pydantic_ai import Agent
@@ -63,21 +64,35 @@ def issue_python_1(session: Session, profile: Profile, repo: TempRepo) -> Receip
     return verify_repo(session, profile, repo).issued[0].receipt
 
 
+@dataclass(frozen=True, slots=True)
 class FakePopen:
     """Records how a process was started, and starts none."""
 
-    def __init__(self, command: list[str], **options: Any) -> None:
-        self.command = command
-        self.options = options
-        self.log_name = options["stdout"].name
+    command: list[str]
+    stdin: int
+    stdout: IO[bytes]
+    stderr: IO[bytes]
+    start_new_session: bool
+
+    @property
+    def log_name(self) -> str:
+        """The path of the file the process writes to."""
+        return str(self.stdout.name)
 
 
 def fake_popen(monkeypatch: pytest.MonkeyPatch) -> list[FakePopen]:
     """Replace `subprocess.Popen` with a recorder, and return the list it fills."""
     started: list[FakePopen] = []
 
-    def start(command: list[str], **options: Any) -> FakePopen:
-        started.append(FakePopen(command, **options))
+    def start(
+        command: list[str],
+        *,
+        stdin: int,
+        stdout: IO[bytes],
+        stderr: IO[bytes],
+        start_new_session: bool,
+    ) -> FakePopen:
+        started.append(FakePopen(command, stdin, stdout, stderr, start_new_session))
         return started[-1]
 
     # Only the examining module's view of subprocess changes, so git still runs in the tests.
@@ -88,7 +103,7 @@ def fake_popen(monkeypatch: pytest.MonkeyPatch) -> list[FakePopen]:
     return started
 
 
-def make_record(task: str = "Annotate the next function.") -> ExamRecord:
+def make_exam_record(task: str = "Annotate the next function.") -> ExamRecord:
     """Build the record of a needs-work verdict from `fake-examiner` that sets `task`."""
     verdict = make_verdict("needs_work", level=1).model_copy(update={"next_micro_task": task})
     return ExamRecord(verdict=verdict, model="fake-examiner", failed_models=("primary",))
@@ -111,6 +126,6 @@ def save_judged(
         ExamStatus.DONE,
         None,
         skipped,
-        verdict_json=make_record(task).model_dump_json(),
+        verdict_json=make_exam_record(task).model_dump_json(),
     )
     return session.store.receipts.save(receipt, ())

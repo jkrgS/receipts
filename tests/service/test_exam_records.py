@@ -17,7 +17,7 @@ from receipts.service.exam_records import (
 from receipts.service.planning import refresh_path
 from receipts.service.session import Session
 from tests.examiner.samples import make_verdict
-from tests.service.examining import FASTAPI_1, PYTHON_1, make_record, save_judged
+from tests.service.examining import FASTAPI_1, PYTHON_1, make_exam_record, save_judged
 
 
 @pytest.fixture
@@ -40,7 +40,7 @@ def test_a_receipt_with_no_verdict_has_no_record() -> None:
 
 
 def test_a_record_survives_the_round_trip_through_verdict_json() -> None:
-    record = make_record()
+    record = make_exam_record()
     receipt = Receipt(
         None,
         1,
@@ -60,7 +60,7 @@ def test_a_record_survives_the_round_trip_through_verdict_json() -> None:
 
 
 def test_view_record_copies_every_field_of_the_verdict() -> None:
-    record = make_record("Add a docstring.")
+    record = make_exam_record("Add a docstring.")
 
     view = view_record(record)
 

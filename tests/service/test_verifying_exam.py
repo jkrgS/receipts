@@ -27,6 +27,7 @@ from tests.service.repos import link_practice, verify_repo
 
 
 def in_mode(session: Session, mode: ExamMode) -> Session:
+    """Return the session with its settings in the given exam mode."""
     return dataclasses.replace(
         session, settings=dataclasses.replace(session.settings, exam_mode=mode)
     )
