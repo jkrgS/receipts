@@ -3,8 +3,8 @@
 from datetime import UTC, datetime
 
 from receipts.domain.hits import Hit
-from receipts.evidence._diff import Commit, FileChange
 from receipts.evidence.detectors import REGISTRY, Match, build_context, run_file
+from receipts.evidence.git import Commit, FileChange
 
 COMMIT = Commit("c" * 40, datetime(2026, 12, 7, 9, 30, tzinfo=UTC), "feat: add code")
 

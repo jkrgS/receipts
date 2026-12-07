@@ -2,7 +2,8 @@ from datetime import UTC, datetime
 
 import pytest
 
-from receipts.evidence._diff import Commit, parse_log
+from receipts.evidence._diff import parse_log
+from receipts.evidence.git import Commit
 
 SHA = "a" * 40
 
