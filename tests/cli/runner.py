@@ -24,3 +24,10 @@ def squash(output: str) -> str:
 def read_golden(name: str) -> str:
     """Return a golden output from `tests/cli/golden/`, without its final newline."""
     return (Path(__file__).parent / "golden" / name).read_text(encoding="utf-8").rstrip("\n")
+
+
+def read_plain(home: Path, *command: str) -> list[str]:
+    """Run a command that must succeed cleanly, and return its plain output, line by line."""
+    result = run_cli(home, *command)
+    assert (result.exit_code, result.stderr) == (0, "")
+    return Text.from_ansi(result.stdout).plain.splitlines()

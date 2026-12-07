@@ -2,12 +2,11 @@ from pathlib import Path
 
 import pytest
 from pydantic_ai.exceptions import ModelAPIError
-from rich.text import Text
 
 from receipts.domain.profile import Profile
 from receipts.errors import format_path
 from receipts.service.session import Session
-from tests.cli.runner import run_cli, squash
+from tests.cli.runner import read_plain, run_cli, squash
 from tests.examiner.fakes import Script, make_agent
 from tests.examiner.samples import make_verdict
 from tests.practice import UTIL
@@ -27,12 +26,6 @@ def committed(
     """A home where Maya linked the working repository and committed `app/util.py`."""
     link_practice(session, stored_maya, git_repo_in_cwd)
     return tmp_path, git_repo_in_cwd.commit({"app/util.py": UTIL}, "Add util")
-
-
-def read_plain(home: Path, *command: str) -> list[str]:
-    result = run_cli(home, *command)
-    assert (result.exit_code, result.stderr) == (0, "")
-    return Text.from_ansi(result.stdout).plain.splitlines()
 
 
 def test_verify_shows_the_verdict_under_each_receipt_indented_like_the_hits(

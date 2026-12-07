@@ -1,0 +1,23 @@
+"""Fixtures the CLI tests share."""
+
+from pathlib import Path
+
+import pytest
+
+from receipts.domain.profile import Profile
+from receipts.service.session import Session
+from tests.cli.runner import run_cli
+from tests.practice import UTIL
+from tests.repos import TempRepo
+from tests.service.repos import link_practice
+
+
+@pytest.fixture
+def waiting(
+    session: Session, stored_maya: Profile, git_repo_in_cwd: TempRepo, tmp_path: Path
+) -> tuple[Path, str]:
+    """A home where `app/util.py` was verified with no key: python:1 is evidenced and pending."""
+    link_practice(session, stored_maya, git_repo_in_cwd)
+    sha = git_repo_in_cwd.commit({"app/util.py": UTIL}, "Add util")
+    assert run_cli(tmp_path, "verify").exit_code == 0
+    return tmp_path, sha

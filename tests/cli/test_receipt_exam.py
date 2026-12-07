@@ -1,11 +1,10 @@
 from pathlib import Path
 
 import pytest
-from rich.text import Text
 
 from receipts.domain.profile import Profile
 from receipts.service.session import Session
-from tests.cli.runner import run_cli
+from tests.cli.runner import read_plain, run_cli
 from tests.examiner.samples import make_verdict
 from tests.practice import UTIL
 from tests.repos import TempRepo
@@ -22,12 +21,6 @@ def committed(
     """A home where Maya linked the working repository and committed `app/util.py`."""
     link_practice(session, stored_maya, git_repo_in_cwd)
     return tmp_path, git_repo_in_cwd.commit({"app/util.py": UTIL}, "Add util")
-
-
-def read_plain(home: Path, *command: str) -> list[str]:
-    result = run_cli(home, *command)
-    assert (result.exit_code, result.stderr) == (0, "")
-    return Text.from_ansi(result.stdout).plain.splitlines()
 
 
 def test_receipt_prints_the_verdict_block_right_after_the_exam_line(

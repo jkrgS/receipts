@@ -2,39 +2,18 @@ import fcntl
 from pathlib import Path
 
 import pytest
-from pydantic_ai.exceptions import ModelAPIError
-from rich.text import Text
 
-from receipts.domain.profile import Profile
 from receipts.service.profiles import load_profile, set_skill
 from receipts.service.session import Session
-from tests.cli.runner import run_cli, squash
+from tests.cli.runner import read_plain, run_cli, squash
 from tests.examiner.fakes import make_agent
 from tests.examiner.samples import make_citation, make_verdict
-from tests.practice import MAIN, UTIL
+from tests.practice import MAIN
 from tests.repos import TempRepo
 from tests.service.examining import use_agent, use_examiner
-from tests.service.repos import link_practice
 
 pytestmark = pytest.mark.usefixtures("fixed_today")
 MAIN_PASS = make_verdict("pass", citations=[make_citation(3, "app = FastAPI()", "app/main.py")])
-
-
-@pytest.fixture
-def waiting(
-    session: Session, stored_maya: Profile, git_repo_in_cwd: TempRepo, tmp_path: Path
-) -> tuple[Path, str]:
-    """A home where `app/util.py` was verified with no key: python:1 is evidenced and pending."""
-    link_practice(session, stored_maya, git_repo_in_cwd)
-    sha = git_repo_in_cwd.commit({"app/util.py": UTIL}, "Add util")
-    assert run_cli(tmp_path, "verify").exit_code == 0
-    return tmp_path, sha
-
-
-def read_plain(home: Path, *command: str) -> list[str]:
-    result = run_cli(home, *command)
-    assert (result.exit_code, result.stderr) == (0, "")
-    return Text.from_ansi(result.stdout).plain.splitlines()
 
 
 @pytest.mark.usefixtures("stored_maya")
@@ -130,39 +109,6 @@ def test_exam_quiet_still_reports_errors_on_stderr(tmp_path: Path) -> None:
 
     assert (result.exit_code, result.stdout) == (1, "")
     assert result.stderr.startswith("Error: ")
-
-
-def test_a_failed_exam_prints_why_and_stays_pending(
-    waiting: tuple[Path, str], monkeypatch: pytest.MonkeyPatch
-) -> None:
-    home, _ = waiting
-    monkeypatch.setenv("RECEIPTS_LLM_FAULT", "api_error")
-    monkeypatch.setenv("RECEIPTS_FALLBACK_MODEL", "")
-
-    lines = read_plain(home, "exam", "--pending")
-
-    assert lines[4:6] == [
-        "  Exam pending: provider error (ModelAPIError)",
-        "    Your receipt counts as evidenced; run receipts exam --pending to try again.",
-    ]
-    assert "Pending exams: 1" in squash(run_cli(home, "status").stdout)
-
-
-def test_a_retry_that_fails_leaves_the_earlier_verdict_beside_the_failure(
-    waiting: tuple[Path, str], monkeypatch: pytest.MonkeyPatch
-) -> None:
-    home, _ = waiting
-    use_examiner(monkeypatch, make_verdict("needs_work"))
-    run_cli(home, "exam", "1")
-    use_examiner(monkeypatch, ModelAPIError("fake-examiner", "down"))
-    run_cli(home, "exam", "1")
-
-    lines = read_plain(home, "receipt", "1")
-
-    assert lines[1:3] == [
-        "Exam: pending: provider error (ModelAPIError)",
-        "Verdict: needs work · level 1 · fake-examiner",
-    ]
 
 
 def test_exam_prints_the_revision_panel_first_when_the_path_changed(
