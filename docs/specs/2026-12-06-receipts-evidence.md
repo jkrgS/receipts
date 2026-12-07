@@ -61,8 +61,33 @@ Parsing:
 - Read `size` bytes plus the trailing newline.
 - Decode as UTF-8 with strict errors. Text containing a NUL byte counts as binary.
 
-All subprocess calls take argument lists, `cwd=root` and `check=True`. A `CalledProcessError`
-becomes a `ReceiptsError` that shows git's stderr (with the home directory replaced by `~`).
+All subprocess calls take argument lists and `cwd=root`, with `check=True` except where the caller
+reads the return code (architecture §3). A `CalledProcessError` becomes
+`ReceiptsError(f"git {subcommand} failed: {stderr}")`, with git's stderr stripped and passed
+through `mask_home` (architecture §3). When the `git` executable can't be found, any method
+raises `ReceiptsError("git is not installed or not on PATH.", "Install git, then run the command
+again.")`.
+
+S4 builds `discover`, `head` and `remote_url`, which `receipts link` needs; S5 builds the rest:
+
+- `discover(start)` resolves `start` first (`Path.resolve()`), so a relative path such as `.` is
+  named in full. It runs `git rev-parse --show-toplevel` in that folder, and returns the
+  repository at that root. When git exits non-zero, it raises `NotAGitRepoError(start)` with the
+  resolved path, a `ReceiptsError` with the message
+  `f"{format_path(start)} is not inside a git repository."` and the hint
+  `"Run git init there, or pass a path inside a repository."`.
+- `head()` runs `git rev-parse --verify --quiet HEAD`, and returns `None` when git exits
+  non-zero, as it does before the first commit.
+- `remote_url()` runs `git remote get-url origin`, and returns `None` when git exits non-zero.
+  Otherwise it keeps only a remote on a network host, without credentials:
+  - A URL whose `urllib.parse.urlsplit` has both a scheme and a host, other than `file:`, loses the
+    user and password in its network location. `https://user:token@example.com/owner/repo.git`
+    becomes `https://example.com/owner/repo.git`, keeping any port.
+  - An scp-style address, `[user@]host:path` with a `:` before any `/`, such as
+    `git@github.com:owner/repo.git`, has no password and is returned as it is.
+  - Anything else, such as a local path or a `file:` URL, gives `None`.
+
+  So no token and no home path reaches the store.
 
 ## 2. Detector framework (`evidence/detectors/__init__.py`)
 
@@ -218,8 +243,7 @@ class VerifyReport:
     scanned_commits: int; new_hits: int; issued: tuple[IssuedReceipt, ...]
     path_change: PathDiff | None; progress: Progress; warnings: tuple[str, ...]
 
-def verify(store: Store, settings: Settings, profile: Profile, repo: RepoLink, *,
-           exam: bool, today: date) -> VerifyReport
+def verify(session: Session, profile: Profile, repo: RepoLink, *, exam: bool) -> VerifyReport
 ```
 
 1. `head = git.head()`. With no commits, the report says "No commits yet" and nothing else
@@ -229,8 +253,8 @@ def verify(store: Store, settings: Settings, profile: Profile, repo: RepoLink, *
    scan all of HEAD and warn. Hits are unique, so a rescan never duplicates them.
 3. **Scan.** For every commit: run the commit detectors, then read each change's blob and run the
    file detectors. Save the hits in batches. Then `set_cursor(head)`.
-4. **Plan.** Replan if the fingerprint changed (planning spec §6). Load the receipts and the hits of
-   every detector the path needs.
+4. **Plan.** Call `refresh_path` (planning spec §7), which replans when the inputs or the planner
+   changed. Load the receipts and the hits of every detector the path needs.
 5. **Issue receipts.** For each step with no receipt, or with only `claimed` and no skip:
    `requirements_met`. If it is met, save a receipt with `proof = evidenced`, `commit_sha` = the
    newest hit's commit, the hits linked, and `exam_status = pending` (or `none` when exams are

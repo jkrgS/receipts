@@ -20,14 +20,15 @@ src/receipts/
   __init__.py              __version__, read from the installed package's metadata
   __main__.py              python -m receipts
   settings.py              Settings.from_env()
-  errors.py                ReceiptsError(message, hint); each layer subclasses it where it raises
+  errors.py                ReceiptsError(message, hint), which each layer subclasses where it raises; format_path(), mask_home()
   domain/                  pure: types and rules, no IO, no clock (callers pass `today`)
     skills.py              Skill, SkillGraph, slug(), Prerequisite, UnknownSkillError
-    profile.py             Profile, SkillLevel, Goal, GoalKind, LEVEL_NAMES
+    profile.py             Profile, SkillLevel, Goal, GoalKind, LEVEL_NAMES, RepoLink
     catalog.py             Catalog, GoalTemplate, Analogue, StepTemplate, Requirement, generic_step(), UnknownGoalError
     gap.py                 GapOverrides, Transfer, GapItem, Gap, compute_gap()
     path.py                Step, LearningPath, plan_path()
     progress.py            Proof, StepState, ReceiptView, StepProgress, Progress, PathDiff, progress(), path_diff(), eta(), sessions()
+    replan.py              PlanInputs, plan_inputs(), describe_change() (planning spec §7)
     hits.py                Hit, StoredHit: what detectors find and what the store keeps
   catalog/                 packaged data to domain types, validated with Pydantic, cached with functools.cache
     loader.py              build_graph(), build_catalog(); cached load_graph(), load_catalog(); exports CatalogError
@@ -52,14 +53,22 @@ src/receipts/
     faults.py              FunctionModel fakes behind RECEIPTS_LLM_FAULT
     service.py             examine(), ask(), grade(): never raise
   store/
-    db.py                  connect(), MIGRATIONS
-    store.py               Store: typed reads and writes
+    db.py                  connect(), MIGRATIONS, now()
+    store.py               Store: one connection, one object per table (§5)
+    profiles.py  overrides.py  repos.py  paths.py   from S4; hits.py  receipts.py from S5
   service/                 use cases the CLI calls; the only layer that combines IO and domain
+    session.py             Session, open_session(): what one command works with (§6)
     profiles.py  planning.py  verifying.py  examining.py  hooks.py  demo.py
   cli/
-    __init__.py            app = typer.Typer(...), global options, sub-apps
-    profile.py  gap.py  path.py  progress.py  exam.py  hook.py  demo.py
-    render.py              the Rich consoles, tables and panels: all output, no decisions
+    __init__.py            app = typer.Typer(...), the global options; registers every command
+    context.py             Options, command_session(): settings, the session, and error handling
+    profile.py             init and the `profile` sub-app
+    gap.py  link.py  path.py   goals and gap; link; path
+    progress.py  exam.py  hook.py  demo.py   from S5 on
+    render/                the Rich consoles, tables and panels: all output, no decisions (S4 turns
+                           the S1 module render.py into this package)
+      __init__.py          console, err_console (stderr), print_error(), print_version()
+      profiles.py  plans.py   from S4; one module per group of commands after that
   data/
     skills.json            byte-identical to /skills.json (a test enforces it)
     catalog/edges.toml  roles.toml  transfer.toml  steps/<skill-slug>.toml
@@ -119,8 +128,15 @@ microseconds and keeps IO at the edges.
   for storage, `ast` for detectors, `difflib.get_close_matches` for "did you mean".
 - `functools.cache` on catalog loaders, and generators for streaming commits and hits.
 - Errors use `ReceiptsError(message: str, hint: str | None = None)`. The CLI prints the message and
-  the hint and exits 1. Tracebacks are shown only with `--debug`.
-- No `print` outside `cli/render.py`. Library code returns data.
+  the hint and exits 1. Tracebacks are shown only with `--debug`: two places catch blindly, each at
+  its boundary and with `# noqa: BLE001`. `examiner/service.py` turns any failure into a failure
+  text, and `command_session` (`cli/context.py`, §6) prints an error and a hint, not a traceback,
+  for any other unexpected error.
+- No `print` outside `cli/render`. Library code returns data.
+- Messages and output show a path inside the home directory as `~/…`, so no screen, log or video
+  shows a user name. `errors.format_path(path)` does it for a path, and `errors.mask_home(text)`
+  for text that may hold one, such as git's stderr or a logged error: it replaces every
+  `str(Path.home())` in the text with `~`.
 - Typer options and arguments are declared with `Annotated[...]`, never as call defaults.
 
 ## 4. Settings (`settings.py`)
@@ -172,11 +188,12 @@ never reads a key's value beyond that check, never stores it, and never logs it.
 
 ## 5. Storage (`store/`)
 
-`connect(path)` creates the parent directory, opens `sqlite3.connect(path)`, sets
+`db.connect(path)` creates the parent directory, opens `sqlite3.connect(path)`, sets
 `row_factory = sqlite3.Row`, runs `PRAGMA foreign_keys = ON`, and applies pending migrations.
 `MIGRATIONS: tuple[str, ...]` holds ordered SQL scripts. Script `i` runs as
 `BEGIN; <script>; PRAGMA user_version = i+1; COMMIT;` through `executescript`, but only when
-`PRAGMA user_version` ≤ i. Units of work use `with conn:`.
+`PRAGMA user_version` ≤ i. Units of work use `with conn:`. `db.now()` returns the current UTC time
+as ISO 8601 text to the second, for the timestamp columns.
 
 Schema v1 (all timestamps are ISO 8601 UTC text):
 
@@ -185,7 +202,7 @@ CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);            --
 CREATE TABLE profiles (
   id INTEGER PRIMARY KEY, handle TEXT NOT NULL UNIQUE,
   experience_years REAL NOT NULL DEFAULT 0, daily_minutes INTEGER NOT NULL DEFAULT 30 CHECK (daily_minutes > 0),
-  goal_kind TEXT CHECK (goal_kind IN ('role','project','stack')), goal_key TEXT,
+  goal_key TEXT,                                            -- what Catalog.goal resolves (planning spec §3)
   created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
 CREATE TABLE profile_skills (
   profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE, skill_id INTEGER NOT NULL,
@@ -207,6 +224,7 @@ CREATE TABLE hits (
 CREATE TABLE paths (
   id INTEGER PRIMARY KEY, profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
   revision INTEGER NOT NULL, fingerprint TEXT NOT NULL, reason TEXT NOT NULL, created_at TEXT NOT NULL,
+  inputs TEXT NOT NULL,                                     -- PlanInputs.to_json() (planning spec §7)
   UNIQUE (profile_id, revision));
 CREATE TABLE path_steps (
   path_id INTEGER NOT NULL REFERENCES paths(id) ON DELETE CASCADE, position INTEGER NOT NULL,
@@ -231,58 +249,101 @@ Step titles and texts are not stored: they come from the catalog through `step_k
 lets receipts carry over. A skipped step is a receipt row with `proof='claimed'` and a
 `skipped_reason`.
 
-`Store` wraps one connection and exposes typed methods. These are the minimum:
+`Store` owns one connection and groups the typed reads and writes by table: one small class per
+module, each given the connection, so no module passes 200 lines. Methods start with a verb. S4
+builds the schema and the four classes below; S5 adds `hits` and `receipts` (evidence spec §5–6).
 
 ```python
-class Store:
+class Store:                                     # store/store.py
+    profiles: Profiles; overrides: Overrides; repos: Repos; paths: Paths
     @classmethod
-    def open(cls, path: Path) -> Self
-    def close(self) -> None                                  # also usable as a context manager
-    def create_profile(self, handle: str, experience_years: float, daily_minutes: int) -> Profile
-    def profile(self, handle: str) -> Profile | None         # with skills and goal loaded
-    def profiles(self) -> list[Profile]
-    def active_handle(self) -> str | None
+    def open(cls, path: Path) -> Self            # db.connect(path), then one object per table
+    def close(self) -> None                      # Store is also a context manager that closes
+
+class Profiles:                                  # store/profiles.py
+    def create(self, handle: str, experience_years: float, daily_minutes: int,
+               goal_key: str | None) -> StoredProfile
+    def get(self, handle: str) -> StoredProfile | None
+    def list_all(self) -> list[StoredProfile]    # by handle
+    def get_active_handle(self) -> str | None    # the `active_profile` setting
     def set_active(self, handle: str) -> None
-    def update_profile(self, profile_id: int, *, experience_years: float | None = None,
-                       daily_minutes: int | None = None, goal: Goal | None = None) -> None
+    def update(self, profile_id: int, *, experience_years: float | None = None,
+               daily_minutes: int | None = None, goal_key: str | None = None) -> None
     def set_skill(self, profile_id: int, skill_id: int, level: int, years: float) -> None
-    def remove_skill(self, profile_id: int, skill_id: int) -> None
-    def overrides(self, profile_id: int) -> GapOverrides
-    def set_override(self, profile_id: int, skill_id: int, action: Literal["add", "remove"], level: int | None) -> None
-    def clear_overrides(self, profile_id: int) -> None
-    def link_repo(self, profile_id: int, root: Path, baseline: str | None, remote: str | None) -> RepoLink
-    def repos(self, profile_id: int) -> list[RepoLink]
+    def remove_skill(self, profile_id: int, skill_id: int) -> bool
+
+class Overrides:                                 # store/overrides.py
+    def get(self, profile_id: int) -> GapOverrides
+    def set(self, profile_id: int, skill_id: int, action: Literal["add", "remove"],
+            level: int | None) -> None
+    def clear(self, profile_id: int) -> None
+
+class Repos:                                     # store/repos.py
+    def link(self, profile_id: int, root: Path, baseline: str | None, remote: str | None) -> RepoLink
+    def list_for(self, profile_id: int) -> list[RepoLink]   # by root
     def set_cursor(self, repo_id: int, sha: str) -> None
-    def save_hits(self, repo_id: int, hits: Iterable[Hit]) -> int          # INSERT OR IGNORE; returns rows added
-    def hits(self, profile_id: int, detectors: Collection[str]) -> list[StoredHit]
-    def save_path(self, profile_id: int, path: LearningPath, fingerprint: str, reason: str) -> int
-    def current_path(self, profile_id: int) -> StoredPath | None            # latest revision
-    def path_revision(self, profile_id: int, revision: int) -> StoredPath | None
-    def receipts(self, profile_id: int) -> dict[str, Receipt]                # by step_key
-    def save_receipt(self, receipt: Receipt, hit_ids: Sequence[int] = ()) -> Receipt
-    def pending_exams(self, profile_id: int) -> list[Receipt]
+
+class Paths:                                     # store/paths.py
+    def save(self, profile_id: int, path: LearningPath, inputs: PlanInputs, reason: str) -> StoredPath
+    def get_current(self, profile_id: int) -> StoredPath | None   # the highest revision
+    def get_revision(self, profile_id: int, revision: int) -> StoredPath | None
 ```
 
-`RepoLink`, `StoredPath` (revision, fingerprint, reason, steps) and `Receipt` are frozen
-dataclasses in `store/store.py`. `Receipt` uses the domain `Proof` enum. `StoredHit` (a `Hit` plus
-`id` and `repo_id`) lives in `domain/hits.py`, because `evidence/match.py` reads it too (§2).
+The records are frozen, slotted dataclasses. `RepoLink` lives in `domain/profile.py`, because the
+CLI shows it and may not import the store (§2); the others live in their class's module:
+
+```python
+class StoredProfile:  id: int; handle: str; experience_years: float; daily_minutes: int
+                      skills: Mapping[int, SkillLevel]; goal_key: str | None    # skills by skill id
+class RepoLink:       id: int; profile_id: int; root: Path; baseline_sha: str | None
+                      cursor_sha: str | None; remote_url: str | None
+class StoredStep:     key: str; skill_id: int; level: int; minutes: int; depends_on: tuple[str, ...]
+class StoredPath:     revision: int; fingerprint: str; reason: str; created_at: datetime
+                      inputs: PlanInputs; steps: tuple[StoredStep, ...]          # by position
+```
+
+- **Goals.** A profile stores only its goal's key, which identifies the goal: a role or project
+  key, or `stack:<slug>`. The store can't rebuild a `Goal`, whose targets come from the catalog,
+  so `service/profiles.py` turns a `StoredProfile` into a domain `Profile` with
+  `catalog.goal(goal_key, graph)`. Profiles keep goal keys, so a released key never changes.
+- **Updates.** `Profiles.update` changes only the fields it is given, and sets `updated_at`: `None`
+  means unchanged, and no command clears a goal. `set_skill` and `Overrides.set` insert or replace.
+  `Overrides.set` keeps `level` only for `"add"`. `remove_skill` returns `False` when the profile
+  didn't have the skill.
+- **Repos.** `Repos.link` stores `format_path(root)`, and reading a row expands it with
+  `Path.expanduser()`, so the database holds no home path (conventions, "Privacy"). The remote is
+  stored as `GitRepo.remote_url()` returns it, with no credentials and no local path (evidence §1).
+- **Paths.** `Paths.save` numbers the revision one above the profile's highest (1 for the first),
+  stores `inputs.to_json()` and `inputs.fingerprint()`, and writes the steps with positions from 1,
+  all in one transaction.
+- **Errors.** The store raises nothing of its own: a broken constraint is a bug in the caller, so
+  `sqlite3.IntegrityError` propagates. The services check what the user can get wrong, such as a
+  handle that is taken, before they write.
+
+`StoredHit` (a `Hit` plus `id` and `repo_id`) lives in `domain/hits.py`, because
+`evidence/match.py` reads it too (§2).
 
 ## 6. CLI surface (`cli/`)
 
 Global options: `--profile/-p HANDLE` (default: the active profile), `--home PATH` (overrides
-`RECEIPTS_HOME`), `--debug`. Read commands also take `--json`, which prints the same data as JSON
-(dataclasses through `dataclasses.asdict`, with dates as ISO strings).
+`RECEIPTS_HOME`), `--debug` and `--version`. The callback keeps the first three in
+`ctx.obj` as `Options(handle: str | None, home: Path | None, debug: bool)`, a frozen dataclass in
+`cli/context.py`. `app` is built with `pretty_exceptions_show_locals=False`, so a traceback never
+prints local values. Each command module defines plain functions, or a sub-app in `profile.py`,
+and `cli/__init__.py` registers them, so no module imports `app`. Typer checks the numbers: a
+LEVEL is 1 to 5, `--years` is 0 or more, and daily minutes are 1 to 1440; anything else is a
+usage error.
 
 | Command | Does |
 |---|---|
-| `receipts init [--handle H] [--goal G] [--daily-minutes N] [--years N]` | Creates a profile (Rich prompts for missing values), makes it active, and links the current repo if it is a git repo (baseline = HEAD). |
+| `receipts init [--handle H] [--goal G] [--daily-minutes N] [--years N]` | Creates a profile, makes it active, and links the current repo if it is a git repo (baseline = HEAD). Typer prompts for the handle when it is missing; the goal is optional, the daily minutes default to 30 (1 to 1440) and the years to 0. |
 | `receipts profile show \| list \| use H` | Show, list, or switch profiles. |
-| `receipts profile skill set SKILL LEVEL [--years N]` / `skill rm SKILL` | Edit skills. SKILL resolves by name, slug, id or alias, with suggestions on a miss. |
+| `receipts profile skill set SKILL LEVEL [--years N]` / `skill rm SKILL` | Edit skills. SKILL resolves by name, slug, id or alias, with suggestions on a miss. `--years` defaults to 0. |
 | `receipts profile goal set GOAL` / `profile daily N` | Set the goal (role or project key, `stack:<skill>`, or a skill name) or the daily minutes. |
 | `receipts goals` | List goal templates. |
-| `receipts link [PATH] [--all-history]` | Link a practice repo. `--all-history` sets no baseline, so old commits count. |
+| `receipts link [PATH] [--all-history]` | Link a practice repo. PATH defaults to the current folder and must be an existing folder (`typer.Argument(exists=True, file_okay=False)`). `--all-history` sets no baseline, so old commits count. |
 | `receipts gap [--add SKILL[:LEVEL]]... [--remove SKILL]... [--reset]` | Show the gap. The flags persist overrides first. LEVEL defaults to one above the profile's level for that skill, at most 5. |
-| `receipts path [--replan]` | Show the current path. A replan happens automatically when the inputs change (planning spec §6); `--replan` forces one. A new revision prints its diff. |
+| `receipts path [--replan]` | Show the current path. A replan happens automatically when the inputs change (planning spec §7); `--replan` forces one. A new revision prints its diff. |
 | `receipts verify [--repo PATH] [--hook] [--no-exam]` | Scan new commits, issue receipts, examine them (per `exam_mode`), and print the report. `--hook` means terse output, background exams and always exit 0. |
 | `receipts next` | The next step: task, proof needed, sessions, and the last micro-task if any. |
 | `receipts status` | Progress by proof level, proven level per skill, ETA, and pending exams. |
@@ -298,6 +359,138 @@ Global options: `--profile/-p HANDLE` (default: the active profile), `--home PAT
 STEP is a 1-based position in the current path or a unique prefix of a step key. Exit codes: 0 for
 success, 1 for `ReceiptsError`, 2 for usage errors (from Typer). `verify --hook` always exits 0, so
 it never blocks a commit.
+
+**Sessions and errors.** Every command body runs inside `with command_session(ctx) as session:`
+(`cli/context.py`). It reads `Settings.from_env()`, passing `--home`, when given, as
+`RECEIPTS_HOME`, so it is expanded and resolved the same way. Then it opens
+`open_session(settings, date.today())`. An error from reading the settings, opening the session or
+running the block is handled the same way:
+
+- A `ReceiptsError` is printed by `render.print_error`, and the command exits with code 1.
+- Typer's own exceptions (`typer.Exit`, `typer.Abort` and `typer.TyperException`) pass through.
+- Any other `Exception` prints the message `f"unexpected failure ({type(error).__name__})."` and the
+  hint `"Run the command again with --debug to see the traceback."`, and exits with code 1. This is
+  the CLI's one blind catch (§3), because a traceback would show home paths.
+- Under `--debug`, every exception propagates, so its traceback shows.
+
+The CLI renders domain types with `session.graph` and `session.catalog`, and it never calls the
+store itself.
+
+```python
+@dataclass(frozen=True, slots=True)
+class Session:                                   # service/session.py
+    store: Store; graph: SkillGraph; catalog: Catalog; settings: Settings; today: date
+
+@contextmanager
+def open_session(settings: Settings, today: date) -> Iterator[Session]
+    # Store.open(settings.db_path), with load_graph() and load_catalog(); closes the store
+```
+
+**The services behind S4's commands** (`service/profiles.py`; `change_gap` is in
+`service/planning.py`, beside `refresh_path`, planning spec §7):
+
+```python
+def create_profile(session: Session, handle: str, *, years: float, daily_minutes: int,
+                   goal_text: str | None, here: Path) -> tuple[Profile, RepoLink | None]
+def load_profile(session: Session, handle: str | None) -> Profile          # None: the active one
+def list_profiles(session: Session) -> tuple[list[Profile], str | None]    # by handle; the active one
+def list_repos(session: Session, profile: Profile) -> list[RepoLink]       # by root
+def use_profile(session: Session, handle: str) -> None
+def set_skill(session: Session, profile: Profile, skill_text: str, level: int, years: float) -> Skill
+def remove_skill(session: Session, profile: Profile, skill_text: str) -> Skill
+def set_goal(session: Session, profile: Profile, goal_text: str) -> Goal
+def set_daily_minutes(session: Session, profile: Profile, minutes: int) -> None
+def link_repo(session: Session, profile: Profile, start: Path, *, all_history: bool) -> RepoLink
+def change_gap(session: Session, profile: Profile, *, add: Sequence[str] = (),
+               remove: Sequence[str] = (), reset: bool = False) -> Gap
+```
+
+- **Order.** Each service resolves and checks every input, and discovers any repository, before its
+  first write, so a command that fails changes nothing.
+- **Handles** match `^[a-z0-9][a-z0-9_-]{0,31}$`, or raise `ReceiptsError("A handle is 1 to 32
+  lowercase letters, digits, - or _, and starts with a letter or digit.")`. A taken handle raises
+  `ReceiptsError(f"A profile named '{handle}' already exists.", f"Run receipts profile use
+  {handle}.")`.
+- `create_profile` makes the new profile active, and links the repository around `here` when there
+  is one, with HEAD as the baseline. Outside a repository (`NotAGitRepoError`) it links nothing and
+  says nothing; any other error, such as a missing git, propagates before anything is written.
+- `load_profile` with no handle and no active profile raises `ReceiptsError("No profile yet.",
+  "Run receipts init.")`. An unknown handle, there or in `use_profile`, raises
+  `ReceiptsError(f"No profile named '{handle}'.", "Run receipts profile list.")`. The goal comes
+  back through `catalog.goal(goal_key, graph)`.
+- `remove_skill` of a skill the profile lacks raises
+  `ReceiptsError(f"{handle} has no {skill.name} skill.")`.
+- `link_repo` uses `GitRepo.discover(start)`, with no baseline under `all_history` and HEAD
+  otherwise. A repository the profile already links raises
+  `ReceiptsError(f"{format_path(root)} is already linked.")`.
+- `change_gap` and `refresh_path` need a goal, and without one raise the error of planning §7.
+- `change_gap` clears the overrides first under `reset`, then saves the removals, then the
+  additions, and returns the gap computed with the stored overrides. In `--add SKILL[:LEVEL]`, when
+  the text after the last `:` is all digits (`isdecimal()`), it is the level, which must be 1 to 5
+  or raise `ReceiptsError(f"A level is 1 to 5, not {level}.")`; otherwise the whole text is the
+  skill. The level defaults to one above the profile's level for that skill, at most 5. A skill
+  both added and removed in one call raises
+  `ReceiptsError(f"{name} can't be both added and removed.")`.
+- `format_path(path)` (`errors.py`) returns `str(path)`, or, for a path inside `Path.home()`, `~`
+  and the rest: `~/code/practice`, or `~` for the home directory itself.
+
+**What S4's commands print** (`cli/render/profiles.py` and `plans.py`). Styling is free; the
+words are fixed. Every `{root}` is `format_path(root)`.
+
+- Errors go to stderr: `Error: {message}`, then the hint on its own line.
+- `init`: `Created profile {handle} and made it active.` After a link:
+  `Linked {root} from {sha[:7]}.`, or `Linked {root}; every commit counts.` without a baseline.
+  Then `Next: receipts profile skill set SKILL LEVEL for each skill you have, then receipts gap.`
+- `profile show`: the heading `{handle} · {years:g} years · {daily} min a day · goal: {title}`,
+  which ends `· no goal yet` instead without a goal; a table Skill | Level | Years in casefolded
+  name order, with levels shown as `2 Working`; and `Linked: {root}` for each repository.
+- `profile list`: a table Handle | Goal | Skills. The Handle cell reads `* maya` for the active
+  profile and `  sam`, with two spaces, for the others. Goal is the goal's title or `none`, and
+  Skills counts the profile's skills.
+- `profile use`: `Active profile: {handle}.` `profile skill set`:
+  `{skill} set to level {level} ({LEVEL_NAMES[level]}).` `skill rm`:
+  `Removed {skill} from {handle}'s skills.` `profile goal set`: `Goal set to {title}.`
+  `profile daily`: `Daily budget set to {minutes} minutes.` `link`: the line `init` prints.
+- `goals`: a table Key | Kind | Title | Targets, with the targets as `Python 3, FastAPI 3, …` in
+  the template's order.
+- `gap`: the heading `Gap for {handle} → {goal title}`, then a table Skill | Now | Target | Why |
+  Transfer in the gap's order. Now and Target are the levels as numbers, with 0 for a skill the
+  profile lacks. Why is `goal` or `added` for those reasons, and for a prerequisite
+  `needed by {names}`, its `required_by` joined by `, `. Transfer is
+  `{from skill} L{level} −{round(discount * 100)}%`, or empty. A gap with no items prints
+  `Nothing to learn: {handle} already covers {goal title}.` instead of the table. Below come each
+  transfer's note as `{from} → {to}: {note}`, then `Covered: {names}` and `Removed: {names}` when
+  they aren't empty, then each warning. Names are joined by `, ` in the gap's order.
+- `path`: when the view has a diff, first a panel `Revision {n}: {reason}` with the line
+  `{added} added · {removed} removed · {kept} kept · {carried} carried over`, each added step as
+  `+ {title} ({skill} {level})`, and each removed one as `- {key}`. Then the heading
+  `Path for {handle} → {goal title} · revision {n}` and a table # | Step | Skill | Minutes | Proof |
+  State. Step is the title and Skill reads `Python 1`. Minutes gets ` (−29%)` after a transfer.
+  Proof lists the requirements as `python.typed_functions ×3`, joined by `, `, with `×n` only
+  above 1. State is `next`, `done`, `skipped` or empty. Then
+  `{remaining} of {total} minutes to go · {sessions} sessions at {daily} min a day · ETA {date}`,
+  where `{sessions}` is the view's `sessions` and the date reads `2027-01-14`; or `Done.` when
+  nothing remains. Last, when a step is NEXT, `Next: {title}. {task}`.
+
+**S4's flow test** runs with a temporary folder, not a repository, as its working directory. Each
+command gets `--home <folder>` before the command name, where Typer reads global options. The test
+removes every inherited `GIT_*` variable, as `git_repo` does, and sets `GIT_CEILING_DIRECTORIES`
+to the folder's parent, so git never finds a repository above it. It fixes today at 2026-12-07 by
+replacing `date` in `receipts.cli.context` with a subclass whose `today()` returns that day. The
+commands:
+`init --handle maya --goal python-backend --daily-minutes 20 --years 5`, then
+`profile skill set` for each of Maya's ten skills (planning spec §4), then
+`gap --add Kubernetes --remove "GitHub Actions"`, `path`, `profile goal set ai-engineer-python`,
+`path` and `path` again. The expected numbers, computed like the golden paths of planning §5:
+
+- The gap lists Kubernetes as `added`, `Covered: Git, SQL` and `Removed: GitHub Actions`.
+- The first `path` shows revision 1 with no panel: 17 steps and
+  `744 of 744 minutes to go · 38 sessions at 20 min a day · ETA 2027-01-14`.
+- The second shows the panel `Revision 2: goal changed to AI engineer (Python)` with
+  `10 added · 11 removed · 6 kept · 0 carried over`, then 16 steps and
+  `973 of 973 minutes to go · 49 sessions at 20 min a day · ETA 2027-01-25`. The overrides stay:
+  Kubernetes is still added, and removing GitHub Actions changes nothing for this goal.
+- The third shows revision 2 again, with no panel.
 
 ## 7. Tests (`tests/`)
 
@@ -322,7 +515,11 @@ it never blocks a commit.
     (planning spec §4). From S4: `store`, a migrated `Store` in `tmp_path`.
 - No network: `pydantic_ai.models.ALLOW_MODEL_REQUESTS = False` is set in `conftest.py`. LLM
   behaviour is tested with `FunctionModel`.
-- CLI flows run through `typer.testing.CliRunner`, with `RECEIPTS_HOME` set to `tmp_path`.
+- CLI flows run through `typer.testing.CliRunner`, with `--home` or `RECEIPTS_HOME` in `tmp_path`,
+  and with `env={"COLUMNS": "200"}` on each `invoke`, so table cells don't wrap and tests can match
+  whole lines. The render consoles read `COLUMNS` on every print only if it was unset when they
+  were built, and `TERM=dumb` holds them at 80 columns. So `tests/conftest.py` removes `COLUMNS`
+  and `TERM` from `os.environ` as it is imported, before any test imports `receipts.cli`.
 - `tests/test_architecture.py` enforces §2. `tests/catalog/test_catalog.py` checks that
   `data/skills.json` equals `/skills.json` byte for byte when the repo root is present, and from
   S5, that every detector the catalog names is in `REGISTRY` or `COMMIT_REGISTRY`.
@@ -388,7 +585,7 @@ markers = ["eval: examiner evals against the real model; opt in with -m eval"]
 ```
 
 - No `authors` field: the `check` skill flags email addresses.
-- `rich` is listed although Typer brings it, because `cli/render.py` imports it.
+- `rich` is listed although Typer brings it, because `cli/render` imports it.
 - `scripts/` and `scripts/githooks/` are packages too, so mypy and the tests see
   `scripts.githooks.commit_msg` under one name; `pythonpath = ["."]` lets the tests import it.
 - `eval` tests run only with `-m eval`, which overrides the `-m` in `addopts`.

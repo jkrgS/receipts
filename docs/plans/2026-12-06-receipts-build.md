@@ -132,16 +132,32 @@ detector matches, for writing the tasks).
 - [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
   findings, and CI is green after the owner pushes
 
-### S4 Store and the CLI for profile, gap and path (day 4 afternoon, about 3 h). `Decision: D3`, `Decision: D6`, `Decision: D10`
+### S4 Store and the CLI for profile, gap and path (day 4 afternoon, about 3 h). `Decision: D3`, `Decision: D6`, `Decision: D10`, `Decision: D11`
 
-Specs: architecture §5–6; planning §6 (fingerprint).
+Specs: architecture §1–3, §5, §6 and §7; planning §7; evidence §1 (the part S4 builds).
 
-- [ ] `store/db.py` (migrations), `store/store.py` with tests on a temporary database
-- [ ] `service/profiles.py` and `service/planning.py` (fingerprint, auto-replan, diff)
-- [ ] `cli/`: `init`, `profile …`, `goals`, `link`, `gap`, `path`; `render.py` tables
-- [ ] CliRunner flow test: init Maya → gap with `--add Kubernetes --remove "GitHub Actions"` →
-  path → goal change → diff
-- [ ] **Checkpoint:** capabilities 1–3 shown in the terminal. Push.
+- [ ] `store/db.py` (`connect`, `MIGRATIONS` with schema v1, `now`); `store/store.py` and the
+  `profiles`, `overrides`, `repos` and `paths` classes, each tested on a temporary database through
+  the `store` fixture; `tests/conftest.py` also removes `COLUMNS` and `TERM` at import
+  (architecture §7)
+- [ ] `errors.format_path`, tested on the home directory itself, a path inside it and one outside;
+  `errors.mask_home`, tested on text with and without the home path; `RepoLink` in
+  `domain/profile.py`
+- [ ] `domain/replan.py`: `PlanInputs` with its JSON round trip and fingerprint, `plan_inputs`, and
+  `describe_change`, with a test for each kind of change in the reason
+- [ ] `evidence/git.py`: `GitRepo.discover`, `head` and `remote_url` with `NotAGitRepoError`,
+  tested on temporary repos: a remote URL whose credentials are removed, an scp-style address, a
+  local remote that gives `None`, and git missing from `PATH`
+- [ ] `service/session.py`, `service/profiles.py` and `service/planning.py` (`change_gap`,
+  `refresh_path`), with a test for every error the services raise, and one showing that a failed
+  call writes nothing
+- [ ] `cli/context.py`, the global options, and `init`, `profile …`, `goals`, `link`, `gap` and
+  `path`, printing through `cli/render/`; a CliRunner test for each command's output and errors,
+  and for an unexpected error with and without `--debug`
+- [ ] The flow test of architecture §6, with its numbers
+- [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
+  findings, and CI is green after the owner pushes
+- [ ] **Checkpoint:** capabilities 1–3 work in the terminal, ready for the owner to try.
 
 ### S5 Evidence and receipts (day 4 evening, about 3.5 h). `Decision: D1`, `Decision: D2`
 
@@ -284,3 +300,14 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     now rejects a prerequisite listed twice. The path order, a day-3 choice that no decision
     covered, is logged as D10. The two detectors that no step used (`python.async_await`,
     `python.protocol_or_generic`) leave evidence §3.
+19. **S4, day 4:** before S4, the planner settled what the spec left open. The store is one class
+    per table, so no module passes 200 lines, and its methods start with verbs. It returns a
+    `StoredProfile` with the goal's key, because only the catalog can rebuild a goal. A path
+    revision keeps its `PlanInputs`, so a replan can say what changed. Each command runs in a
+    `Session`, and output goes through a `cli/render/` package. `link` brings three of S5's
+    `GitRepo` methods forward (`discover`, `head` and `remote_url`), and `remote_url` keeps no
+    credentials and no local path. The database stores repository roots as `~/…`. The CLI
+    catches unexpected errors at one boundary, so no traceback shows a home path without
+    `--debug`; these privacy choices are D11. `--json` is out of v1, to keep the surface small.
+    The flow test's numbers come from the same simulation as the golden paths, and a spec review
+    recomputed them.

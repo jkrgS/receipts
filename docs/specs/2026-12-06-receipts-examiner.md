@@ -188,15 +188,17 @@ def grade(ctx: GradeContext, settings: Settings, *, agent: … | None = None) ->
 | `ContentFilterError` | "the model declined to review this code" |
 | `UnexpectedModelBehavior` | "the examiner's answers did not match your code after 3 tries" |
 | `UsageLimitExceeded` | "usage limit reached for this exam" |
-| `Exception` (the one allowed blind catch: `# noqa: BLE001`, the examiner must never crash the CLI) | "unexpected examiner error (details in receipts.log)" |
+| `Exception` (one of the two blind catches architecture §3 allows, with `# noqa: BLE001`: the examiner must never crash the CLI) | "unexpected examiner error (details in receipts.log)" |
 
 With a fallback configured, a provider error, a timeout or a refusal on the primary moves on to the
 fallback, so the learner sees the first row unless the fallback answers. These names follow
 pydantic-ai 2.79. Check them against the installed version, and flag any that moved instead of
 guessing.
 
-The traceback is logged to `settings.log_path` with the class name and message only: no prompts and
-no evidence.
+Each failure is logged to `settings.log_path` as one line: the exception's class name, then its
+message with every run of whitespace, line breaks included, joined into one space
+(`" ".join(message.split())`), passed through `mask_home` (architecture §3). The log holds no
+traceback, prompt or evidence.
 
 **Mapping to the receipt (`service/examining.py`):**
 
@@ -274,3 +276,5 @@ never run in CI. The results go into the README.
 - Injection text plus a `pass` verdict is downgraded to `needs_work`.
 - No key and no fault: no call is made, and the failure says the examiner is offline.
 - The evidence block is capped at 8,000 characters and secrets are redacted.
+- A logged failure is one line with the class name and the message, and holds no home path, no
+  traceback and no prompt, also when the message spans several lines.

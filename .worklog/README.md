@@ -168,4 +168,17 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
 - **Commits:** `921ba44`
 - **Looking back:**
 
+### D11. Keep home paths and tokens off every screen, table and log
+
+- **When:** day 4 · **Area:** privacy
+- **Context:** the video and session logs go public; a home path names me and a token grants access.
+- **Options considered:** crop them by hand; mask them on screen only; keep them out at every edge.
+- **Choice:** the last. Paths show and store as `~/…`, remotes keep no credentials or local paths,
+  and an unexpected error prints a message and a hint, with the traceback only under `--debug`.
+- **Why:** the rules forbid personal data, and a path in a public video can't be taken back.
+  Trade-off: a second blind `except`, at the CLI's boundary.
+- **Agent's role:** the spec review found three leaks; the agent chose to close them at the edges.
+- **Commits:**
+- **Looking back:**
+
 ## Anything else

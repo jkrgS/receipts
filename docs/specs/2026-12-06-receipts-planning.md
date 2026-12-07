@@ -80,7 +80,7 @@ class Analogue:                          # from transfer.toml
 
 @dataclass(frozen=True, slots=True)
 class Catalog:
-    version: str                         # see "Version" below; part of the path fingerprint (§6)
+    version: str                         # see "Version" below; part of the path fingerprint (§7)
     goals: tuple[GoalTemplate, ...]      # roles.toml order
     analogues: tuple[Analogue, ...]      # transfer.toml order
     # (skill_id, level) → the curated templates, in file order
@@ -740,16 +740,80 @@ path, with the golden path's keys as `old_keys`, is:
 
 These numbers come from the same simulation as §5, and bind the same way.
 
-**Service rules** (`service/planning.py`), built with the commands that use them in S4 and S5:
+From S5, `status` also prints how far the ETA moved since the last check, using the previous ETA
+stored in `settings`.
 
-- `status` prints how far the ETA moved since the last check, using the previous ETA stored in
-  `settings`.
-- **Replanning.** The service computes this fingerprint:
+## 7. Replanning (`domain/replan.py`, `service/planning.py`)
 
-  ```python
-  sha256(json.dumps([goal.key, targets, overrides, profile levels, catalog version], sort_keys=True))
-  ```
+The store keeps each path as a revision, with the inputs it was planned from. When the inputs
+change, the next command that shows the path plans again, saves a new revision, and says why.
 
-  When it differs from the current path's fingerprint, `path`, `next`, `status` and `verify` save a
-  new revision with a reason ("goal changed to …", "added Redis", "Python level set to 2") and
-  print the diff once.
+```python
+@dataclass(frozen=True, slots=True)
+class PlanInputs:
+    goal_key: str; goal_title: str
+    targets: Mapping[int, int]           # the goal's skill_id → level
+    added: Mapping[int, int]             # the gap overrides: skill_id → level
+    removed: frozenset[int]
+    levels: Mapping[int, int]            # the profile's skills: skill_id → level
+    catalog_version: str
+    def to_json(self) -> str
+    @classmethod
+    def from_json(cls, text: str) -> Self
+    def fingerprint(self) -> str
+
+def plan_inputs(profile: Profile, goal: Goal, overrides: GapOverrides, catalog: Catalog) -> PlanInputs
+def describe_change(old: PlanInputs | None, new: PlanInputs, graph: SkillGraph) -> str
+```
+
+- `to_json()` dumps an object with the seven fields under the same names, with `sort_keys=True`.
+  Skill ids become decimal-string keys, and `removed` a sorted list of ids. `from_json` reverses
+  it exactly: `PlanInputs.from_json(inputs.to_json()) == inputs`.
+- `fingerprint()` is `hashlib.sha256(self.to_json().encode()).hexdigest()`. Daily minutes and
+  years are not inputs: they move the ETA, not the path.
+- `describe_change` returns `"first plan"` when `old` is `None`. Otherwise it lists the changes
+  below, kind by kind in this order, and joins them with `"; "`. Within a kind, skills come in
+  casefolded name order, and `name` is the skill's name in `graph`:
+  1. the goal key changed: `f"goal changed to {new.goal_title}"`;
+  2. a skill new in `added`: `f"added {name}"`;
+  3. a skill in both `added` maps with another level: `f"{name} target set to {level}"`;
+  4. a skill gone from `added`: `f"no longer adding {name}"`;
+  5. a skill new in `removed`: `f"removed {name}"`;
+  6. a skill gone from `removed`: `f"brought back {name}"`;
+  7. a skill in `new.levels` whose level differs from `old.levels` (absent counts as 0):
+     `f"{name} level set to {level}"`; a skill in `old.levels` but not in `new.levels`:
+     `f"{name} dropped from your skills"`;
+  8. the catalog version changed: `"the catalog changed"`.
+
+  With no change, it returns `"replanned on request"`. `targets` changes only with the goal or the
+  catalog, so it needs no kind of its own.
+
+The service, built in S4:
+
+```python
+@dataclass(frozen=True, slots=True)
+class PathView:
+    path: LearningPath; revision: int; reason: str; diff: PathDiff | None; progress: Progress
+    sessions: int                        # sessions(progress.remaining_minutes, daily minutes)
+
+def refresh_path(session: Session, profile: Profile, *, force: bool = False) -> PathView
+```
+
+1. A profile without a goal raises `ReceiptsError(f"{handle} has no goal yet.",
+   "Run receipts profile goal set GOAL; receipts goals lists them.")`. `change_gap` raises the
+   same (architecture §6).
+2. Compute the gap with the stored overrides, plan the path, and build its `PlanInputs`.
+3. Read the current revision. Save a new one when there is none, when its fingerprint differs from
+   the new inputs', when its step keys differ from the new path's (in order), or when `force` is
+   set. Its reason is `describe_change(current.inputs if current else None, inputs, graph)`,
+   except when the fingerprints match and the step keys differ: then it is
+   `"the planner changed"`, because a new version of receipts can plan the same inputs
+   differently. The new revision's diff is `path_diff(current's step keys, path, receipts)`; the
+   first revision has no diff.
+4. Otherwise the view takes the current revision's number and reason, with no diff.
+5. The view always shows the path just planned, whose step keys match the current revision's.
+   `progress` uses the profile's daily minutes and `session.today`, and `receipts` is empty until
+   S5, which passes the stored receipts.
+
+`path` calls it in S4; `next`, `status` and `verify` call it from S5, so whichever command runs
+first after a change saves the revision and prints the diff once.
