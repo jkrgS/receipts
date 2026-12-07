@@ -56,7 +56,13 @@ def examine_receipt(
 ) -> ExamResult:
     """Examine a receipt on its hits and save what the exam made of it, linked to those hits."""
     outcome = examine(build_context(session, step, hits), session.settings)
-    saved = session.store.receipts.save(_apply_outcome(receipt, outcome), [hit.id for hit in hits])
+    # `defend` may have saved the receipt during the call, so the outcome goes on a fresh copy.
+    current = replace(
+        session.store.receipts.list_for(receipt.profile_id)[receipt.step_key],
+        repo_id=receipt.repo_id,
+        commit_sha=receipt.commit_sha,
+    )
+    saved = session.store.receipts.save(_apply_outcome(current, outcome), [hit.id for hit in hits])
     return ExamResult(step, saved, tuple(hits), view_outcome(outcome))
 
 

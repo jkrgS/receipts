@@ -94,7 +94,14 @@ def test_a_rejected_receipt_with_no_id_counts_every_hit(
 ) -> None:
     session, receipt = rejected
     unsaved = dataclasses.replace(receipt, id=None)
-    monkeypatch.setattr(session.store.receipts, "list_for", lambda _: {PYTHON_1: unsaved})
+    list_for = session.store.receipts.list_for
+
+    def hide_id(profile_id: int) -> dict[str, Receipt]:
+        """Show the rejected receipt without its id, until verify saves the new one."""
+        saved = list_for(profile_id)
+        return {PYTHON_1: unsaved} if saved[PYTHON_1].proof is Proof.REJECTED else saved
+
+    monkeypatch.setattr(session.store.receipts, "list_for", hide_id)
     git_repo.commit({"notes.md": "# Notes\n"}, "Add notes")
 
     [issued] = verify_repo(session, stored_maya, git_repo).issued
