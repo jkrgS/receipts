@@ -99,6 +99,22 @@ def test_changes_ignores_the_diff_prefix_config(git_repo: TempRepo) -> None:
     assert read_changes(git_repo) == [("feat: first", [("a.txt", [1])])]
 
 
+def test_changes_keeps_the_root_commit_when_the_config_hides_it(git_repo: TempRepo) -> None:
+    git_repo.git("config", "log.showRoot", "false")
+    git_repo.commit({"a.txt": "one\n"}, "feat: root")
+
+    assert read_changes(git_repo) == [("feat: root", [("a.txt", [1])])]
+
+
+def test_changes_counts_the_lines_of_the_blob_not_of_its_textconv(git_repo: TempRepo) -> None:
+    git_repo.git("config", "diff.skipfirst.textconv", "sed 1d")
+    git_repo.commit({".gitattributes": "*.txt diff=skipfirst\n", "a.txt": "x\ny\nz\n"}, "feat: a")
+
+    assert read_changes(git_repo) == [
+        ("feat: a", [(".gitattributes", [1]), ("a.txt", [1, 2, 3])]),
+    ]
+
+
 def test_a_failing_git_becomes_a_receipts_error(git_repo: TempRepo) -> None:
     git_repo.commit({"a.txt": "one\n"}, "feat: first")
 

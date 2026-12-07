@@ -18,6 +18,7 @@ __all__ = ["BlobReader", "Commit", "FileChange", "GitRepo", "NotAGitRepoError"]
 _SCP_ADDRESS = re.compile(r"(?:[^@/:]+@)?[^@/:]+:.*")
 _MAX_BLOB_BYTES = 524_288
 _DRAIN_CHUNK = 65_536
+_LOG_OPTIONS = ("-c", "core.quotepath=off", "-c", "log.showRoot=true")
 # Without --diff-filter, because in `git log` it also drops empty and delete-only commits.
 _LOG_ARGS = (
     "--reverse",
@@ -26,6 +27,7 @@ _LOG_ARGS = (
     "--unified=0",
     "--no-color",
     "--no-ext-diff",
+    "--no-textconv",
     "--src-prefix=a/",
     "--dst-prefix=b/",
     "--format=%x1e%H%x1f%cI%x1f%s",
@@ -157,7 +159,7 @@ class GitRepo:
     def changes(self, since: str | None) -> Iterator[tuple[Commit, list[FileChange]]]:
         """Return the commits after `since`, or all of HEAD, oldest first, with added lines."""
         revisions = "HEAD" if since is None else f"{since}..HEAD"
-        result = self._run("log", *_LOG_ARGS, revisions, "--", options=("-c", "core.quotepath=off"))
+        result = self._run("log", *_LOG_ARGS, revisions, "--", options=_LOG_OPTIONS)
         return parse_log(result.stdout)
 
     def blobs(self) -> BlobReader:
