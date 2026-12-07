@@ -739,6 +739,17 @@ def render_table(results: Sequence[CaseResult]) -> str
   `uv run pytest -m eval`; CI never selects it. `tests/conftest.py` keeps the key variables it
   removes (§9) in `REMOVED_KEYS`. An `eval_keys` fixture puts them back with `monkeypatch`, skips
   the test when there are none, and allows model requests for the test's own run.
+- `.github/workflows/evals.yml` runs the evals on GitHub, by hand only (`on: workflow_dispatch`),
+  with `permissions: contents: read` and CI's pinned actions (architecture §9). Its one job runs
+  `uv sync --locked`, then the step below, with
+  `ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}` in that step's environment only. `render_table` writes a Markdown table, so the job's summary
+  shows it. The key lives only in the repository's secrets (D11), so no agent and no laptop holds
+  it, and the main CI never sees it.
+
+  ```sh
+  uv run python -m evals.examiner | tee -a "$GITHUB_STEP_SUMMARY"
+  ```
+
 - The README's "Evals" section holds the table of the last run, with its date and models.
 
 Tests without the network (`tests/evals/`): every case loads and names a curated step; a bad case

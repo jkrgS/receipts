@@ -164,20 +164,20 @@ Specs: architecture §1–3, §5, §6 and §7; planning §7; evidence §1 (the p
 
 Specs: evidence §1–5; architecture §1–3 and §7.
 
-- [ ] `evidence/git.py`: `is_ancestor`, `changes` and `BlobReader`, tested on temporary repos:
+- [x] `evidence/git.py`: `is_ancestor`, `changes` and `BlobReader`, tested on temporary repos:
   added lines; a root commit; an empty commit and a commit that only deletes files, which both
   yield `(commit, [])`; a binary file; a quoted path and a path with a space; a pure rename and a
   renamed and edited file; an added code line that starts with `++`; an unknown sha in
   `is_ancestor`; each case where `read` gives `None`; and git failing inside `changes`, which runs
   `_run` with `check=True`, with git's stderr passed through `mask_home`
-- [ ] `domain/hits.py`, and the framework: `framework.py`, `syntax.py` and `run.py`. Tests cover
+- [x] `domain/hits.py`, and the framework: `framework.py`, `syntax.py` and `run.py`. Tests cover
   registering, `applies_to`, line splitting, a file that fails to parse (including a
   `SyntaxWarning` that must stay silent), the match and symbol rules, substantive lines (a blank
   line, a comment or a docstring added inside old code earns nothing), both forms of the 60-line
   cut, `added`, and redaction in excerpts
-- [ ] The 29 detectors marked S5 in evidence §3, in the modules it names, each with a positive and
+- [x] The 29 detectors marked S5 in evidence §3, in the modules it names, each with a positive and
   a negative case, and `tests/evidence/test_coverage.py` (architecture §7)
-- [ ] `evidence/redact.py` and `evidence/match.py`, with tests for line-keeping redaction, the
+- [x] `evidence/redact.py` and `evidence/match.py`, with tests for line-keeping redaction, the
   value-only secret, recency, the same code counted once, and `pick_evidence`
 - [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
   findings, and CI is green after the owner pushes
@@ -240,8 +240,8 @@ commands" and its flow test), §7 and §8.
 - [ ] S5b's flow test, CliRunner tests, goldens and service tests updated for the offline exam that
   `verify` now runs (architecture §6)
 - [ ] The flow test of architecture §6 (`tests/cli/test_flow_exam.py`), with its outputs
-- [ ] A manual run against the real API with the demo commits, by the owner with their key; adjust
-  the prompt if verdicts are off, and log the change as a decision
+- [ ] A run against the real API: the owner's, locally with their key, or `evals.yml` once S7d is
+  pushed (ruling 27); adjust the prompt if verdicts are off, and log the change as a ruling
 - [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
   findings, and CI is green after the owner pushes
 - [ ] **Checkpoint:** all five capabilities work, ready for the owner to try. Push.
@@ -299,8 +299,9 @@ Specs: examiner §1 (`make_context`), §5 (`run_agent`), §8 and §9; architectu
 
 - [ ] E4: `evals/` with its 12 cases, `load_cases`, `run_cases`, `render_table`,
   `python -m evals.examiner`, the `eval_keys` fixture and `tests/evals/`; `evals` in mypy's
-  `files`
-- [ ] One run against the real API, by the owner with their key, with its table in the README
+  `files`; `.github/workflows/evals.yml` (examiner §8)
+- [ ] One `evals.yml` run on GitHub, which the owner starts once S7d is pushed, with its table in
+  the README
 - [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
   findings, and CI is green after the owner pushes
 
@@ -506,3 +507,12 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     pushes wait until the owner is back, and CI then checks the whole backlog. Every spec edit asks
     the owner first, so a spec fix found while they sleep becomes a ruling here. The builder
     follows the ruling, and the spec catches up in the morning.
+27. **S5 review and the API key, day 4:** the review found 17 points. The builder's sound
+    hardening went into the specs, not out of the code: the log command's prefixes, its `--`,
+    `log.showRoot` and `--no-textconv`; records split only before a sha; `BlobReader`'s answers for
+    a folder and for a process that stops; and the helper modules `_diff.py`, `sqltext.py` and
+    `files.py`. SQL text now says which binding wins. Every AST helper starts with a verb, as the
+    conventions ask, so the spec's own names changed too: `format_dotted`, `list_decorators`,
+    `find_routes`, `walk_scoped` and `find_sql_texts`. The owner keeps the Anthropic key in the
+    repository's secrets, so a manual `evals.yml` run checks the examiner against the real model
+    and no agent holds the key (D11). Recording the video still needs it in the owner's shell.

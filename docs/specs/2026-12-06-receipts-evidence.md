@@ -38,16 +38,27 @@ class BlobReader:
 `changes(since)` runs a single process, oldest commit first:
 
 ```
-git -c core.quotepath=off log --reverse --no-merges --find-renames --unified=0
-    --no-color --no-ext-diff --format=%x1e%H%x1f%cI%x1f%s -p <since>..HEAD   (or HEAD when since is None)
+git -c core.quotepath=off -c log.showRoot=true log --reverse --no-merges --find-renames
+    --unified=0 --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/
+    --format=%x1e%H%x1f%cI%x1f%s -p <since>..HEAD --   (or HEAD when since is None)
 ```
+
+A learner's own config must not lose evidence or break parsing: `log.showRoot=true` keeps the root
+commit's diff, `--no-textconv` keeps hunk line numbers on the blob's own lines, the two prefixes
+hold whatever `diff.noprefix` or `diff.mnemonicPrefix` says, and the trailing `--` keeps a branch
+named like a file from being read as a path. Each has a test that sets the config it guards
+against. `changes` starts git when it is called, so a failure raises there, not on the first
+iteration.
 
 It decodes git's output as UTF-8 with `errors="replace"`, because diff lines of other encodings
 must not stop a scan; only the headers below are read. There is no `--diff-filter`: in `git log`
 it also filters commits, and would drop an empty commit or one that only deletes files. Parsing:
 
-- Split stdout on `\x1e` and drop the empty text before the first record. The first line of each
-  record is `sha\x1fdate\x1fsubject`, and `date` is read with `datetime.fromisoformat`.
+- Split stdout into records at each `\x1e` that a sha of 40 hex digits and `\x1f` follow, so a
+  stray `\x1e` inside a diff line is no boundary, and drop the empty text before the first record.
+  The first line of each record is `sha\x1fdate\x1fsubject`, and `date` is read with
+  `datetime.fromisoformat`. The parser, with `Commit` and `FileChange`, lives in the private
+  `evidence/_diff.py`, and `git.py` re-exports both types in `__all__`.
 - A `diff --git` line starts a file's header, which ends at its first hunk header. Only inside a
   header does a line starting with `+++ ` name the file, because an added line of code that begins
   with `++ ` also starts with `+++ `. Git ends that line with a tab when the path holds a space,
@@ -72,13 +83,19 @@ open, with binary pipes, and closes its input and waits for it on exit. `read(sh
 
 - A path that holds a newline can't be asked for, and gives `None` without asking.
 - Write `f"{sha}:{path}\n"` in UTF-8 and flush.
-- Read the header `<oid> <type> <size>\n`, or `<name> missing\n`, which gives `None`.
+- Read the header `<oid> <type> <size>\n`, or `<name> missing\n`, which gives `None`. An object
+  that isn't a blob, such as a folder, also gives `None`, after its bytes are read and dropped.
 - Read `size` bytes plus the trailing newline. More than 512 KiB (`size > 524_288`) gives `None`,
-  after the bytes are read and dropped, so the next answer starts at its header.
+  after the bytes are read and dropped in 64 KiB chunks, so the next answer starts at its header.
 - Bytes holding a NUL count as binary and give `None`; so do bytes that aren't strict UTF-8.
+- When the process has stopped, its input breaks, or an answer ends short of its size, `read`
+  raises `ReceiptsError("git cat-file stopped unexpectedly.")`. Leaving the block closes the input
+  with `BrokenPipeError` suppressed, so that error is never replaced by a broken pipe.
 
 All subprocess calls take argument lists and `cwd=root`, with `check=True` except where the caller
-reads the return code (architecture §3). A `CalledProcessError` becomes
+reads the return code (architecture §3). The private
+`_run(subcommand, *args, options=(), check=...)` runs them: `options` go before the subcommand, as
+`-c` settings do, so an error names the subcommand itself. A `CalledProcessError` becomes
 `ReceiptsError(f"git {subcommand} failed: {stderr}")`, with git's stderr stripped and passed
 through `mask_home` (architecture §3). When the `git` executable can't be found, any method
 raises:
@@ -115,8 +132,10 @@ Detectors find patterns in a file a commit touched, or in a commit's subject. Th
 by concern, so no module passes 200 lines:
 
 - `framework.py`: the types below, the two registries, and the decorators that fill them.
-- `syntax.py`: the AST helpers that several detector modules share (§3).
-- `run.py`: `run_file` and `run_commit`.
+- `syntax.py`: the AST helpers that several detector modules share (§3); `sqltext.py`: the SQL
+  text helpers; `files.py`: the path globs and the helpers for files that aren't Python.
+- `run.py`: `run_file` and `run_commit`, and the public `build_context(change, text)` that gives
+  the `FileContext` a file's detectors read.
 - One module per family of detectors, as §3 lists them.
 - `__init__.py` imports every detector module, which registers its detectors, and re-exports the
   framework's names, `run_file` and `run_commit`. It lists the detector modules in `__all__` with
@@ -188,7 +207,7 @@ Each finder yields its matches in `(line_start, line_end)` order.
 - A match on a function or a class spans its whole definition, from its first decorator to its
   `end_lineno`, and its `symbol` is the function's or class's name.
 - A match on a statement or an expression spans that node, from `lineno` to `end_lineno`. Its
-  `symbol` is the name of the nearest function or class around it (see `scoped` in §3), or
+  `symbol` is the name of the nearest function or class around it (see `walk_scoped` in §3), or
   `<module>`.
 - A whole-file match spans lines 1 to the last line, and its `symbol` is the file's path, except
   for notes. An empty file yields no match.
@@ -240,24 +259,32 @@ builds the other 19 and the commit detector framework. Each table below belongs 
 each row names the slice that builds it. A detector takes the default paths, `*.py`, unless its
 row gives others.
 
-**AST helpers (`syntax.py`):**
+**AST helpers.** Like every function, each starts with a verb (conventions, "Code style"). In
+`syntax.py`:
 
 - `imports(tree, module) -> bool`: true for `import m`, `import m.x`, `from m import …` and
   `from m.x import …`.
-- `dotted(node) -> str`: a `Name`, an `Attribute`, or the `func` of a `Call`, as `a.b.c`; any
-  other node gives `""`.
-- `decorators(node) -> list[str]`: the dotted names of a function's or class's decorators; a
-  called decorator gives the name of what it calls.
+- `format_dotted(node) -> str`: a `Name`, an `Attribute`, or the `func` of a `Call`, as `a.b.c`;
+  any other node gives `""`.
+- `list_decorators(node) -> list[str]`: the dotted names of a function's or class's decorators; a
+  called decorator gives the name of what it calls. Detectors that test a decorator go through it.
 - `HTTP_VERBS = {"get", "post", "put", "patch", "delete"}`.
-- `routes(tree)`: every function or async function with a decorator that calls an attribute
+- `find_routes(tree)`: every function or async function with a decorator that calls an attribute
   named in `HTTP_VERBS`, such as `@app.get("/")` or `@router.post("/")`.
-- `scoped(tree) -> Iterator[tuple[ast.AST, str]]`: every node, with the name of its nearest
+- `walk_scoped(tree) -> Iterator[tuple[ast.AST, str]]`: every node, with the name of its nearest
   function or class ancestor in the tree, or `<module>`. So a decorator, a default value or an
   annotation belongs to the function it sits on.
-- `sql_texts(tree) -> Iterator[tuple[ast.Call, str]]`: each call of a method named `execute`,
-  `executemany` or `executescript` whose first argument is SQL text, with that text. SQL text is a
-  string constant, or a name that the same function, or else the module, binds exactly once, with
-  `name = …` or `name: T = …`, to a string constant. An f-string is never SQL text.
+
+In `sqltext.py`, `find_sql_texts(tree) -> Iterator[tuple[ast.Call, str]]`: each call of a method
+named `execute`, `executemany` or `executescript` whose first argument is SQL text, with that
+text. SQL text is a string constant, or a name bound to one:
+
+- When the function around the call binds the name at all, only its bindings count; otherwise
+  the module's do. Every way of binding a name counts: assignments of each kind, a parameter, a
+  `for` target, `with … as`, `except … as`, an import, a `def` or `class`, a `match` capture and
+  `global`.
+- The name is SQL text when those bindings are exactly one, `name = …` or `name: T = …`, to a
+  string constant. An f-string is never SQL text.
 
 **Names.** A call of `X(…)` is a call whose dotted name is `X` or ends in `.X`, so
 `HTTPException(…)` and `fastapi.HTTPException(…)` both count. A decorator or a base named `X`
@@ -367,8 +394,10 @@ paths of the three Docker detectors.
 | `pandas.groupby` | S7 | in a file that imports `pandas`: a call of `sum`, `mean`, `count`, `min`, `max`, `median`, `size`, `agg`, `aggregate` or `apply` on the result of a `groupby(…)` call, directly or through one subscript, as in `df.groupby("k")["v"].sum()`: that outer call |
 | `pandas.merge` | S7 | in a file that imports `pandas`: a call of `merge(…)` |
 
-Every detector has a positive and a negative case in `tests/evidence/detectors/`, one test file per
-module, as a parametrized table of `(path, source, expected_symbols)`. The `fastapi.request_model`
+Every detector has a positive and a negative case in `tests/evidence/detectors/`, in one test
+file per module, split as `test_<module>_<aspect>.py` where the 200-line limit needs it. Each is a
+parametrized table of `(source, expected_symbols)`, with `path` as a third column for a detector
+whose paths aren't the default. The `fastapi.request_model`
 table includes a model imported relatively, one imported from a third-party package, and a
 negative case `db: Annotated[Session, Depends(get_session)]`.
 

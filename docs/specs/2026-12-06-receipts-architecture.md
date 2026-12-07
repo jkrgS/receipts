@@ -43,10 +43,13 @@ src/receipts/
     demo.py                load_demo_script(): the demo's script (E3)
   evidence/                git to hits
     git.py                 GitRepo, Commit, FileChange, BlobReader, NotAGitRepoError; GitRepo.hooks_dir(), common_dir() from E1
+    _diff.py               Commit, FileChange and the log's parser, private; git.py re-exports the two types
     detectors/__init__.py  imports every detector module; re-exports the framework, run_file(), run_commit()
     detectors/framework.py Match, FileContext, Detector, CommitDetector, REGISTRY, COMMIT_REGISTRY, detector(), commit_detector()
-    detectors/syntax.py    the shared AST helpers: imports(), dotted(), routes(), scoped(), sql_texts(), …
-    detectors/run.py       run_file(), run_commit(): substantive lines, overlap, excerpts
+    detectors/syntax.py    the shared AST helpers: imports(), format_dotted(), list_decorators(), find_routes(), walk_scoped()
+    detectors/sqltext.py   find_sql_texts(): SQL text in Python calls
+    detectors/files.py     the path globs and the helpers for files that aren't Python
+    detectors/run.py       run_file(), run_commit(), build_context(): substantive lines, overlap, excerpts
     detectors/<family>.py  the detector families of evidence §3: python, fastapi, rest, testing, sql, databases, infra, services, notes
                            and, from S7, commits, ai and data
     redact.py              redact()
@@ -1084,7 +1087,8 @@ markers = ["eval: examiner evals against the real model; opt in with -m eval"]
 
 Judges read the work log against the git history, and history is never rewritten, so a malformed
 commit can't be fixed later. Two hooks check each commit and push locally, and CI checks the same
-rules on every push.
+rules on every push. From S7d, a second workflow, `evals.yml`, runs the examiner's evals against
+the real model by hand only, with the key from the repository's secrets (examiner §8).
 
 **Shims.** `.githooks/commit-msg` and `.githooks/pre-push` are committed executable (mode
 `100755`) and hold two lines each, for example:
