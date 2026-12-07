@@ -17,38 +17,40 @@ def _no_key(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
 
 
+# For each fault, the failure text with the fallback model and without it.
+_FAULTS = {
+    "api_error": (
+        f"both models failed: {_PRIMARY}: provider error (ModelAPIError); "
+        f"{_SECONDARY}: provider error (ModelAPIError)",
+        "provider error (ModelAPIError)",
+    ),
+    "timeout": (
+        f"both models failed: {_PRIMARY}: timed out after 0.2 s; "
+        f"{_SECONDARY}: timed out after 0.2 s",
+        "timed out after 0.2 s",
+    ),
+    "ungrounded": (_UNMATCHED, _UNMATCHED),
+    "invalid": (_UNMATCHED, _UNMATCHED),
+    "refusal": (
+        f"both models failed: {_PRIMARY}: its answer was rejected (refused, empty or cut off); "
+        f"{_SECONDARY}: its answer was rejected (refused, empty or cut off)",
+        "the model declined to review this code",
+    ),
+}
+
+
 @pytest.mark.parametrize(
-    ("fault", "with_fallback", "without_fallback"),
+    ("fault", "env", "expected"),
     [
-        (
-            "api_error",
-            f"both models failed: {_PRIMARY}: provider error (ModelAPIError); "
-            f"{_SECONDARY}: provider error (ModelAPIError)",
-            "provider error (ModelAPIError)",
-        ),
-        (
-            "timeout",
-            f"both models failed: {_PRIMARY}: timed out after 0.2 s; "
-            f"{_SECONDARY}: timed out after 0.2 s",
-            "timed out after 0.2 s",
-        ),
-        ("ungrounded", _UNMATCHED, _UNMATCHED),
-        ("invalid", _UNMATCHED, _UNMATCHED),
-        (
-            "refusal",
-            f"both models failed: {_PRIMARY}: its answer was rejected (refused, empty or cut off); "
-            f"{_SECONDARY}: its answer was rejected (refused, empty or cut off)",
-            "the model declined to review this code",
-        ),
+        pytest.param(fault, env, texts[index], id=f"{fault}, {label}")
+        for fault, texts in _FAULTS.items()
+        for index, (label, env) in enumerate((("fallback", {}), ("no fallback", _NO_FALLBACK)))
     ],
 )
 def test_each_fault_gives_the_same_text_for_asking_and_grading(
-    fault: str, with_fallback: str, without_fallback: str, tmp_path: Path
+    fault: str, env: dict[str, str], expected: str, tmp_path: Path
 ) -> None:
-    for env, expected in (({}, with_fallback), (_NO_FALLBACK, without_fallback)):
-        settings = make_settings(
-            tmp_path, RECEIPTS_LLM_FAULT=fault, RECEIPTS_LLM_TIMEOUT="0.2", **env
-        )
+    settings = make_settings(tmp_path, RECEIPTS_LLM_FAULT=fault, RECEIPTS_LLM_TIMEOUT="0.2", **env)
 
-        assert ask(make_context(), settings).failure == expected
-        assert grade(make_grade_context(), settings).failure == expected
+    assert ask(make_context(), settings).failure == expected
+    assert grade(make_grade_context(), settings).failure == expected
