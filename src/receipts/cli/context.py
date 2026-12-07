@@ -34,7 +34,11 @@ def get_options(ctx: typer.Context) -> Options:
 def command_session(ctx: typer.Context) -> Iterator[Session]:
     """Open a session for one command, and turn its failures into a message and exit code 1."""
     options = get_options(ctx)
-    env = {**os.environ, "RECEIPTS_HOME": str(options.home)} if options.home else os.environ
+    env = (
+        {**os.environ, "RECEIPTS_HOME": str(options.home)}
+        if options.home is not None
+        else os.environ
+    )
     try:
         with open_session(Settings.from_env(env), date.today()) as session:
             yield session
