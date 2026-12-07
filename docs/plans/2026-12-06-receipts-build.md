@@ -311,3 +311,7 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     `--debug`; these privacy choices are D11. `--json` is out of v1, to keep the surface small.
     The flow test's numbers come from the same simulation as the golden paths, and a spec review
     recomputed them.
+20. **S3, day 4:** the builder found two rules that could never act. `template_index` never broke a
+    tie in the heap key, because a skill's steps form one chain, so only one of them is ever ready.
+    NEXT's dependency check never failed, because the path is in topological order. The planner
+    took both out of planning §5 and §6, and reworded `carried` to say what the code does.

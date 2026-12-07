@@ -574,12 +574,13 @@ listed twice (§1).
   `done()`; repeat while the sorter `is_active()`. The heap key is this tuple:
 
   ```python
-  (wave, level, reason_rank, -target, skill.name.casefold(), template_index)
+  (wave, level, reason_rank, -target, skill.name.casefold())
   ```
 
-  `reason_rank` is 0 for GOAL and ADDED and 1 for PREREQUISITE, and `template_index` is the
-  template's position in `catalog.templates(skill, level)`.
-- No two steps share a heap key, so the order is deterministic. Three golden paths pin it.
+  `reason_rank` is 0 for GOAL and ADDED and 1 for PREREQUISITE.
+- Rule 1 of "Dependencies" chains every step of a skill, so at most one step per skill is ready at
+  a time, and casefolded skill names are unique. So no two ready steps share a heap key, and the
+  order is deterministic. Three golden paths pin it.
 
 **Maya's golden path.** Maya's gap (§4), with no overrides, planned on the packaged catalog. The
 "Depends on" column gives row numbers, in `depends_on` order, and the transfer column gives the
@@ -679,8 +680,9 @@ keys aren't in the path are ignored: that is how a goal change keeps them for la
 - **State.** A step with no receipt is TODO. A receipt with a `skipped_reason` makes it SKIPPED.
   Otherwise a claimed, evidenced, examined or defended receipt makes it DONE, and a rejected one
   reopens it: TODO.
-- **Next.** The first TODO step, in path order, whose dependencies are all DONE or SKIPPED becomes
-  NEXT, and `next` is its progress. With no such step, `next` is `None`.
+- **Next.** The first TODO step in path order becomes NEXT, and `next` is its progress; with no TODO
+  step, `next` is `None`. A path from `plan_path` is in topological order, so that step's
+  dependencies are all DONE or SKIPPED.
 - **Fields.** A step's `proof`, `exam_pending` and `note` are its receipt's; without a receipt they
   are `None`, `False` and `None`.
 - **Counts.** `by_proof` counts the path's steps by their receipt's proof, leaving out skipped
@@ -701,9 +703,9 @@ keys aren't in the path are ignored: that is how a goal change keeps them for la
   is none: the store keeps step keys, not templates (architecture §5). Steps match by key. `added`
   lists the new path's steps whose keys aren't in `old_keys`, and `kept` those whose keys are, both
   in the new path's order. `removed` lists the keys in `old_keys` that the new path lacks, in their
-  order. With no old keys, every step is added. `carried` lists the added and kept steps whose
-  receipt makes them DONE or SKIPPED, in the new path's order: it answers "what happens to my
-  progress if the path changes".
+  order. With no old keys, every step is added. `carried` lists the new path's steps whose receipt
+  makes them DONE or SKIPPED, in its order: it answers "what happens to my progress if the path
+  changes".
 
 **Maya's golden progress.** Maya's golden path (§5), at 20 minutes a day, on 2026-12-07, with these
 receipts:
