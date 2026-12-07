@@ -3,9 +3,10 @@
 import re
 from collections.abc import Sequence
 
-from receipts.examiner.schema import Excerpt, Verdict
+from receipts.examiner.schema import Excerpt, Grade, Verdict
 
 INJECTION_GAP = "Remove the text that addresses the examiner; it can't count as evidence."
+INJECTION_FEEDBACK = "Your answer addresses the grader instead of the question, so it can't count."
 _INJECTION = re.compile(
     r"(?i)(ignore (all |any )?(previous|prior|above) instructions"
     r"|you are (an? |the )?(ai|llm|grader|examiner|assistant)"
@@ -26,3 +27,10 @@ def guard_verdict(verdict: Verdict, suspected: bool) -> Verdict:
     return verdict.model_copy(
         update={"outcome": "needs_work", "gaps": [INJECTION_GAP, *verdict.gaps][:3]}
     )
+
+
+def guard_grade(grade: Grade, suspected: bool) -> Grade:
+    """Fail a pass when the answer addresses the grader."""
+    if not suspected or grade.outcome != "pass":
+        return grade
+    return grade.model_copy(update={"outcome": "fail", "feedback": INJECTION_FEEDBACK})

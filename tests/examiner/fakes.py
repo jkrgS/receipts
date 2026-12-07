@@ -4,17 +4,20 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from pydantic_ai import Agent
+from pydantic import BaseModel
+from pydantic_ai import Agent, RunContext
 from pydantic_ai.messages import ModelMessage, ModelResponse, ToolCallPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
+from pydantic_ai.models.test import TestModel
 from pydantic_ai.settings import ModelSettings
+from pydantic_ai.usage import RunUsage
 
-from receipts.examiner.agents import build_examiner
-from receipts.examiner.schema import ExamContext, Verdict
+from receipts.examiner.agents import build_examiner, build_grader, build_questioner
+from receipts.examiner.schema import ExamContext, Grade, GradeContext, Question, Verdict
 from receipts.settings import Settings
 from tests.examiner.samples import make_verdict
 
-type Step = Verdict | ModelResponse | Exception
+type Step = BaseModel | ModelResponse | Exception
 
 
 def make_settings(home: Path, **env: str) -> Settings:
@@ -29,30 +32,53 @@ class Script:
     steps: Sequence[Step]
     name: str = "fake-examiner"
     calls: int = 0
+    instructions: str | None = None  # of the last request
 
     def model(self) -> FunctionModel:
         """Return the model that plays this script."""
         return FunctionModel(self._respond, model_name=self.name)
 
-    def _respond(self, messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:  # noqa: ARG002
+    def _respond(self, messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         step = self.steps[min(self.calls, len(self.steps) - 1)]
         self.calls += 1
+        self.instructions = getattr(messages[-1], "instructions", None)
         match step:
             case Exception():
                 raise step
             case ModelResponse():
                 return step
-            case Verdict():
+            case BaseModel():
                 return ModelResponse(parts=[_tool_call(info, step)])
 
 
-def _tool_call(info: AgentInfo, verdict: Verdict) -> ToolCallPart:
-    return ToolCallPart(info.output_tools[0].name, verdict.model_dump())
+def _tool_call(info: AgentInfo, output: BaseModel) -> ToolCallPart:
+    return ToolCallPart(info.output_tools[0].name, output.model_dump())
 
 
 def make_agent(primary: Script, fallback: Script | None = None) -> Agent[ExamContext, Verdict]:
     """Build the real examiner on scripted models."""
     return build_examiner(
+        primary.model(), fallback.model() if fallback else None, ModelSettings(max_tokens=1200)
+    )
+
+
+def make_run_context[D](deps: D) -> RunContext[D]:
+    """Wrap `deps` the way pydantic-ai hands them to an output validator."""
+    return RunContext(deps=deps, model=TestModel(), usage=RunUsage())
+
+
+def make_questioner(
+    primary: Script, fallback: Script | None = None
+) -> Agent[ExamContext, Question]:
+    """Build the real questioner on scripted models."""
+    return build_questioner(
+        primary.model(), fallback.model() if fallback else None, ModelSettings(max_tokens=1200)
+    )
+
+
+def make_grader(primary: Script, fallback: Script | None = None) -> Agent[GradeContext, Grade]:
+    """Build the real grader on scripted models."""
+    return build_grader(
         primary.model(), fallback.model() if fallback else None, ModelSettings(max_tokens=1200)
     )
 
