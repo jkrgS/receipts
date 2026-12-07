@@ -261,7 +261,7 @@ under 200 lines.
 Specs: evidence §6 and §7 (E1); examiner §5 (`start_background_exam`); architecture §1–3 and
 §6–8.
 
-- [ ] `GitRepo.hooks_dir` and `common_dir`, `service/hooks.py` (`install_hook`, `uninstall_hook`),
+- [x] `GitRepo.hooks_dir` and `common_dir`, `service/hooks.py` (`install_hook`, `uninstall_hook`),
   `receipts hook install|uninstall` with `cli/render/hooks.py`, `verify --hook` with
   `verify(..., background=...)` and `command_session(..., hook=...)`, and every test evidence §7
   lists, the end-to-end hook included; `service/hooks.py`'s per-file ignore goes
