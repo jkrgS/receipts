@@ -1,9 +1,31 @@
 import ast
-from textwrap import dedent
+from textwrap import dedent, indent
 
 import pytest
 
 from receipts.evidence.detectors.sqltext import sql_texts
+
+BINDINGS = {
+    "augmented": 'sql += "B"',
+    "declared": "sql: str",
+    "for": "for sql in rows:\n    pass",
+    "with": "with opened() as sql:\n    pass",
+    "except": "try:\n    pass\nexcept Exception as sql:\n    pass",
+    "tuple": "sql, other = rows",
+    "starred": "*sql, other = rows",
+    "walrus": "(sql := 1)",
+    "import": "import sql",
+    "import-as": "import other as sql",
+    "from-import": "from lib import sql",
+    "def": "def sql():\n    pass",
+    "async-def": "async def sql():\n    pass",
+    "class": "class sql:\n    pass",
+    "match-capture": "match rows:\n    case [sql]:\n        pass",
+    "match-as": "match rows:\n    case 1 as sql:\n        pass",
+    "match-star": "match rows:\n    case [*sql]:\n        pass",
+    "match-rest": 'match rows:\n    case {"a": 1, **sql}:\n        pass',
+}
+PARAMETERS = ["sql", "sql, /", "*sql", "*, sql", "**sql"]
 
 
 def texts(source: str) -> list[str]:
@@ -90,3 +112,20 @@ def test_the_call_is_yielded_with_its_text() -> None:
     ((call, text),) = sql_texts(tree)
 
     assert (call.lineno, call.end_lineno, text) == (2, 4, "SELECT 1")
+
+
+@pytest.mark.parametrize("binding", BINDINGS.values(), ids=BINDINGS.keys())
+def test_a_second_binding_of_any_kind_makes_a_module_name_no_text(binding: str) -> None:
+    assert texts(f'sql = "A"\n{binding}\nconn.execute(sql)') == []
+
+
+@pytest.mark.parametrize("binding", [*BINDINGS.values(), "global sql"], ids=[*BINDINGS, "global"])
+def test_a_function_that_binds_the_name_in_any_way_hides_the_modules(binding: str) -> None:
+    source = f'sql = "M"\ndef f():\n{indent(binding, "    ")}\n    conn.execute(sql)'
+
+    assert texts(source) == []
+
+
+@pytest.mark.parametrize("parameters", PARAMETERS)
+def test_a_parameter_of_any_kind_hides_the_modules_name(parameters: str) -> None:
+    assert texts(f'sql = "M"\ndef f({parameters}):\n    conn.execute(sql)') == []

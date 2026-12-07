@@ -51,22 +51,38 @@ def _bindings(scope: ast.Module | Function) -> dict[str, list[str | None]]:
         for arg in (*args.posonlyargs, *args.args, *args.kwonlyargs, args.vararg, args.kwarg):
             if arg is not None:
                 bound[arg.arg].append(None)
-    assigned: set[int] = set()
-    for node in own_nodes(scope):
-        if isinstance(node, ast.Assign):
-            targets, value = node.targets, node.value
-        elif isinstance(node, ast.AnnAssign) and node.value is not None:
-            targets, value = [node.target], node.value
+    nodes = list(own_nodes(scope))
+    constants = {id(target): _string(value) for node in nodes for target, value in _plain(node)}
+    for node in nodes:
+        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
+            bound[node.id].append(constants.get(id(node)))
         else:
-            targets, value = [], None
-        for target in targets:
-            if isinstance(target, ast.Name):
-                assigned.add(id(target))
-                bound[target.id].append(_string(value))
-        if (
-            isinstance(node, ast.Name)
-            and isinstance(node.ctx, ast.Store)
-            and id(node) not in assigned
-        ):
-            bound[node.id].append(None)
+            for name in _declared(node):
+                bound[name].append(None)
     return dict(bound)
+
+
+def _plain(node: ast.AST) -> Iterator[tuple[ast.Name, ast.expr]]:
+    """Yield each name an assignment gives its value as a whole: `a = b = v` and `a: T = v`."""
+    if isinstance(node, ast.Assign):
+        yield from ((target, node.value) for target in node.targets if isinstance(target, ast.Name))
+    elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.value:
+        yield node.target, node.value
+
+
+def _declared(node: ast.AST) -> list[str]:
+    """Return the names a node binds without a `Name` in a store context."""
+    match node:
+        case ast.Import(names=aliases) | ast.ImportFrom(names=aliases):
+            return [
+                (alias.asname or alias.name).split(".")[0] for alias in aliases if alias.name != "*"
+            ]
+        case ast.FunctionDef(name=name) | ast.AsyncFunctionDef(name=name) | ast.ClassDef(name=name):
+            return [name]
+        case ast.ExceptHandler(name=str() as name) | ast.MatchAs(name=str() as name):
+            return [name]
+        case ast.MatchStar(name=str() as name) | ast.MatchMapping(rest=str() as name):
+            return [name]
+        case ast.Global(names=names) | ast.Nonlocal(names=names):
+            return names
+    return []
