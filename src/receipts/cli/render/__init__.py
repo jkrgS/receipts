@@ -1,10 +1,25 @@
 """All terminal output: the Rich consoles, tables and panels. No decisions live here."""
 
+from rich import box
 from rich.console import Console
+from rich.table import Table
 
-console = Console()
+console = Console(markup=False, highlight=False, emoji=False)
+err_console = Console(stderr=True, markup=False, highlight=False, emoji=False)
+
+
+def make_table(*headers: str) -> Table:
+    """Return an empty table with the headers every command's tables share."""
+    return Table(*headers, box=box.SIMPLE_HEAD, header_style="bold", pad_edge=False)
+
+
+def print_error(message: str, hint: str | None = None) -> None:
+    """Print an error and, on its own line, how to fix it, to stderr."""
+    err_console.print(f"Error: {message}", style="bold red")
+    if hint is not None:
+        err_console.print(hint)
 
 
 def print_version(version: str) -> None:
     """Print the program name and version."""
-    console.print(f"receipts {version}", markup=False, highlight=False)
+    console.print(f"receipts {version}")
