@@ -1,0 +1,87 @@
+"""Run the eval cases through the examiner and print how it did: `python -m evals.examiner`."""
+
+import os
+import sys
+import time
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+
+from pydantic_ai import Agent
+
+from evals.cases import EvalCase, load_cases
+from receipts.examiner.agents import build_examiner, model_settings
+from receipts.examiner.guard import guard_verdict
+from receipts.examiner.prompts import render_exam_prompt
+from receipts.examiner.schema import ExamContext, Verdict
+from receipts.examiner.service import run_agent
+from receipts.settings import Settings
+
+CASES_DIR = Path(__file__).parent / "cases"
+FAILED = "failed: "
+
+type MakeAgent = Callable[[], Agent[ExamContext, Verdict]]
+
+
+@dataclass(frozen=True, slots=True)
+class CaseResult:
+    """What the examiner gave for one case; `outcome` reads `failed: …` when it gave no verdict."""
+
+    name: str
+    expected: str
+    outcome: str
+    right: bool
+    retries: int
+    seconds: float
+
+
+def _run_case(case: EvalCase, settings: Settings, make_agent: MakeAgent) -> CaseResult:
+    started = time.perf_counter()
+    answer = run_agent(make_agent, render_exam_prompt(case.context), case.context, settings)
+    seconds = time.perf_counter() - started
+    if answer.output is None:
+        return CaseResult(case.name, case.expected, f"{FAILED}{answer.failure}", False, 0, seconds)
+    outcome = guard_verdict(answer.output, case.context.injection_suspected).outcome
+    retries = answer.requests - 1
+    return CaseResult(case.name, case.expected, outcome, outcome == case.expected, retries, seconds)
+
+
+def run_cases(
+    cases: Sequence[EvalCase], settings: Settings, *, make_agent: MakeAgent | None = None
+) -> list[CaseResult]:
+    """Run each case through the examiner, on the configured models unless `make_agent` is given."""
+
+    def build_configured() -> Agent[ExamContext, Verdict]:
+        return build_examiner(settings.model, settings.fallback_model, model_settings(settings))
+
+    return [_run_case(case, settings, make_agent or build_configured) for case in cases]
+
+
+def render_table(results: Sequence[CaseResult]) -> str:
+    """Render the results as a Markdown table, then the accuracy line."""
+    rows = [
+        f"| {r.name} | {r.expected} | {r.outcome} | {'✓' if r.right else '✗'} "
+        f"| {r.retries} | {r.seconds:.1f} |"
+        for r in results
+    ]
+    header = [
+        "| Case | Expected | Outcome | Right | Retries | Seconds |",
+        "|---|---|---|---|---|---|",
+    ]
+    accuracy = f"Accuracy: {sum(r.right for r in results)} of {len(results)}"
+    return "\n".join([*header, *rows, "", accuracy])
+
+
+def main(env: Mapping[str, str] = os.environ) -> int:
+    """Print a run's table; exit 1 when the examiner is offline or a case could not run."""
+    settings = Settings.from_env(env)
+    if (variable := settings.find_missing_key(env)) is not None:
+        print(f"examiner offline: {variable} is not set")
+        return 1
+    results = run_cases(load_cases(CASES_DIR), settings)
+    print(render_table(results))
+    return int(any(result.outcome.startswith(FAILED) for result in results))
+
+
+if __name__ == "__main__":
+    sys.exit(main())
