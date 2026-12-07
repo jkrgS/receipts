@@ -188,33 +188,33 @@ Specs: evidence §2 (`Hit` and `added`), §5 (`requirements_met`, recency) and �
 ("Finding a step"), §6 and §7; architecture §1–3, §5 ("S5b's store"), §6 (S5b's services, output
 and flow test) and §7.
 
-- [ ] `domain/receipts.py` (`ExamStatus`, `Receipt`, `view_receipts`), `find_step` in
+- [x] `domain/receipts.py` (`ExamStatus`, `Receipt`, `view_receipts`), `find_step` in
   `domain/path.py`, and `build_permalink` and `number_lines` in `domain/hits.py`. Tests:
   `view_receipts`; each `find_step` rule and error, casefolding included; each permalink case (a
   URL with a scheme, an scp-style address, any case, a trailing `/` and `.git`, a one-line hit, a
   path that needs quoting, another host, another path shape, no remote, a commit hit); and
   `number_lines` with added and context lines
-- [ ] `store/hits.py` (with `read_hit`) and `store/receipts.py`, and the ETA methods on `Profiles`,
+- [x] `store/hits.py` (with `read_hit`) and `store/receipts.py`, and the ETA methods on `Profiles`,
   each tested on a temporary database: `INSERT OR IGNORE` and the rows it adds, `added` and
   `committed_at` read back as saved, `list_for` across the profile's repositories and detectors, a
   receipt inserted and then updated with its `created_at` kept, links replaced by `()` and kept by
   `None`, `list_hits`, and the ETA's round trip, with `None` deleting the key
-- [ ] `refresh_path` reads the stored receipts (planning §7), tested for the progress and `carried`
+- [x] `refresh_path` reads the stored receipts (planning §7), tested for the progress and `carried`
   they give, and `require_goal` turns public; `service/scanning.py` (`scan_repo`) and
   `service/verifying.py` (`find_repo`, `verify`), tested on temporary repos: each range rule and
   its warning, no commits, an unlinked root, no goal, a change whose text is `None`, receipts
   issued in path order, a claimed step backed by evidence, a skipped step left alone, both
   rejected-step rules, a rejected receipt that is skipped and then earned by new code, and
   `exam_mode` off
-- [ ] `service/progress.py` (`show_status`, `describe_proof`) and `service/receipts.py`
+- [x] `service/progress.py` (`show_status`, `describe_proof`) and `service/receipts.py`
   (`claim_step`, `skip_step`, `show_receipt`): a test for every error they raise, `eta_change`
   (first check, later, earlier, unchanged, nothing left), `describe_proof` (` ×n`, a symbol, an id
   no registry has), and a rejected receipt that is skipped and then claimed
-- [ ] `cli/progress.py` (`verify`, `next`, `status`) and `cli/receipts.py` (`receipt`, `claim`,
+- [x] `cli/progress.py` (`verify`, `next`, `status`) and `cli/receipts.py` (`receipt`, `claim`,
   `skip`), printing through `cli/render/progress.py`, `cli/render/receipts.py`, `pluralize` and the
   three public helpers of `cli/render/plans.py`; a CliRunner test for each command's output and
   errors, and for the revision panel each prints
-- [ ] The flow test of architecture §6 (`tests/cli/test_flow_receipts.py`), with its numbers
+- [x] The flow test of architecture §6 (`tests/cli/test_flow_receipts.py`), with its numbers
 - [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
   findings, and CI is green after the owner pushes
 - [ ] **Checkpoint:** capabilities 1–4 work with no LLM, ready for the owner to try.
