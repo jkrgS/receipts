@@ -265,7 +265,7 @@ Specs: evidence §6 and §7 (E1); examiner §5 (`start_background_exam`); archit
   `receipts hook install|uninstall` with `cli/render/hooks.py`, `verify --hook` with
   `verify(..., background=...)` and `command_session(..., hook=...)`, and every test evidence §7
   lists, the end-to-end hook included; `service/hooks.py`'s per-file ignore goes
-- [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
+- [x] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
   findings, and CI is green after the owner pushes
 
 #### S7b Explain-back. `Decision: D2`, `Decision: D7`
