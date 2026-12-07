@@ -4,6 +4,7 @@ import re
 import shutil
 import subprocess
 from collections.abc import Iterator
+from contextlib import suppress
 from dataclasses import dataclass
 from pathlib import Path
 from types import TracebackType
@@ -70,6 +71,8 @@ class BlobReader:
         exc: BaseException | None,
         traceback: TracebackType | None,
     ) -> None:
+        with suppress(BrokenPipeError):
+            self._requests.close()
         self._process.__exit__(exc_type, exc, traceback)
 
     def read(self, sha: str, path: str) -> str | None:
@@ -92,7 +95,10 @@ class BlobReader:
         if kind != "blob" or size > _MAX_BLOB_BYTES:
             self._drop(size + 1)
             return None
-        content = self._answers.read(size + 1)[:-1]
+        answer = self._answers.read(size + 1)
+        if len(answer) != size + 1:
+            raise ReceiptsError("git cat-file stopped unexpectedly.")
+        content = answer[:-1]
         if b"\0" in content:
             return None
         try:

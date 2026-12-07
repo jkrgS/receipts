@@ -1,9 +1,12 @@
+import subprocess
+import sys
+from contextlib import suppress
 from pathlib import Path
 
 import pytest
 
 from receipts.errors import ReceiptsError
-from receipts.evidence.git import GitRepo
+from receipts.evidence.git import BlobReader, GitRepo
 from tests.repos import TempRepo
 
 
@@ -13,6 +16,22 @@ def commit_bytes(repo: TempRepo, files: dict[str, bytes]) -> str:
     repo.git("add", "--all")
     repo.git("commit", "--message", "feat: files")
     return repo.git("rev-parse", "HEAD").stdout.strip()
+
+
+def start_process(script: str) -> subprocess.Popen[bytes]:
+    """Start a Python script that stands in for `git cat-file --batch`."""
+    return subprocess.Popen(
+        [sys.executable, "-c", script], stdin=subprocess.PIPE, stdout=subprocess.PIPE
+    )
+
+
+def read_twice_from_a_dead_process() -> None:
+    process = start_process("pass")
+    process.wait()
+    with BlobReader(process) as blobs:
+        with suppress(ReceiptsError):
+            blobs.read("HEAD", "a.py")
+        blobs.read("HEAD", "a.py")
 
 
 def test_read_returns_the_text_as_committed(git_repo: TempRepo) -> None:
@@ -106,6 +125,25 @@ def test_a_git_that_stops_answering_is_an_error(
     monkeypatch.setenv("PATH", str(fake))
 
     with GitRepo(git_repo.root).blobs() as blobs, pytest.raises(ReceiptsError) as failure:
+        blobs.read("HEAD", "a.py")
+
+    assert failure.value.message == "git cat-file stopped unexpectedly."
+
+
+def test_a_broken_pipe_never_replaces_the_error_when_the_block_ends() -> None:
+    with pytest.raises(ReceiptsError) as failure:
+        read_twice_from_a_dead_process()
+
+    assert failure.value.message == "git cat-file stopped unexpectedly."
+
+
+def test_an_answer_that_ends_short_of_its_size_is_an_error() -> None:
+    script = (
+        "import sys; sys.stdin.readline(); "
+        "sys.stdout.write('abc blob 10\\nshort'); sys.stdout.flush()"
+    )
+
+    with BlobReader(start_process(script)) as blobs, pytest.raises(ReceiptsError) as failure:
         blobs.read("HEAD", "a.py")
 
     assert failure.value.message == "git cat-file stopped unexpectedly."
