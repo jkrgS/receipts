@@ -3,7 +3,9 @@ import pytest
 from tests.evidence.detectors.cases import find_spans, find_symbols
 
 THREE_VERBS = (
-    "@app.get('/')\ndef a(): ...\n@app.post('/')\ndef b(): ...\n@app.delete('/x')\ndef c(): ...\n"
+    "@app.get('/')\ndef a(): ...\n"
+    + "@app.post('/')\ndef b(): ...\n"
+    + "@app.delete('/x')\ndef c(): ...\n"
 )
 
 
@@ -12,17 +14,19 @@ THREE_VERBS = (
     [
         pytest.param(THREE_VERBS, ["delete,get,post"], id="three-verbs"),
         pytest.param(
-            THREE_VERBS + "@app.put('/')\ndef d(): ...\n@app.patch('/')\ndef e(): ...\n",
+            THREE_VERBS + "@app.put('/')\ndef d(): ...\n" + "@app.patch('/')\ndef e(): ...\n",
             ["delete,get,patch,post,put"],
             id="five-verbs-sorted",
         ),
         pytest.param(
-            "@app.get('/')\n@app.post('/')\ndef a(): ...\n@router.put('/')\ndef b(): ...\n",
+            "@app.get('/')\n"
+            + "@app.post('/')\ndef a(): ...\n"
+            + "@router.put('/')\ndef b(): ...\n",
             ["get,post,put"],
             id="verbs-from-several-decorators",
         ),
         pytest.param(
-            "@app.get('/')\ndef a(): ...\n@app.post('/')\ndef b(): ...\n", [], id="two-verbs"
+            "@app.get('/')\ndef a(): ...\n" + "@app.post('/')\ndef b(): ...\n", [], id="two-verbs"
         ),
         pytest.param(
             "".join(f"@app.get('/{n}')\ndef f{n}(): ...\n" for n in range(4)),
@@ -30,7 +34,9 @@ THREE_VERBS = (
             id="one-verb-four-times",
         ),
         pytest.param(
-            "@app.get('/')\ndef a(): 1\n@app.post('/')\ndef b(): 1\n@app.route('/')\ndef c(): 1",
+            "@app.get('/')\ndef a(): 1\n"
+            + "@app.post('/')\ndef b(): 1\n"
+            + "@app.route('/')\ndef c(): 1",
             [],
             id="a-third-decorator-that-is-not-a-verb",
         ),

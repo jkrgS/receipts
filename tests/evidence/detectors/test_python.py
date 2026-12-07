@@ -55,7 +55,7 @@ def test_typed_functions(path: str, source: str, expected: list[str]) -> None:
 
 
 def test_a_typed_function_spans_from_its_first_decorator_to_its_end() -> None:
-    source = "x = 1\n@deco\n@other(1)\ndef f(a: int) -> int:\n    return a\n"
+    source = "x = 1\n" + "@deco\n" + "@other(1)\ndef f(a: int) -> int:\n    return a\n"
 
     assert find_spans("python.typed_functions", "a.py", source) == [(2, 5)]
 
@@ -67,7 +67,7 @@ def test_a_typed_function_spans_from_its_first_decorator_to_its_end() -> None:
         pytest.param("@dataclass(frozen=True)\nclass A:\n    x: int\n", ["A"], id="called"),
         pytest.param("@dataclasses.dataclass\nclass A:\n    x: int\n", ["A"], id="dotted"),
         pytest.param("@dataclasses.dataclass(slots=True)\nclass A: ...\n", ["A"], id="dotted-call"),
-        pytest.param("@other\n@dataclass\nclass A: ...\n", ["A"], id="among-decorators"),
+        pytest.param("@other\n" + "@dataclass\nclass A: ...\n", ["A"], id="among-decorators"),
         pytest.param("class A:\n    x: int\n", [], id="plain-class"),
         pytest.param("@other\nclass A: ...\n", [], id="other-decorator"),
         pytest.param("@mydataclass\nclass A: ...\n", [], id="longer-name"),

@@ -76,7 +76,7 @@ def test_holds_depends(source: str, expected: bool) -> None:
 
 
 def test_definition_starts_at_the_first_decorator_and_is_named_after_the_function() -> None:
-    function = first_function("@a\n@b(\n    1)\ndef f():\n    pass\n")
+    function = first_function("@a\n" + "@b(\n    1)\ndef f():\n    pass\n")
 
     match = definition(function)
 

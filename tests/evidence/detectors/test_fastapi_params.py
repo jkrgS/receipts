@@ -19,7 +19,8 @@ MODEL = HEAD + "class Item(BaseModel):\n    name: str\n"
         ),
         pytest.param(
             HEAD
-            + "class Item(pydantic.BaseModel): ...\n@app.post('/')\ndef make(item: Item): ...\n",
+            + "class Item(pydantic.BaseModel): ...\n"
+            + "@app.post('/')\ndef make(item: Item): ...\n",
             ["make"],
             id="dotted-base",
         ),
@@ -37,23 +38,26 @@ MODEL = HEAD + "class Item(BaseModel):\n    name: str\n"
             MODEL + "@app.post('/')\nasync def make(item: Item): ...\n", ["make"], id="async"
         ),
         pytest.param(
-            HEAD + "from .schemas import Item\n@app.post('/')\ndef make(item: Item): ...\n",
+            HEAD + "from .schemas import Item\n" + "@app.post('/')\ndef make(item: Item): ...\n",
             ["make"],
             id="imported-relatively",
         ),
         pytest.param(
-            HEAD + "from . import Item\n@app.post('/')\ndef make(item: Item): ...\n",
+            HEAD + "from . import Item\n" + "@app.post('/')\ndef make(item: Item): ...\n",
             ["make"],
             id="imported-from-the-package",
         ),
         pytest.param(
-            HEAD + "from myapp.models import Item\n@app.post('/')\ndef make(item: Item): ...\n",
+            HEAD
+            + "from myapp.models import Item\n"
+            + "@app.post('/')\ndef make(item: Item): ...\n",
             ["make"],
             id="imported-from-a-third-party-package",
         ),
         pytest.param(
             HEAD
-            + "from myapp.models import Thing as Item\n@app.post('/')\ndef make(item: Item): ...\n",
+            + "from myapp.models import Thing as Item\n"
+            + "@app.post('/')\ndef make(item: Item): ...\n",
             ["make"],
             id="imported-under-another-name",
         ),
@@ -85,7 +89,7 @@ MODEL = HEAD + "class Item(BaseModel):\n    name: str\n"
             id="not-models",
         ),
         pytest.param(
-            HEAD + "from datetime import date\n@app.get('/')\ndef f(d: date): ...\n",
+            HEAD + "from datetime import date\n" + "@app.get('/')\ndef f(d: date): ...\n",
             [],
             id="standard-library-type",
         ),

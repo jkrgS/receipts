@@ -85,7 +85,7 @@ def test_is_call_of_needs_a_call() -> None:
 
 
 def test_decorators_name_what_a_called_decorator_calls() -> None:
-    function = first_function("@app.get('/')\n@cache\n@a.b.c(1)\ndef f():\n    pass\n")
+    function = first_function("@app.get('/')\n" + "@cache\n" + "@a.b.c(1)\ndef f():\n    pass\n")
 
     assert decorators(function) == ["app.get", "cache", "a.b.c"]
 
@@ -104,7 +104,7 @@ def test_routes_are_functions_with_a_decorator_that_calls_an_http_verb() -> None
 
 
 def test_route_calls_are_the_decorators_that_call_a_verb() -> None:
-    function = first_function("@cache(1)\n@app.get('/')\n@app.put('/')\ndef f(): pass\n")
+    function = first_function("@cache(1)\n" + "@app.get('/')\n" + "@app.put('/')\ndef f(): pass\n")
 
     assert [call.func.attr for call in route_calls(function)] == ["get", "put"]  # type: ignore[attr-defined]
 

@@ -32,7 +32,7 @@ def test_app(source: str, expected: list[str]) -> None:
             HEAD + "@router.post('/x')\nasync def make(): ...\n", ["make"], id="async-post"
         ),
         pytest.param(
-            HEAD + "@app.get('/')\ndef a(): ...\n@app.delete('/')\ndef b(): ...\n",
+            HEAD + "@app.get('/')\ndef a(): ...\n" + "@app.delete('/')\ndef b(): ...\n",
             ["a", "b"],
             id="two",
         ),
@@ -48,7 +48,7 @@ def test_route(source: str, expected: list[str]) -> None:
 
 
 def test_a_route_spans_from_its_first_decorator() -> None:
-    source = HEAD + "@cache\n@app.get('/')\ndef root():\n    return 1\n"
+    source = HEAD + "@cache\n" + "@app.get('/')\ndef root():\n    return 1\n"
 
     assert find_spans("fastapi.route", "main.py", source) == [(2, 5)]
 
