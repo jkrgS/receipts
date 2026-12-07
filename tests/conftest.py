@@ -1,6 +1,7 @@
 """Shared fixtures: an isolated git repository, the packaged data, and an LLM without network."""
 
 import os
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -10,9 +11,13 @@ from receipts.catalog.loader import load_catalog, load_graph
 from receipts.domain.catalog import Catalog
 from receipts.domain.profile import Profile, SkillLevel
 from receipts.domain.skills import SkillGraph
+from receipts.store.store import Store
 from tests.repos import TempRepo
 
 models.ALLOW_MODEL_REQUESTS = False
+# The render consoles read these once, when `receipts.cli` is imported, so they go first.
+for variable in ("COLUMNS", "TERM"):
+    os.environ.pop(variable, None)
 
 
 @pytest.fixture
@@ -49,6 +54,13 @@ def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     path.mkdir()
     monkeypatch.setenv("HOME", str(path))
     return path
+
+
+@pytest.fixture
+def store(tmp_path: Path) -> Iterator[Store]:
+    """A migrated store in `tmp_path`, closed after the test."""
+    with Store.open(tmp_path / "receipts.db") as opened:
+        yield opened
 
 
 @pytest.fixture
