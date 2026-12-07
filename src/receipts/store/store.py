@@ -7,6 +7,7 @@ from typing import Self
 
 from receipts.store.db import connect
 from receipts.store.overrides import Overrides
+from receipts.store.paths import Paths
 from receipts.store.profiles import Profiles
 from receipts.store.repos import Repos
 
@@ -19,6 +20,7 @@ class Store:
         self.profiles = Profiles(connection)
         self.overrides = Overrides(connection)
         self.repos = Repos(connection)
+        self.paths = Paths(connection)
 
     @classmethod
     def open(cls, path: Path) -> Self:
