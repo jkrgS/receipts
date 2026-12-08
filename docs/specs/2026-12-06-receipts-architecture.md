@@ -1285,12 +1285,13 @@ def main() -> int
 - The patterns are §10's, from `scripts.agent_logs.scrub`, which a test already keeps identical to
   the check skill's. `OTHER_STACK` is new, and a test keeps it identical to the skill's Python-only
   pattern.
-- Tests (`tests/test_guards.py`, and `tests/test_guards_files.py` for `text_files` and `main`, so
-  each stays within 200 lines): each kind reported with its path and line and without its text; the
-  exemptions, with `example.community` and `example.com.` at the end of a sentence; a line that
-  holds two kinds; a binary `.js` and a deleted, still tracked `app.ts`, each reported as another
-  stack's file; the work log at 199 and at 200 lines, and missing; a binary file and one that isn't
-  UTF-8; `OTHER_STACK` against the skill; and the repository passing its own guards.
+- Tests (`tests/test_guards.py`, and `tests/test_guards_files.py` for `list_paths`, `text_files` and
+  `main`, and the listing's other-stack cases, so each stays within 200 lines): each kind reported
+  with its path and line and without its text; the exemptions, with `example.community` and
+  `example.com.` at the end of a sentence; a line that holds two kinds; a binary `.js` and a
+  deleted, still tracked `app.ts`, each reported as another stack's file; the work log at 199 and at
+  200 lines, and missing; a binary file and one that isn't UTF-8; `OTHER_STACK` against the skill;
+  and the repository passing its own guards.
 
 ## 10. Agent logs (`scripts/agent_logs/`, S8)
 
