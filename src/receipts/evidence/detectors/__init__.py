@@ -1,6 +1,7 @@
 """Detectors: patterns in the code a commit added; importing this package registers them all."""
 
 from receipts.evidence.detectors import (
+    ai,
     commits,
     databases,
     fastapi,
@@ -33,6 +34,7 @@ __all__ = [
     "FileContext",
     "Finder",
     "Match",
+    "ai",
     "build_context",
     "commit_detector",
     "commits",
