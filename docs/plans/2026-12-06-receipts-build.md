@@ -407,7 +407,7 @@ review approves, so a part that runs out of time is left out whole.
   fallback (planning §1, §3, §3a and §7, architecture §5 and §6, examiner §5 and §10; ruling 61);
   the README names `profile goal describe` in its capabilities table, in "Use it on your own code"
   and in the examiner's section
-- [ ] S11e: two more eval runs of the default pair, and the README's Evals section from them
+- [x] S11e: two more eval runs of the default pair, and the README's Evals section from them
 - [ ] S11f: the agent logs rendered again, read by the privacy review before they are committed
 - [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
   findings, and CI is green after the push
