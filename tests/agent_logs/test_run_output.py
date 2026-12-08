@@ -59,6 +59,23 @@ def test_any_other_folder_is_printed_as_given(
     assert capsys.readouterr().out == f"Wrote 2 transcripts to {folder}.\n"
 
 
+def test_a_home_folder_that_cannot_be_found_leaves_the_folder_as_given(
+    paths: ListPaths,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    def no_home() -> Path:
+        raise RuntimeError("could not determine home directory")
+
+    monkeypatch.setattr(Path, "home", no_home)
+    monkeypatch.chdir(tmp_path)
+
+    assert _run(paths, Path("logs")) == 0
+
+    assert capsys.readouterr().out == "Wrote 2 transcripts to logs.\n"
+
+
 def test_the_home_folder_itself_is_a_tilde(
     paths: ListPaths, home: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

@@ -113,7 +113,7 @@ def _show_folder(folder: Path) -> str:
     """Name a folder as the run's message shows it, the home folder as `~`."""
     try:
         relative = folder.relative_to(Path.home())
-    except ValueError:
+    except (ValueError, RuntimeError):
         return str(folder)
     return f"~/{relative}" if relative.parts else "~"
 
