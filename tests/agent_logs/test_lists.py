@@ -38,6 +38,15 @@ def test_the_denylist_is_read_as_the_check_skill_reads_it_so_a_hash_is_part_of_a
     assert read_denylist(path) == ("name # not a note",)
 
 
+def test_a_list_with_crlf_endings_comes_back_clean(tmp_path: Path) -> None:
+    keep, denylist = tmp_path / "keep", tmp_path / "denylist"
+    keep.write_bytes(b"# note\r\nmsg_1\r\n\r\n  msg_2  # why\r\ntoolu_3\r\n")
+    denylist.write_bytes(b"first\r\n\r\nsecond name \r\n  \r\n")
+
+    assert read_ids(keep) == {"msg_1", "msg_2", "toolu_3"}
+    assert read_denylist(denylist) == ("first", "second name")
+
+
 def test_a_list_that_cannot_be_read_names_the_file_and_the_reason(tmp_path: Path) -> None:
     (tmp_path / "cut").write_bytes(b"\xff\xfe")
 

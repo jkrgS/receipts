@@ -105,14 +105,14 @@ def _read_info(info: Json, messages: list[Json]) -> Session:
     first = next((m for m in messages if m.get("type") == "assistant"), {})
     session_id = need_str(info, "id")
     created = _read_time(get_map(info, "time", required=True).get("created"))
-    first_agent = first.get("agent")
     return Session(
         id=session_id,
         parent_id=get_str(info, "parentID") or None,
         title=get_str(info, "title"),
         created_ms=created,
         agent=get_str(info, "agent")
-        or (first_agent if isinstance(first_agent, str) else "unknown"),
+        or (a if isinstance(a := first.get("agent"), str) else "")
+        or "unknown",
         model=model_name(info.get("model") or first.get("model")),
         messages=tuple(messages),
     )

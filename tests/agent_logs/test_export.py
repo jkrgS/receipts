@@ -100,6 +100,14 @@ def test_the_agent_and_the_model_fall_back_to_unknown() -> None:
     assert (session.agent, session.model) == ("unknown", "unknown")
 
 
+def test_an_empty_agent_falls_back_to_unknown_too() -> None:
+    root = export("ses_root", assistant("msg_1", text("hi"), agent=""))
+
+    (session,) = find_sessions(["ses_root"], fake_exporter(root))
+
+    assert session.agent == "unknown"
+
+
 def test_the_session_takes_its_agent_and_model_from_the_first_answer_when_info_lacks_them() -> None:
     root = export("ses_root", assistant("msg_1", text("hi"), agent="build"))
 
