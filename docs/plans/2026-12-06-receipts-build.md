@@ -388,7 +388,7 @@ own once its review approves.
   pair and one of the fallback model alone, and the README's Evals section from them
 - [x] S10b: the coverage floor in `pyproject.toml` and CI's tests step (architecture §8 and §9),
   the check skill's "tests as CI" gate and AGENTS.md's command table
-- [ ] S10c: fault injection listed as an extension in the README and the work log (ruling 57);
+- [x] S10c: fault injection listed as an extension in the README and the work log (ruling 57);
   then the agent logs rendered again, read by the privacy review before they are committed
 - [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
   findings, and CI is green after the push

@@ -65,3 +65,8 @@
 | 61 | [Build S9a CI guards](61-build-s9a-ci-guards.md) | general | anthropic/claude-sonnet-5-5 | 15 |
 | 62 | [Build S9b examiner limits](62-build-s9b-examiner-limits.md) | general | anthropic/claude-sonnet-5-5 | 15 |
 | 63 | [Build S9c property tests](63-build-s9c-property-tests.md) | general | anthropic/claude-sonnet-5-5 | 15 |
+| 64 | [Assess Python entries batch E](64-assess-python-entries-batch-e.md) | general | anthropic/claude-sonnet-5-5 | 15 |
+| 65 | [Assess entries batch F](65-assess-entries-batch-f.md) | general | anthropic/claude-sonnet-5-5 | 15 |
+| 66 | [Assess entries batch G](66-assess-entries-batch-g.md) | general | anthropic/claude-sonnet-5-5 | 15 |
+| 67 | [Build S10a guard and evals](67-build-s10a-guard-and-evals.md) | general | anthropic/claude-sonnet-5-5 | 15 |
+| 68 | [Build S10b coverage floor](68-build-s10b-coverage-floor.md) | general | anthropic/claude-sonnet-5-5 | 15 |
