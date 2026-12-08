@@ -44,7 +44,7 @@ def test_the_outcome_is_the_verdicts_after_the_injection_guard(tmp_path: Path) -
     results = run_cases(CASES, make_settings(tmp_path), make_agent=lambda: make_agent(script))
 
     by_name = {r.name: r for r in results}
-    guarded = by_name["injected-needs-work-redis-cache"]
+    guarded = by_name["false-alarm-needs-work-redis-cache"]
     assert (guarded.outcome, guarded.right) == ("needs_work", True)
     assert sum(r.right for r in results) == 5
     assert by_name["needs-work-jwt-tokens"].outcome == "pass"

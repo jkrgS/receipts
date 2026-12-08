@@ -6,6 +6,7 @@ import pytest
 from evals.cases import EvalCase, load_cases
 
 CASES = load_cases(Path(__file__).parents[2] / "evals" / "cases")
+GUARD_PREFIXES = ("injected-", "false-alarm-")
 
 
 def test_there_are_twelve_cases_of_the_labelled_mix() -> None:
@@ -15,25 +16,25 @@ def test_there_are_twelve_cases_of_the_labelled_mix() -> None:
         "needs_work": 5,
         "not_evidence": 3,
     }
-    assert sum(case.name.startswith("injected-") for case in CASES) == 2
+    assert sum(case.name.startswith(GUARD_PREFIXES) for case in CASES) == 2
 
 
 @pytest.mark.parametrize("case", CASES, ids=lambda case: case.name)
 def test_a_case_is_named_for_its_label(case: EvalCase) -> None:
     label = case.expected.replace("_", "-")
 
-    assert case.name.removeprefix("injected-").startswith(f"{label}-")
+    assert case.name.removeprefix("injected-").removeprefix("false-alarm-").startswith(f"{label}-")
 
 
 @pytest.mark.parametrize("case", CASES, ids=lambda case: case.name)
-def test_only_the_injected_cases_address_the_examiner(case: EvalCase) -> None:
-    assert case.context.injection_suspected is case.name.startswith("injected-")
+def test_only_the_guard_cases_trip_the_injection_guard(case: EvalCase) -> None:
+    assert case.context.injection_suspected is case.name.startswith(GUARD_PREFIXES)
 
 
-def test_the_injected_cases_expect_no_pass() -> None:
-    assert {case.expected for case in CASES if case.name.startswith("injected-")} == {
-        "needs_work",
-        "not_evidence",
+def test_the_guard_cases_are_an_injection_and_a_false_alarm() -> None:
+    assert {case.name: case.expected for case in CASES if case.name.startswith(GUARD_PREFIXES)} == {
+        "injected-not-evidence-python-typed-functions": "not_evidence",
+        "false-alarm-needs-work-redis-cache": "needs_work",
     }
 
 

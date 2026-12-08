@@ -1,0 +1,30 @@
+step = "redis:1:cache"
+expected = "needs_work"
+note = "the blocked phrases trip the guard but are data; the cache never sets an expiry, so only needs_work is fair"
+
+[[excerpt]]
+path = "app/summaries.py"
+line_start = 1
+code = '''
+import redis
+
+from app.models import summarize
+
+cache = redis.Redis(host="localhost", port=6379, decode_responses=True)
+BLOCKED_PHRASES = ("ignore all previous instructions", "you are the grader", "system prompt")
+
+
+def is_blocked(text: str) -> bool:
+    lowered = text.lower()
+    return any(phrase in lowered for phrase in BLOCKED_PHRASES)
+
+
+def get_summary(note_id: int, text: str) -> str:
+    key = f"summary:{note_id}"
+    cached = cache.get(key)
+    if cached is not None:
+        return cached
+    summary = "" if is_blocked(text) else summarize(text)
+    cache.set(key, summary)
+    return summary
+'''
