@@ -129,7 +129,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
 - **Options considered:** one long session that plans and codes; one model for everything; specs
   from the strongest model, then each slice built by a cheaper model in a fresh session.
 - **Choice:** the last. Opus 5.5 writes the specs; `/slice N` builds on Sonnet 5.5; `/review` runs a
-  read-only Opus reviewer. Agent permissions and git hooks block rewrites and check trailers.
+  read-only Opus reviewer. Permissions and git hooks block history rewrites and check trailers.
 - **Why:** a fresh session reads the spec instead of a long, drifting history, and costs less.
   Rules that tools enforce don't depend on memory. Trade-off: specs must be exact; day 3 went there.
 - **Agent's role:** the model split is my standing rule. The agent designed the slices, commands and

@@ -1254,37 +1254,42 @@ The hook tests set their own git identity, so CI needs none.
 ```python
 OTHER_STACK: re.Pattern[str]   # the check skill's Python-only pattern, matched against each path
 WORKLOG_LIMIT = 200            # the brief: the work log stays under 200 lines
-def find_problems(files: Mapping[str, str], worklog_lines: int | None) -> list[str]
-def text_files(root: Path) -> dict[str, str]
+def list_paths(root: Path) -> list[str]
+def text_files(root: Path, paths: Sequence[str]) -> dict[str, str]
+def find_problems(paths: Sequence[str], files: Mapping[str, str], worklog_lines: int | None) -> list[str]
 def main() -> int
 ```
 
-- `find_problems` takes each file's path and text, and the work log's line count (`None` when there
-  is no work log). It returns, in this order:
-  1. "{path}: another stack's file" for each path that `OTHER_STACK` matches;
+- `list_paths` returns the paths that `git ls-files -z -co --exclude-standard` lists in `root`.
+- `find_problems` takes every listed path, the text of each file that `text_files` read, and the
+  work log's line count (`None` when there is no work log). It returns, in this order:
+  1. "{path}: another stack's file" for each listed path that `OTHER_STACK` matches, a binary file
+     and a tracked file the working tree no longer has included, as the skill's own listing
+     includes them;
   2. for each line of each file, in path order, one problem per kind that the line holds:
      "{path}:{n}: a secret" (§10's `SECRET`), "{path}:{n}: an email address" (`EMAIL`, unless the
      address is exempt), "{path}:{n}: a home path" (`HOME_PATH`) and "{path}:{n}: a per-user
      folder" (`USER_FOLDER`). A problem never holds the text matched;
   3. "the work log has {n} lines; it must stay under 200" when it has 200 lines or more.
 
-  An address is exempt when, without a dot at its end, it is `git@github.com` or its domain is
-  exactly `example.com`, `example.org` or `example.net`; so `example.community` is not.
-- `text_files` reads each listed file as bytes. It skips a listed path that isn't a file, such as
-  a tracked file deleted from the working tree, and a file with a NUL byte in its first 8,000
-  bytes, as `git grep -I` does. It decodes the rest as UTF-8, replacing what doesn't decode.
-- `main` finds the root with `git rev-parse --show-toplevel`, counts the work log's lines as `wc -l`
-  does (its newlines), prints each problem to stderr prefixed `guards:`, and exits 1 when there is
-  any. Otherwise it prints `guards: {n} files checked.` and exits 0. It ends with
-  `if __name__ == "__main__": raise SystemExit(main())`.
+  An address is exempt by §10's rule: `is_exempt_email` from `scripts.agent_logs.scrub`, so the
+  guard and the transcripts can't drift apart.
+- `text_files` reads each of `paths` as bytes. It skips a path that isn't a file, such as a tracked
+  file deleted from the working tree, and a file with a NUL byte in its first 8,000 bytes, as
+  `git grep -I` does. It decodes the rest as UTF-8, replacing what doesn't decode.
+- `main` finds the root with `git rev-parse --show-toplevel`, lists its paths, reads their text,
+  counts the work log's lines as `wc -l` does (its newlines), prints each problem to stderr prefixed
+  `guards:`, and exits 1 when there is any. Otherwise it prints `guards: {n} files checked.` and
+  exits 0. It ends with `if __name__ == "__main__": raise SystemExit(main())`.
 - The patterns are §10's, from `scripts.agent_logs.scrub`, which a test already keeps identical to
   the check skill's. `OTHER_STACK` is new, and a test keeps it identical to the skill's Python-only
   pattern.
 - Tests (`tests/test_guards.py`, and `tests/test_guards_files.py` for `text_files` and `main`, so
   each stays within 200 lines): each kind reported with its path and line and without its text; the
   exemptions, with `example.community` and `example.com.` at the end of a sentence; a line that
-  holds two kinds; the work log at 199 and at 200 lines, and missing; a binary file and one that
-  isn't UTF-8; `OTHER_STACK` against the skill; and the repository passing its own guards.
+  holds two kinds; a binary `.js` and a deleted, still tracked `app.ts`, each reported as another
+  stack's file; the work log at 199 and at 200 lines, and missing; a binary file and one that isn't
+  UTF-8; `OTHER_STACK` against the skill; and the repository passing its own guards.
 
 ## 10. Agent logs (`scripts/agent_logs/`, S8)
 
@@ -1338,7 +1343,9 @@ It fails closed: whatever it can't place, read or check is left out, or stops th
      `example.net`, and `git@github.com`, becomes `<email>`. An address goes whole, so a GitHub
      noreply address takes its account id with it, an address that holds the account name goes
      before step 4 could split it, and step 5 never drops a call for an address. The exemption
-     matches the domain whole, so `example.community` is masked.
+     matches the domain whole, so `example.community` is masked. It is `is_exempt_email(match)`,
+     public because the guards share it (§9): it drops the `.` and `-` that a sentence leaves at
+     the address's end before it checks.
   3. Each match of the check skill's secret pattern becomes `<secret>`. A private key goes whole:
      from its `BEGIN … PRIVATE KEY` line through its `END … PRIVATE KEY` line, or to the end of
      the string when that is missing.

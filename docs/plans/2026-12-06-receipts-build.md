@@ -366,7 +366,8 @@ Specs: architecture §1, §8 and §10; the check skill's guards (`.claude/skills
 Each part is pushed on its own, once its review approves with no findings and its gates pass, so
 a part that doesn't finish before the deadline leaves `main` as good as it was (ruling 49).
 
-- [ ] S9a: `scripts/guards.py` and `tests/test_guards.py`, and CI's guards step (architecture §9)
+- [x] S9a: `scripts/guards.py`, `tests/test_guards.py` and `tests/test_guards_files.py`, CI's
+  guards step, and the script's per-file ignore (architecture §8 and §9)
 - [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
   findings, and CI is green after the push
 
