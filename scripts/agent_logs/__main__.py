@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Self
 
-from scripts.agent_logs.curate import curate, find_unknown_ids, read_ids
+from scripts.agent_logs.curate import ListError, curate, find_unknown_ids, read_ids
 from scripts.agent_logs.export import (
     Exporter,
     ExportError,
@@ -114,16 +114,18 @@ def _fail(*problems: str) -> int:
 
 def run(ids: Sequence[str], out: Path, exporter: Exporter, paths: ListPaths, account: str) -> int:
     """Write the transcripts of the sessions, or write nothing and return 1 saying why."""
-    if not paths.denylist.is_file():
-        return _fail("there is no denylist: create the file, empty if there are no names")
+    try:
+        names = read_denylist(paths.denylist)
+        keep, cut = read_ids(paths.keep), read_ids(paths.cut)
+    except ListError as error:
+        return _fail(str(error))
     try:
         sessions = find_sessions(ids, exporter)
     except ExportError as error:
         return _fail(str(error))
-    keep, cut = read_ids(paths.keep), read_ids(paths.cut)
     if unknown := find_unknown_ids(keep | cut, sessions):
         return _fail(*(f"{listed} is listed, but no session holds it" for listed in unknown))
-    rules = build_rules(account, read_denylist(paths.denylist))
+    rules = build_rules(account, names)
     pages = build_pages(sessions, keep, cut, rules)
     outputs = build_outputs(sessions, pages)
     if problems := find_problems(outputs, rules):

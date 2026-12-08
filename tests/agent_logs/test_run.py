@@ -13,6 +13,8 @@ def paths(tmp_path: Path) -> ListPaths:
     folder = tmp_path / "info"
     folder.mkdir()
     (folder / "denylist").write_text("Quillfeather\n", encoding="utf-8")
+    (folder / "agent-logs-keep").touch()
+    (folder / "agent-logs-cut").touch()
     return ListPaths.in_folder(folder)
 
 
@@ -91,11 +93,25 @@ def test_an_id_that_no_session_holds_stops_the_run_naming_it(
     assert not (tmp_path / "logs").exists()
 
 
-def test_a_run_without_a_denylist_stops(paths: ListPaths, tmp_path: Path) -> None:
-    paths.denylist.unlink()
+@pytest.mark.parametrize("which", ["denylist", "agent-logs-keep", "agent-logs-cut"])
+def test_a_missing_list_stops_the_run_naming_it(
+    which: str, paths: ListPaths, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (paths.denylist.parent / which).unlink()
 
     assert _run(paths, tmp_path / "logs") == 1
+
+    assert capsys.readouterr().err == (
+        f"agent-logs: there is no {which} in git's info folder: "
+        "create it, empty if it holds nothing\n"
+    )
     assert not (tmp_path / "logs").exists()
+
+
+def test_empty_lists_are_fine(paths: ListPaths, tmp_path: Path) -> None:
+    paths.denylist.write_text("", encoding="utf-8")
+
+    assert _run(paths, tmp_path / "logs") == 0
 
 
 def test_a_session_that_cannot_be_exported_stops_the_run(

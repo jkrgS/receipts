@@ -6,10 +6,10 @@ from pathlib import Path
 import pytest
 
 from scripts.agent_logs.curate import (
-    NO_IDS,
     Call,
     Item,
     Left,
+    ListError,
     Said,
     curate,
     find_unknown_ids,
@@ -172,5 +172,9 @@ def test_a_list_skips_blank_lines_and_comments(tmp_path: Path) -> None:
     assert read_ids(path) == {"msg_1", "msg_2"}
 
 
-def test_a_missing_list_is_empty(tmp_path: Path) -> None:
-    assert read_ids(tmp_path / "absent") == NO_IDS
+def test_a_missing_list_is_an_error_and_an_empty_one_is_no_ids(tmp_path: Path) -> None:
+    (tmp_path / "empty").touch()
+
+    assert read_ids(tmp_path / "empty") == frozenset()
+    with pytest.raises(ListError, match="there is no absent in git's info folder"):
+        read_ids(tmp_path / "absent")
