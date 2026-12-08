@@ -4,7 +4,7 @@ from collections.abc import Sequence
 
 from receipts.cli.render import console
 from receipts.cli.render.plans import print_revision_panel
-from receipts.domain.exams import DefenseView, GradeView
+from receipts.domain.exams import DefenseView, GradeView, describe_place
 from receipts.domain.path import describe_step
 from receipts.domain.progress import Proof
 from receipts.domain.skills import SkillGraph
@@ -29,7 +29,7 @@ def print_question(start: DefenseStart, graph: SkillGraph) -> None:
     else:
         console.print(f"{head} (the examiner is unavailable: {shown.failure}):")
     console.print(f"{' ' * _BODY}{shown.text}", soft_wrap=True)
-    console.print(f"{' ' * _BODY}{shown.focus.path}:{shown.focus.line}", soft_wrap=True)
+    console.print(f"{' ' * _BODY}{describe_place(shown.focus)}", soft_wrap=True)
     console.print(f"{' ' * _BODY}{start.focus_line}", soft_wrap=True)
     console.print("Your answer; an empty line ends it:")
 

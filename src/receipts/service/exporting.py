@@ -107,7 +107,7 @@ def _format_exam(receipt: Receipt) -> list[str]:
     record = read_record(receipt)
     if record is None:
         return []
-    verdict = view_record(record)
+    verdict = view_record(record, ())  # the portfolio shows no citation
     outcome = describe_outcome(verdict.outcome)
     return [
         f"- Exam: {outcome} at level {verdict.level}, by {verdict.model}: "

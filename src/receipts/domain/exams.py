@@ -24,6 +24,12 @@ class CitedLine:
     path: str
     line: int
     quote: str
+    commit: str = ""
+
+
+def describe_place(cited: CitedLine) -> str:
+    """Return where a citation points: `path:line`, or `commit {sha}` for a commit's subject."""
+    return f"{cited.path}:{cited.line}" if cited.path else f"commit {cited.commit}".rstrip()
 
 
 @dataclass(frozen=True, slots=True)

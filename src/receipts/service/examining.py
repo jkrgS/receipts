@@ -63,7 +63,7 @@ def examine_receipt(
         commit_sha=receipt.commit_sha,
     )
     saved = session.store.receipts.save(_apply_outcome(current, outcome), [hit.id for hit in hits])
-    return ExamResult(step, saved, tuple(hits), view_outcome(outcome))
+    return ExamResult(step, saved, tuple(hits), view_outcome(outcome, hits))
 
 
 def examine_step(session: Session, profile: Profile, step_text: str) -> tuple[PathView, ExamResult]:

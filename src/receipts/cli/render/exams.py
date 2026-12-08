@@ -6,7 +6,7 @@ from receipts.cli.render import console
 from receipts.cli.render.defenses import print_defense_results
 from receipts.cli.render.hits import print_hit_lines
 from receipts.cli.render.plans import print_revision_panel
-from receipts.domain.exams import ExamView, VerdictView, describe_outcome
+from receipts.domain.exams import ExamView, VerdictView, describe_outcome, describe_place
 from receipts.domain.hits import StoredHit
 from receipts.domain.path import Step, describe_step
 from receipts.domain.receipts import Receipt
@@ -35,7 +35,7 @@ def print_verdict(verdict: VerdictView, indent: int) -> None:
     outcome = describe_outcome(verdict.outcome)
     console.print(f"{' ' * indent}Verdict: {outcome} · level {verdict.level} · {verdict.model}")
     body = [verdict.reasoning]
-    body += [f"Cited {cite.path}:{cite.line}: {cite.quote}" for cite in verdict.citations]
+    body += [f"Cited {describe_place(cite)}: {cite.quote}" for cite in verdict.citations]
     if verdict.strengths:
         body.append(f"Strengths: {'; '.join(verdict.strengths)}")
     if verdict.gaps:

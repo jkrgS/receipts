@@ -14,7 +14,8 @@ from receipts.examiner.schema import (
 )
 
 
-def _squash_spaces(text: str) -> str:
+def norm(text: str) -> str:
+    """Return the text with every run of whitespace squashed into one space."""
     return " ".join(text.split())
 
 
@@ -38,9 +39,7 @@ def check_citations(citations: Sequence[Citation], evidence: Sequence[Excerpt]) 
         where = f"{citation.path}:{citation.line}"
         if (excerpt := find_excerpt(citation, evidence)) is None:
             problems.append(f"{where} is not in the evidence")
-        elif _squash_spaces(citation.quote) not in _squash_spaces(
-            excerpt.lines[citation.line - excerpt.line_start]
-        ):
+        elif norm(citation.quote) not in norm(excerpt.lines[citation.line - excerpt.line_start]):
             problems.append(f"{where} does not contain {citation.quote!r}")
     return problems
 

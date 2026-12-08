@@ -62,7 +62,7 @@ def test_a_record_survives_the_round_trip_through_verdict_json() -> None:
 def test_view_record_copies_every_field_of_the_verdict() -> None:
     record = make_exam_record("Add a docstring.")
 
-    view = view_record(record)
+    view = view_record(record, ())
 
     assert view.outcome is VerdictOutcome.NEEDS_WORK
     assert (view.level, view.reasoning) == (1, record.verdict.reasoning)
@@ -78,7 +78,7 @@ def test_view_record_copies_every_field_of_the_verdict() -> None:
 def test_view_outcome_of_a_verdict_holds_the_model_and_the_models_that_failed() -> None:
     outcome = ExamOutcome(make_verdict("pass"), "fallback-model", None, ("primary",))
 
-    view = view_outcome(outcome)
+    view = view_outcome(outcome, ())
 
     assert view.failure is None
     assert view.verdict is not None
@@ -87,7 +87,7 @@ def test_view_outcome_of_a_verdict_holds_the_model_and_the_models_that_failed() 
 
 
 def test_view_outcome_of_a_failure_holds_its_text() -> None:
-    view = view_outcome(ExamOutcome(None, None, "timed out after 3 s"))
+    view = view_outcome(ExamOutcome(None, None, "timed out after 3 s"), ())
 
     assert view == ExamView(None, "timed out after 3 s")
 

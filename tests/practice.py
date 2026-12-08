@@ -42,3 +42,12 @@ def triple(number: int) -> int:
 def square(number: int) -> int:
     return number * number
 """
+
+# Five conventional commit subjects, the proof of git:1.
+COMMIT_SUBJECTS = (
+    "feat: add the util module",
+    "fix(api): handle an empty body",
+    "docs: describe the project",
+    "refactor!: rename the entry point",
+    "chore(deps): bump the lockfile",
+)

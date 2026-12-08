@@ -46,7 +46,7 @@ def test_a_defense_survives_the_round_trip_through_defense_json() -> None:
 
 
 def test_a_question_view_copies_the_text_the_focus_and_who_asked() -> None:
-    view = view_question(make_question(), "fake-questioner", None)
+    view = view_question(make_question(), "fake-questioner", None, ())
 
     assert view == QuestionView(
         "What does this line return, and why does the function need it?",
@@ -57,7 +57,7 @@ def test_a_question_view_copies_the_text_the_focus_and_who_asked() -> None:
 
 
 def test_a_template_question_view_holds_why_the_examiner_did_not_ask() -> None:
-    view = view_question(make_question(), None, "timed out after 3 s")
+    view = view_question(make_question(), None, "timed out after 3 s", ())
 
     assert (view.asked_by, view.failure) == (None, "timed out after 3 s")
 

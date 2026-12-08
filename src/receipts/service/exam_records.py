@@ -13,10 +13,12 @@ from receipts.domain.exams import (
     VerdictOutcome,
     VerdictView,
 )
+from receipts.domain.hits import Hit
 from receipts.domain.path import Step
 from receipts.domain.profile import Profile
 from receipts.domain.receipts import Receipt
 from receipts.errors import ReceiptsError
+from receipts.examiner.grounding import norm
 from receipts.examiner.schema import (
     Citation,
     Defense,
@@ -35,6 +37,7 @@ _QUOTE_CAP = 160
 _TEXT_CAP = 300
 _PLACE_CAP = 120
 _MIN_QUOTE = 3
+_SHORT_SHA = 7
 _TEMPLATE_POINTS = ["what the line does", "what would break without it"]
 _TEMPLATE_ASK = " What does it do, and what would break without it?"
 
@@ -46,14 +49,14 @@ def read_record(receipt: Receipt) -> ExamRecord | None:
     return ExamRecord.model_validate_json(receipt.verdict_json)
 
 
-def view_record(record: ExamRecord) -> VerdictView:
-    """Copy a stored verdict into the view the CLI shows."""
+def view_record(record: ExamRecord, hits: Sequence[Hit]) -> VerdictView:
+    """Copy a stored verdict into the view the CLI shows, with the sha of each commit citation."""
     verdict = record.verdict
     return VerdictView(
         outcome=VerdictOutcome(verdict.outcome),
         level=verdict.demonstrated_level,
         reasoning=verdict.reasoning,
-        citations=tuple(CitedLine(cite.path, cite.line, cite.quote) for cite in verdict.citations),
+        citations=tuple(_cite(cite, hits) for cite in verdict.citations),
         strengths=tuple(verdict.strengths),
         gaps=tuple(verdict.gaps),
         micro_task=verdict.next_micro_task,
@@ -71,10 +74,10 @@ def make_record(outcome: ExamOutcome) -> ExamRecord | None:
             return None
 
 
-def view_outcome(outcome: ExamOutcome) -> ExamView:
+def view_outcome(outcome: ExamOutcome, hits: Sequence[Hit]) -> ExamView:
     """Copy an exam's outcome into the view the CLI shows."""
     if (record := make_record(outcome)) is not None:
-        return ExamView(view_record(record), None)
+        return ExamView(view_record(record, hits), None)
     return ExamView(None, outcome.failure)
 
 
@@ -99,12 +102,11 @@ def build_template_question(evidence: Sequence[Excerpt]) -> Question:
     raise ReceiptsError("The evidence holds no line you wrote to ask about.")
 
 
-def view_question(question: Question, asked_by: str | None, failure: str | None) -> QuestionView:
+def view_question(
+    question: Question, asked_by: str | None, failure: str | None, hits: Sequence[Hit]
+) -> QuestionView:
     """Copy a question into the view the CLI shows, with who asked it or why the template did."""
-    focus = question.focus
-    return QuestionView(
-        question.question, CitedLine(focus.path, focus.line, focus.quote), asked_by, failure
-    )
+    return QuestionView(question.question, _cite(question.focus, hits), asked_by, failure)
 
 
 def view_grade(answer: Answer[Grade]) -> GradeView:
@@ -136,6 +138,22 @@ def find_last_micro_task(
         return None
     _, step, record = max(judged, key=lambda item: _get_recency(item[0]))
     return step, record.verdict.next_micro_task
+
+
+def _cite(citation: Citation, hits: Sequence[Hit]) -> CitedLine:
+    """Copy a citation, and name the commit of one that has no path: the commit hit it quotes."""
+    commit = "" if citation.path else _find_commit(citation.quote, hits)
+    return CitedLine(citation.path, citation.line, citation.quote, commit)
+
+
+def _find_commit(quote: str, hits: Sequence[Hit]) -> str:
+    """Return the short sha of the first commit hit that holds the quote, else of the first."""
+    subjects = [hit for hit in hits if not hit.path]
+    wanted = norm(quote)
+    chosen = next((hit for hit in subjects if wanted in norm(hit.excerpt)), None)
+    if chosen is None and subjects:
+        chosen = subjects[0]
+    return "" if chosen is None else chosen.commit_sha[:_SHORT_SHA]
 
 
 def _write_template_text(excerpt: Excerpt, number: int, quote: str) -> str:

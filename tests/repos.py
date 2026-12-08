@@ -1,7 +1,7 @@
 """The temporary git repository that tests build and drive."""
 
 import subprocess
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -27,3 +27,10 @@ class TempRepo:
         self.git("add", "--all")
         self.git("commit", "--message", message)
         return self.git("rev-parse", "HEAD").stdout.strip()
+
+
+def commit_subjects(repo: TempRepo, subjects: Iterable[str]) -> list[str]:
+    """Commit a new file for each subject, and return the commits' full shas."""
+    return [
+        repo.commit({f"notes/{n}.txt": f"{n}\n"}, subject) for n, subject in enumerate(subjects)
+    ]

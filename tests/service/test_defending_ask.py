@@ -92,7 +92,7 @@ def test_a_commit_hit_gets_the_template_that_names_the_commit(
     assert (
         start.question.question == f"In commit a1b2c3d you wrote: Add typed helpers {TEMPLATE_TAIL}"
     )
-    assert start.shown.focus == CitedLine("", 1, "Add typed helpers")
+    assert start.shown.focus == CitedLine("", 1, "Add typed helpers", "a1b2c3d")
     assert start.focus_line == "   1 + | Add typed helpers"
 
 

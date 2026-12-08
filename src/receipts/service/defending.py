@@ -82,10 +82,11 @@ def ask_defense(session: Session, target: DefenseTarget) -> DefenseStart:
     ctx = build_context(session, target.step, target.hits)
     answer = ask(ctx, session.settings)
     if answer.output is not None:
-        question, shown = answer.output, view_question(answer.output, answer.model, None)
+        question = answer.output
+        shown = view_question(question, answer.model, None, target.hits)
     else:
         question = build_template_question(ctx.evidence)
-        shown = view_question(question, None, answer.failure)
+        shown = view_question(question, None, answer.failure, target.hits)
     return DefenseStart(target, question, shown, _number_focus(question.focus, ctx.evidence))
 
 

@@ -98,7 +98,7 @@ def show_receipt(session: Session, profile: Profile, step_text: str) -> ReceiptD
     remotes = {link.id: link.remote_url for link in session.store.repos.list_for(profile.id)}
     permalinks = tuple(build_permalink(remotes.get(hit.repo_id), hit) for hit in hits)
     record = read_record(receipt)
-    verdict = None if record is None else view_record(record)
+    verdict = None if record is None else view_record(record, hits)
     defense = read_defense(receipt)
     return ReceiptDetail(
         view=view,

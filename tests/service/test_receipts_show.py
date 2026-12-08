@@ -73,7 +73,7 @@ def test_a_receipt_with_a_verdict_shows_its_view(session: Session, stored_maya: 
 
     detail = show_receipt(session, stored_maya, KEY)
 
-    assert detail.verdict == view_record(record)
+    assert detail.verdict == view_record(record, detail.hits)
 
 
 def test_a_receipt_with_no_verdict_shows_none(session: Session, stored_maya: Profile) -> None:
