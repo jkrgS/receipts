@@ -32,7 +32,7 @@ src/receipts/
     replan.py              PlanInputs, plan_inputs(), describe_change() (planning spec §7)
     hits.py                Hit, StoredHit: what detectors find and what the store keeps; build_permalink(), number_lines() from S5b; parse_github_repo(), build_commit_link(), describe_lines() from E5
     receipts.py            ExamStatus, Receipt, view_receipts() (§5), from S5b
-    exams.py               VerdictOutcome, CitedLine, VerdictView, ExamView: what the CLI shows of an exam, from S6; GradeMark, QuestionView, GradeView, DefenseView from E2; describe_outcome() from E5
+    exams.py               VerdictOutcome, CitedLine, VerdictView, ExamView: what the CLI shows of an exam, from S6; GradeMark, QuestionView, GradeView, DefenseView from E2; describe_outcome() from E5; describe_place() from S7
     demo.py                DemoFile, DemoStep: the demo's script (E3)
   catalog/                 packaged data to domain types, validated with Pydantic, cached with functools.cache
     loader.py              build_graph(), build_catalog(); cached load_graph(), load_catalog(); exports CatalogError
@@ -59,7 +59,7 @@ src/receipts/
     schema.py              Citation, Verdict, Excerpt, ExamContext, ExamOutcome, ExamRecord; Question, Grade, GradeContext, Defense from E2
     agents.py              model_settings(), build_examiner(); build_questioner(), build_grader() from E2
     prompts.py             EXAMINER_INSTRUCTIONS, render_exam_prompt(); QUESTIONER_INSTRUCTIONS, GRADER_INSTRUCTIONS, render_grade_prompt() from E2
-    grounding.py           check_citations(), validate_verdict(); validate_question(), validate_grade() from E2
+    grounding.py           check_citations(), validate_verdict(); validate_question(), validate_grade() from E2; find_excerpt(), norm() from S7
     context.py             make_context(): the agents' deps from a step's template and its evidence
     failures.py            describe_failure(), log_failure(): the failure texts and the log; describe_offline() from E4
     guard.py               injection_suspected(), guard_verdict(); guard_grade() from E2

@@ -174,11 +174,17 @@ def check_citations(citations: Sequence[Citation], evidence: Sequence[Excerpt]) 
 
 For each citation:
 
-1. Find an excerpt with the same `path` that contains `line`. If there is none, add the problem
+1. Take the excerpts with the same `path` that contain `line`. If there is none, add the problem
    `"{path}:{line} is not in the evidence"`.
-2. Otherwise compare `norm(quote)` with `norm(line_text)`, where `norm = " ".join(s.split())`. If
-   the quote is not a substring of the line, add the problem
-   `"{path}:{line} does not contain {quote!r}"`.
+2. Otherwise compare `norm(quote)` with `norm(line_text)` in each of them, where
+   `norm = " ".join(s.split())`. The citation cites the first excerpt whose line holds the quote;
+   when none does, add the problem `"{path}:{line} does not contain {quote!r}"`.
+
+Several excerpts can share a path and a line: hits of two commits on the same file, and from S7
+every commit hit, whose path is empty and whose line is 1. So a citation of the third commit's
+subject holds as well as one of the first's. `find_excerpt(citation, evidence)` returns the excerpt
+a citation cites, or `None`, and `norm` is public, so the service matches quotes the same way
+(evidence §2).
 
 `line_text` is the excerpt's line without its number and mark, and an excerpt contains `line` when
 `line_start <= line < line_start + len(lines)`.
@@ -515,8 +521,8 @@ each line without its `> `, joined with `\n`.
 - `build_questioner(...) -> Agent[ExamContext, Question]` uses `QUESTIONER_INSTRUCTIONS` and the
   exam's prompt, `render_exam_prompt(ctx)`. Its validator, `validate_question` in
   `grounding.py`, runs `check_citations([question.focus], ctx.deps.evidence)`, and adds the
-  problem `f"{path}:{line} is not a line they wrote"` when the focus line isn't in its excerpt's
-  `added`. With problems it raises
+  problem `f"{path}:{line} is not a line they wrote"` when the focus line isn't in the `added` of
+  the excerpt it cites (§3). With problems it raises
   `ModelRetry("Your focus must quote a numbered line they wrote, exactly: " + "; ".join(problems))`.
 - `build_grader(...) -> Agent[GradeContext, Grade]` uses `GRADER_INSTRUCTIONS` and
   `render_grade_prompt(ctx)`. Its validator, `validate_grade`, raises
@@ -622,7 +628,7 @@ def view_defense(defense: Defense) -> DefenseView
 
 - `ask_defense` builds the evidence with `build_context` for the target's hits (§5) and asks `ask`
   for the question. `shown` is `view_question(question, answer.model, None, target.hits)`;
-  `focus_line` is the focus line as `number_lines` numbers it, from the excerpt that holds it.
+  `focus_line` is the focus line as `number_lines` numbers it, from the excerpt it cites (§3).
 - When `ask` fails, `build_template_question` gives the question, and `shown` is
   `view_question(question, None, answer.failure, target.hits)`. Its focus is the first line in
   `added`, excerpt by excerpt, whose stripped text holds at least 3 characters, the least a

@@ -627,3 +627,9 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     `grep -f` reads its lines as they are, and a `#` in a denylist line is part of the name. A tool
     output part that is neither text nor a file shows as `[left out]`, and a shape error names its
     field and what it should be, such as `info.time.created is not a time`.
+44. **S7e, day 5:** grounding took the first excerpt with a citation's path and line, so with
+    several commit hits, all on path `""` and line 1, only the first commit's subject could be
+    cited: an exam of the commit-message step would have failed grounding on any other. A
+    citation now cites the first excerpt whose line holds its quote, which also fixes two
+    commits' hits on one file. The export, which shows no citation, passes no hits to
+    `view_record`, and `describe_place` words a citation's place for the CLI.
