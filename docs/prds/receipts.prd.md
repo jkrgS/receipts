@@ -61,7 +61,7 @@ receipt or void a fake one, but it cannot create evidence.
   network vetting a developer can check it in seconds.
 - **It fits how code is written now.** With agents, code alone proves little. Code plus an
   explanation of it shows understanding.
-- **Nobody else does it.** Of the 16 public entries reviewed on 2026-12-06, none verifies progress
+- **Nobody else does it.** Of the 20 public entries reviewed on 2026-12-06, none verifies progress
   from committed code. Two read a GitHub profile or a CV to *suggest* skills.
 
 ## 4. Who it is for
