@@ -100,9 +100,13 @@ def _fields(value: object) -> tuple[tuple[str, str], ...]:
 
 
 def _content(item: Json) -> str:
-    if get_str(item, "type") == "text":
-        return get_str(item, "text")
-    return f"[file: {get_str(item, 'name') or get_str(item, 'mime') or 'unknown'}]"
+    match get_str(item, "type"):
+        case "text":
+            return get_str(item, "text")
+        case "file":
+            return f"[file: {get_str(item, 'name') or get_str(item, 'mime') or 'unknown'}]"
+        case _:
+            return "[left out]"
 
 
 def _output(state: Json) -> str:

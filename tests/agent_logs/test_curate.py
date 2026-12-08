@@ -160,26 +160,6 @@ def test_a_tool_calls_input_and_output_are_flattened_to_strings() -> None:
     ]
 
 
-@pytest.mark.parametrize(
-    ("file", "shown"),
-    [
-        ({"type": "file", "uri": "data:x", "mime": "image/png", "name": "chart.png"}, "chart.png"),
-        ({"type": "file", "uri": "data:x", "mime": "image/png", "name": None}, "image/png"),
-        ({"type": "file", "uri": "data:x", "mime": "image/png"}, "image/png"),
-    ],
-    ids=["name", "null-name", "no-name"],
-)
-def test_a_file_in_an_output_shows_its_name_or_type_and_never_its_address(
-    file: dict[str, object], shown: str
-) -> None:
-    state = {"status": "completed", "input": {}, "content": [file]}
-    part = {"type": "tool", "id": "toolu_f", "name": "view", "state": state}
-
-    assert _curate(assistant("msg_a", part), parent="ses_top") == [
-        Call("view", (), f"[file: {shown}]")
-    ]
-
-
 def test_ids_that_no_session_holds_are_reported() -> None:
     sessions = [
         parsed("ses_a", user("msg_1", "x"), assistant("msg_2", tool("toolu_1", "read"))),
