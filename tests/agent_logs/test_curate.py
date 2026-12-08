@@ -121,16 +121,33 @@ def test_a_cut_message_that_shows_nothing_leaves_no_trace() -> None:
     assert _curate(idle("msg_i"), assistant("msg_r", reasoning("hm")), cut={"msg_i", "msg_r"}) == []
 
 
-def test_reasoning_idle_markers_and_empty_text_are_never_shown() -> None:
-    messages = [idle("msg_i"), assistant("msg_a", reasoning("thinking"), text("  "))]
+def test_reasoning_idle_markers_system_messages_and_empty_text_are_never_shown() -> None:
+    system = {"id": "msg_y", "type": "system", "time": {"created": 1}, "text": "rules"}
+    messages = [idle("msg_i"), system, assistant("msg_a", reasoning("thinking"), text("  "))]
 
     assert _curate(*messages, parent="ses_top") == []
 
 
-def test_a_running_compaction_is_never_shown() -> None:
+@pytest.mark.parametrize("kind", ["shell", "skill", "location-switched", "a-type-added-later"])
+@pytest.mark.parametrize("parent", [None, "ses_top"])
+def test_a_message_of_a_type_the_tool_does_not_show_is_left_out_with_its_marker(
+    kind: str, parent: str | None
+) -> None:
+    message = {"id": "msg_x", "type": kind, "time": {"created": 1}, "text": "secret plans"}
+
+    assert _curate(message, parent=parent) == [Left()]
+
+
+def test_a_compaction_that_is_not_completed_is_left_out_with_its_marker() -> None:
     message = {**compaction("msg_c", "partial"), "status": "running"}
 
-    assert _curate(message, parent="ses_top") == []
+    assert _curate(message, parent="ses_top") == [Left()]
+
+
+def test_an_assistant_part_of_an_unknown_type_is_left_out_with_its_marker() -> None:
+    message = assistant("msg_a", {"type": "image", "uri": "x"}, text("shown"))
+
+    assert _curate(message, parent="ses_top") == [Left(), Said("shown")]
 
 
 def test_a_tool_calls_input_and_output_are_flattened_to_strings() -> None:

@@ -130,10 +130,14 @@ def _answer(
         match part.get("type"):
             case "text" if part.get("text", "").strip():
                 items.append(Left() if top and message["id"] not in keep else Said(part["text"]))
+            case "text" | "reasoning":
+                pass
             case "tool":
                 call_id = part["id"]
                 asked = top and part["name"] == "question" and call_id not in keep
                 items.append(_call(part, hidden=call_id in cut or asked))
+            case _:
+                items.append(Left())
     return items
 
 
@@ -143,21 +147,30 @@ def _switch_note(message: Message) -> str:
     return f"*Switched to the model {model_name(message['model'])}.*"
 
 
-def _show(message: Message, *, top: bool, keep: frozenset[str], cut: frozenset[str]) -> list[Item]:
-    hidden = top and message.get("id") not in keep
+def _plain_item(message: Message) -> Item:
+    """Show a message that is no assistant's, or leave out one of a type the tool doesn't show."""
     match message.get("type"):
         case "user":
-            return [Left() if hidden else Said(message["text"], "User", quoted=True)]
+            return Said(message["text"], "User", quoted=True)
         case "synthetic":
-            return [Said(message["text"], message.get("description") or "Synthetic message")]
+            return Said(message["text"], message.get("description") or "Synthetic message")
         case "compaction" if message.get("status") == "completed":
-            return [Left() if hidden else Said(message["summary"], "Context compacted")]
-        case "assistant":
-            return _answer(message, top=top, keep=keep, cut=cut)
+            return Said(message["summary"], "Context compacted")
         case "agent-switched" | "model-switched":
-            return [Said(_switch_note(message))]
+            return Said(_switch_note(message))
         case _:
-            return []
+            return Left()
+
+
+def _show(message: Message, *, top: bool, keep: frozenset[str], cut: frozenset[str]) -> list[Item]:
+    kind = message.get("type")
+    if kind == "assistant":
+        return _answer(message, top=top, keep=keep, cut=cut)
+    if kind in ("idle", "system"):
+        return []
+    if top and kind in ("user", "compaction") and message.get("id") not in keep:
+        return [Left()]
+    return [_plain_item(message)]
 
 
 def curate(session: Session, keep: frozenset[str], cut: frozenset[str]) -> list[Item]:
