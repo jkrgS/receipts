@@ -2,12 +2,12 @@
 
 import pytest
 
-from scripts.agent_logs.curate import Call, Said
+from scripts.agent_logs.curate import Call, Item, Said
 from scripts.agent_logs.render import CONTROL_PICTURES, render_index, render_page
 from tests.agent_logs.fakes import make_page
 
 
-def _render(*items: Call | Said, title: str = "Plan the slice") -> str:
+def _render(*items: Item, title: str = "Plan the slice") -> str:
     return render_page(make_page(*items, title=title), {1: "01-plan-the-slice.md"})
 
 
