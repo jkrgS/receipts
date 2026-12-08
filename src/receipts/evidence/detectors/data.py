@@ -6,6 +6,8 @@ from typing import TypeGuard
 
 from receipts.evidence.detectors.framework import FileContext, Match, detector
 from receipts.evidence.detectors.syntax import (
+    calls_method,
+    get_receiver,
     imports,
     is_call_of,
     match_calls,
@@ -39,16 +41,12 @@ def find_groupbys(context: FileContext) -> Iterator[Match]:
 
 
 def _is_group_aggregation(node: ast.AST) -> TypeGuard[ast.Call]:
-    if not (
-        isinstance(node, ast.Call)
-        and isinstance(node.func, ast.Attribute)
-        and node.func.attr in _AGGREGATIONS
-    ):
+    if not calls_method(node, *_AGGREGATIONS):
         return False
-    grouped = node.func.value
+    grouped = get_receiver(node)
     if isinstance(grouped, ast.Subscript):
         grouped = grouped.value
-    return is_call_of(grouped, "groupby")
+    return grouped is not None and is_call_of(grouped, "groupby")
 
 
 @detector("pandas.merge", description="a merge of two DataFrames")

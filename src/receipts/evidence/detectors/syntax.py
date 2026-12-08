@@ -2,6 +2,7 @@
 
 import ast
 from collections.abc import Iterable, Iterator
+from typing import TypeGuard
 
 from receipts.evidence.detectors.framework import Match
 
@@ -27,9 +28,9 @@ def find_import_nodes(tree: ast.Module, *modules: str) -> Iterator[ast.Import | 
             yield node
 
 
-def imports(tree: ast.Module, module: str) -> bool:
-    """Return whether the file imports the module, or a module inside it."""
-    return next(find_import_nodes(tree, module), None) is not None
+def imports(tree: ast.Module, *modules: str) -> bool:
+    """Return whether the file imports one of the modules, or a module inside one."""
+    return next(find_import_nodes(tree, *modules), None) is not None
 
 
 def format_dotted(node: ast.AST) -> str:
@@ -58,6 +59,18 @@ def is_named(node: ast.AST, *names: str) -> bool:
 def is_call_of(node: ast.AST, *names: str) -> bool:
     """Return whether the node is a call whose callee `is_named` one of the names."""
     return isinstance(node, ast.Call) and is_named(node, *names)
+
+
+def calls_method(node: ast.AST, *names: str) -> TypeGuard[ast.Call]:
+    """Return whether the node calls an attribute named one of the names, as in `x.name(…)`."""
+    if not isinstance(node, ast.Call):
+        return False
+    return isinstance(node.func, ast.Attribute) and node.func.attr in names
+
+
+def get_receiver(call: ast.Call) -> ast.expr | None:
+    """Return what a method call is made on, such as `x` for `x.run()`, or None."""
+    return call.func.value if isinstance(call.func, ast.Attribute) else None
 
 
 def list_decorators(node: Definition) -> list[str]:
@@ -96,9 +109,15 @@ def walk_scoped(tree: ast.Module) -> Iterator[tuple[ast.AST, str]]:
         stack.extend((child, inner) for child in reversed(list(ast.iter_child_nodes(node))))
 
 
-def walk_own_nodes(scope: ast.Module | Function) -> Iterator[ast.AST]:
+def map_scopes(tree: ast.Module) -> dict[int, str]:
+    """Map the id of every node to its nearest function or class, or `<module>`."""
+    return {id(node): scope for node, scope in walk_scoped(tree)}
+
+
+def walk_own_nodes(scope: ast.Module | Definition | ast.Lambda) -> Iterator[ast.AST]:
     """Yield the nodes of a body, never entering a nested function, class or lambda."""
-    stack: list[ast.AST] = list(reversed(scope.body))
+    body = scope.body
+    stack: list[ast.AST] = list(reversed(body)) if isinstance(body, list) else [body]
     while stack:
         node = stack.pop()
         yield node
@@ -156,6 +175,14 @@ def match_definition(node: Definition) -> Match:
 def match_statement(node: ast.stmt | ast.expr, scope: str) -> Match:
     """Match a statement or an expression, named after the scope that holds it."""
     return Match(node.lineno, node.end_lineno or node.lineno, scope)
+
+
+def match_imports(tree: ast.Module, *modules: str) -> Iterator[Match]:
+    """Yield a match for each import of one of the modules, named after the scope around it."""
+    scopes = map_scopes(tree)
+    yield from order_matches(
+        match_statement(node, scopes[id(node)]) for node in find_import_nodes(tree, *modules)
+    )
 
 
 def match_calls(tree: ast.Module, *names: str) -> Iterator[Match]:

@@ -10,7 +10,7 @@ from receipts.evidence.detectors.syntax import imports, match_calls
 def find_jwt_calls(context: FileContext) -> Iterator[Match]:
     """Match a `jwt.encode(…)` or `jwt.decode(…)` call in a file that imports jwt or jose."""
     tree = context.tree
-    if tree is not None and (imports(tree, "jwt") or imports(tree, "jose")):
+    if tree is not None and imports(tree, "jwt", "jose"):
         yield from match_calls(tree, "jwt.encode", "jwt.decode")
 
 

@@ -8,6 +8,7 @@ from typing import TypeGuard
 from receipts.evidence.detectors.framework import FileContext, Match, detector
 from receipts.evidence.detectors.sqltext import match_sql_calls, match_sql_texts
 from receipts.evidence.detectors.syntax import (
+    calls_method,
     match_calls,
     match_statement,
     order_matches,
@@ -57,7 +58,7 @@ def find_parameterized_queries(context: FileContext) -> Iterator[Match]:
 
 def _is_parameterized_query(call: ast.Call, text: str) -> bool:
     return (
-        _calls_method(call, "execute", "executemany")
+        calls_method(call, "execute", "executemany")
         and _QUERY.match(text) is not None
         and (len(call.args) > 1 or any(keyword.arg == "parameters" for keyword in call.keywords))
     )
@@ -75,7 +76,7 @@ def find_transactions(context: FileContext) -> Iterator[Match]:
         matches.extend(
             match_statement(node, scope)
             for node, scope in walk_scoped(context.tree)
-            if _calls_method(node, "commit") or _is_guarded_execute(node)
+            if calls_method(node, "commit") or _is_guarded_execute(node)
         )
     yield from order_matches(matches)
 
@@ -84,13 +85,5 @@ def _is_guarded_execute(node: ast.AST) -> TypeGuard[ast.With | ast.AsyncWith]:
     return (
         isinstance(node, ast.With | ast.AsyncWith)
         and any(isinstance(item.context_expr, ast.Name) for item in node.items)
-        and any(_calls_method(inner, "execute") for stmt in node.body for inner in ast.walk(stmt))
-    )
-
-
-def _calls_method(node: ast.AST, *names: str) -> TypeGuard[ast.Call]:
-    return (
-        isinstance(node, ast.Call)
-        and isinstance(node.func, ast.Attribute)
-        and node.func.attr in names
+        and any(calls_method(inner, "execute") for stmt in node.body for inner in ast.walk(stmt))
     )

@@ -2,16 +2,17 @@
 
 import ast
 from collections.abc import Iterator
+from typing import TypeGuard
 
 from receipts.evidence.detectors.files import is_test_file
 from receipts.evidence.detectors.framework import FileContext, Match, detector
 from receipts.evidence.detectors.syntax import (
     FUNCTIONS,
-    find_import_nodes,
     is_named,
     list_decorators,
     list_parameters,
     match_definition,
+    match_imports,
     match_statement,
     matches_name,
     order_matches,
@@ -71,7 +72,6 @@ def find_mocks(context: FileContext) -> Iterator[Match]:
     tree = context.tree
     if tree is None or not is_test_file(context.path):
         return
-    imported = {id(node) for node in find_import_nodes(tree, "unittest.mock")}
     tests = (
         match_definition(node)
         for node in ast.walk(tree)
@@ -79,16 +79,15 @@ def find_mocks(context: FileContext) -> Iterator[Match]:
         and node.name.startswith("test_")
         and any(arg.arg in _MOCK_FIXTURES for arg, _ in list_parameters(node))
     )
-    imports = (
+    mock_imports = (
         match_statement(node, scope)
         for node, scope in walk_scoped(tree)
-        if isinstance(node, ast.Import | ast.ImportFrom)
-        and (id(node) in imported or _imports_mock_module(node))
+        if _imports_mock_module(node)
     )
-    yield from order_matches([*tests, *imports])
+    yield from order_matches([*tests, *match_imports(tree, "unittest.mock"), *mock_imports])
 
 
-def _imports_mock_module(node: ast.Import | ast.ImportFrom) -> bool:
+def _imports_mock_module(node: ast.AST) -> TypeGuard[ast.ImportFrom]:
     return (
         isinstance(node, ast.ImportFrom)
         and node.level == 0

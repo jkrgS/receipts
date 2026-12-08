@@ -8,13 +8,17 @@ from receipts.evidence.detectors.bindings import Resolver, walk_bound
 from receipts.evidence.detectors.framework import FileContext, Match, detector
 from receipts.evidence.detectors.syntax import (
     FUNCTIONS,
+    calls_method,
     find_import_nodes,
     format_dotted,
+    get_receiver,
     imports,
     is_call_of,
     is_named,
+    map_scopes,
     match_calls,
     match_definition,
+    match_imports,
     match_statement,
     order_matches,
     walk_scoped,
@@ -35,9 +39,9 @@ _VECTOR_PACKAGES = ("chromadb", "faiss", "lancedb", "qdrant_client", "pgvector")
 def find_llm_calls(context: FileContext) -> Iterator[Match]:
     """Match an SDK `create(…)` call or an agent run, in a file that imports an LLM package."""
     tree = context.tree
-    if tree is None or next(find_import_nodes(tree, *_LLM_PACKAGES), None) is None:
+    if tree is None or not imports(tree, *_LLM_PACKAGES):
         return
-    scopes = {id(node): scope for node, scope in walk_scoped(tree)}
+    scopes = map_scopes(tree)
     runs = (
         match_statement(node, scopes[id(node)])
         for node, resolve in walk_bound(tree, _read_agent)
@@ -51,16 +55,12 @@ def _read_agent(value: ast.expr) -> ast.Call | None:
 
 
 def _is_agent_run(node: ast.AST, resolve: Resolver[ast.Call]) -> TypeGuard[ast.Call]:
-    if not (
-        isinstance(node, ast.Call)
-        and isinstance(node.func, ast.Attribute)
-        and node.func.attr in _AGENT_RUNS
-    ):
+    if not calls_method(node, *_AGENT_RUNS):
         return False
-    owner = node.func.value
+    owner = get_receiver(node)
     if isinstance(owner, ast.Name):
         return resolve(owner.id) is not None
-    return is_call_of(owner, "Agent")
+    return owner is not None and is_call_of(owner, "Agent")
 
 
 @detector("ai.openai_call", description="a call to the OpenAI API")
@@ -140,12 +140,6 @@ def find_retrieval(context: FileContext) -> Iterator[Match]:
     tree = context.tree
     if tree is None:
         return
-    stores = {id(node) for node in find_import_nodes(tree, *_VECTOR_PACKAGES)}
-    imported = (
-        match_statement(node, scope)
-        for node, scope in walk_scoped(tree)
-        if isinstance(node, ast.Import | ast.ImportFrom) and id(node) in stores
-    )
     functions = (
         match_definition(node)
         for node in ast.walk(tree)
@@ -155,4 +149,4 @@ def find_retrieval(context: FileContext) -> Iterator[Match]:
             "embed" in format_dotted(call) for call in ast.walk(node) if isinstance(call, ast.Call)
         )
     )
-    yield from order_matches([*imported, *functions])
+    yield from order_matches([*match_imports(tree, *_VECTOR_PACKAGES), *functions])

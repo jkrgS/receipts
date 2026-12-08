@@ -3,12 +3,13 @@
 import ast
 import re
 from collections.abc import Iterator
+from typing import TypeGuard
 
 from receipts.evidence.detectors.files import COMPOSE_FILES, match_lines, match_whole_file
 from receipts.evidence.detectors.framework import FileContext, Match, detector, get_file_name
 from receipts.evidence.detectors.syntax import (
-    find_import_nodes,
     match_calls,
+    match_imports,
     match_statement,
     order_matches,
     walk_scoped,
@@ -31,16 +32,15 @@ def find_drivers(context: FileContext) -> Iterator[Match]:
         return
     if context.tree is None:
         return
-    imported = {id(node) for node in find_import_nodes(context.tree, *_DRIVERS)}
-    yield from order_matches(
+    urls = (
         match_statement(node, scope)
         for node, scope in walk_scoped(context.tree)
-        if isinstance(node, ast.Import | ast.ImportFrom | ast.Constant)
-        and (id(node) in imported or _is_postgres_url(node))
+        if _is_postgres_url(node)
     )
+    yield from order_matches([*match_imports(context.tree, *_DRIVERS), *urls])
 
 
-def _is_postgres_url(node: ast.AST) -> bool:
+def _is_postgres_url(node: ast.AST) -> TypeGuard[ast.Constant]:
     return (
         isinstance(node, ast.Constant)
         and isinstance(node.value, str)

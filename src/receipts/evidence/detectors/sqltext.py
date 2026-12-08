@@ -7,7 +7,12 @@ from collections.abc import Callable, Iterator
 from receipts.evidence.detectors.bindings import Resolver, walk_bound
 from receipts.evidence.detectors.files import match_lines
 from receipts.evidence.detectors.framework import FileContext, Match
-from receipts.evidence.detectors.syntax import match_statement, order_matches, walk_scoped
+from receipts.evidence.detectors.syntax import (
+    calls_method,
+    map_scopes,
+    match_statement,
+    order_matches,
+)
 
 _SQL_METHODS = frozenset({"execute", "executemany", "executescript"})
 
@@ -16,9 +21,7 @@ def find_sql_texts(tree: ast.Module) -> Iterator[tuple[ast.Call, str]]:
     """Yield each `execute`-style call whose first argument is SQL text, with that text."""
     for node, resolve in walk_bound(tree, _read_string):
         if (
-            isinstance(node, ast.Call)
-            and isinstance(node.func, ast.Attribute)
-            and node.func.attr in _SQL_METHODS
+            calls_method(node, *_SQL_METHODS)
             and node.args
             and (text := _read_text(node.args[0], resolve)) is not None
         ):
@@ -27,7 +30,7 @@ def find_sql_texts(tree: ast.Module) -> Iterator[tuple[ast.Call, str]]:
 
 def match_sql_calls(tree: ast.Module, accept: Callable[[ast.Call, str], bool]) -> Iterator[Match]:
     """Yield a match for each call running SQL text that `accept` takes, given call and text."""
-    scopes = {id(node): scope for node, scope in walk_scoped(tree)}
+    scopes = map_scopes(tree)
     yield from order_matches(
         match_statement(call, scopes[id(call)])
         for call, text in find_sql_texts(tree)
