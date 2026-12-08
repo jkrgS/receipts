@@ -7,12 +7,17 @@ CODE = "def add(a: int, b: int) -> int:\n    return a + b\n"
 
 
 def make_case_text(
-    *, step: str = STEP, expected: str = "pass", code: str = CODE, extra: str = ""
+    *,
+    step: str = STEP,
+    expected: str = "pass",
+    code: str = CODE,
+    extra: str = "",
+    quote: str = "'''",
 ) -> str:
     """Return the TOML of a one-excerpt case; `extra` adds lines to the excerpt's table."""
     return (
         f'step = "{step}"\nexpected = "{expected}"\nnote = "a small case"\n\n'
-        f"[[excerpt]]\npath = \"app/util.py\"\nline_start = 1\n{extra}code = '''\n{code}'''\n"
+        f'[[excerpt]]\npath = "app/util.py"\nline_start = 1\n{extra}code = {quote}\n{code}{quote}\n'
     )
 
 

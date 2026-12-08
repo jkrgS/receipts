@@ -24,6 +24,15 @@ def test_a_case_becomes_the_context_of_its_step(tmp_path: Path) -> None:
     assert ctx.injection_suspected is False
 
 
+@pytest.mark.parametrize("quote", ['"""', "'''"], ids=["basic", "literal"])
+def test_a_code_field_loads_alike_in_either_multiline_string(tmp_path: Path, quote: str) -> None:
+    write_case(tmp_path, "quoted", make_case_text(quote=quote))
+
+    (case,) = load_cases(tmp_path)
+
+    assert case.context.evidence[0].lines == tuple(CODE.splitlines())
+
+
 def test_cases_come_in_name_order_and_other_files_are_left_alone(tmp_path: Path) -> None:
     for name in ("b-second", "c-third", "a-first"):
         write_case(tmp_path, name)
