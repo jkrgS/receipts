@@ -3,6 +3,7 @@
 from receipts.evidence.detectors import (
     ai,
     commits,
+    data,
     databases,
     fastapi,
     infra,
@@ -38,6 +39,7 @@ __all__ = [
     "build_context",
     "commit_detector",
     "commits",
+    "data",
     "databases",
     "detector",
     "fastapi",
