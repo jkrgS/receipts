@@ -52,12 +52,13 @@ each one's agent, model and parent. `scripts/agent_logs/` made them from opencod
   repositories, searched them, and read their public READMEs. Those calls are left out, so no
   other codebase's text is in this repository.
 - **Any tool call that touched a private name,** with its output.
-- **The privacy review's findings.** Before these logs were published, a fresh reviewer read every
-  transcript for anything private, over several rounds, and the planner fixed what it found
-  ([56](56-privacy-review-of-agent-logs.md)). Its reports, the planner's later prompts to it and
-  its own tool calls are left out, because they describe or quote what was taken out. Its first
-  prompt stays, to show what it looked for. That prompt predates the owner's choice to leave out
-  every exchange with the planner, so the three exchanges it expects to find are gone.
+- **The privacy review's findings.** Before these logs were published, a fresh reviewer searched
+  every transcript for anything private and read around each hit, over several rounds, and the
+  planner fixed what it found ([56](56-privacy-review-of-agent-logs.md)). Its reports, the planner's
+  later prompts to it and its own tool calls are left out, because they describe or quote what was
+  taken out. Its first prompt stays, to show what it looked for. That prompt predates the owner's
+  choice to leave out every exchange with the planner, so the three exchanges it expects to find are
+  gone.
 - **Scrubbed text:** home paths read `~`, macOS's per-user folders `/var/folders/…`, the machine's
   account name `<user>`, emails `<email>`, secrets `<secret>`, and private names `[private]`. The
   email pattern is broad, so a few strings that only look like addresses, such as a Homebrew

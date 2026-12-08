@@ -217,7 +217,8 @@ and flow test) and §7.
 - [x] The flow test of architecture §6 (`tests/cli/test_flow_receipts.py`), with its numbers
 - [x] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
   findings, and CI is green after the owner pushes
-- [x] **Checkpoint:** capabilities 1–4 work with no LLM, ready for the owner to try.
+- [x] **Checkpoint:** capabilities 1–4 work with no LLM, ready for the owner to try. CI shows it in
+  the whole demo's run with no LLM (`tests/service/test_demo_week.py`).
 
 ### S6 Examiner (day 5 morning, about 3 h). `Decision: D7`
 
@@ -346,7 +347,7 @@ Specs: architecture §1, §8 and §10; the check skill's guards (`.claude/skills
 - [x] Session logs in `agent-logs/`: with the denylist up to date, `scripts/agent_logs/`
   (architecture §10) rendered every session from kick-off on. The planner drafted the cut list, and
   the keep list ended empty (ruling 48). The owner handed the approval to the planner and the
-  reading to a fresh reviewer, which read every transcript before anything was published, round
+  reading to a fresh reviewer, which searched every transcript before anything was published, round
   after round, until it found nothing to hold back. The planner wrote `agent-logs/README.md`: how
   the work ran, what was left out, and how to read the transcripts. Then the `check` skill, whose
   guards cover `agent-logs/`.
@@ -658,10 +659,14 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     Markdown, so committing the transcripts would have failed CI's format check, and
     `ruff format .` would have rewritten a record. ruff now excludes `agent-logs/`, as it excludes
     `docs/`.
-48. **Agent logs, day 5:** a fresh reviewer read every transcript before they were committed. The
-    kept exchanges carried more than the choices the work log cites: machine details in the
-    planner's first reply, other people's names in the pasted challenge page, and a second
-    exchange beside D9's. The owner had asked to leave out the choices made between owner and
-    agent, so the keep list ends empty, and the work log alone records them. The same read found
-    a call that named two of the owner's other repositories, and reads of the installed tools;
-    both are cut, and the denylist holds the repositories' names.
+48. **Agent logs, day 5:** a fresh reviewer searched every transcript for anything private before
+    they were committed, and read around each hit. The kept exchanges carried more than the choices
+    the work log cites: machine details in the planner's first reply, other people's names in the
+    pasted challenge page, and a second exchange beside D9's. The owner had asked to leave out the
+    choices made between owner and agent, so the keep list ends empty, and the work log alone
+    records them. The same read found a call that named two of the owner's other repositories, and
+    reads of the installed tools; both are cut, and the denylist holds the repositories' names. The
+    owner handed the approval of the lists and the reading of the transcripts to the agents, as they
+    did the rest of the submission: the planner settled the lists, and the fresh reviewer, which
+    took no part in the build, searched every transcript, round after round, until it found nothing
+    to hold back.
