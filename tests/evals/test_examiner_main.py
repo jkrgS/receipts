@@ -8,7 +8,7 @@ from evals.cases import load_cases
 from evals.examiner import CASES_DIR, main
 from receipts.examiner.schema import ExamContext, Verdict
 from tests.evals.answers import make_answer
-from tests.examiner.fakes import Script, make_agent
+from tests.examiner.fakes import Script, Step, make_agent
 
 _FAKE_KEY = "sk-ant-" + "x" * 24
 
@@ -67,3 +67,18 @@ def test_a_case_that_could_not_run_exits_1(
     assert status == 1
     assert out.count("failed: provider error (ModelAPIError)") == 12
     assert out.splitlines()[-1] == "Accuracy: 0 of 12"
+
+
+def test_one_case_that_could_not_run_among_good_answers_exits_1(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    steps: list[Step] = [make_answer(case) for case in load_cases(CASES_DIR)]
+    steps[4] = ModelAPIError("fake", "down")
+    _use_script(monkeypatch, Script(steps))
+
+    status = main({"RECEIPTS_HOME": str(tmp_path), "ANTHROPIC_API_KEY": _FAKE_KEY})
+
+    out = capsys.readouterr().out
+    assert status == 1
+    assert out.count("failed: provider error (ModelAPIError)") == 1
+    assert out.splitlines()[-1] == "Accuracy: 11 of 12"
