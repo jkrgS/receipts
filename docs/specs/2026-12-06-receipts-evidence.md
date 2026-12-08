@@ -280,15 +280,18 @@ row gives others.
 - `HTTP_VERBS = {"get", "post", "put", "patch", "delete"}`.
 - `find_routes(tree)`: every function or async function with a decorator that calls an attribute
   named in `HTTP_VERBS`, such as `@app.get("/")` or `@router.post("/")`.
+- From S7: `calls_method(node, *names) -> TypeGuard[ast.Call]`, a call of an attribute with one of
+  the names, and `get_receiver(call)`, what that attribute is read from; and
+  `match_imports(tree, *modules)`, each import of one of the modules as a match.
+
+From S7, the scope walkers live in `scopes.py`, so `syntax.py` stays under 200 lines:
+
 - `walk_scoped(tree) -> Iterator[tuple[ast.AST, str]]`: every node, with the name of its nearest
   function or class ancestor in the tree, or `<module>`. So a decorator, a default value or an
   annotation belongs to the function it sits on.
-- From S7: `calls_method(node, *names) -> TypeGuard[ast.Call]`, a call of an attribute with one of
-  the names, and `get_receiver(call)`, what that attribute is read from; `map_scopes(tree)`, each
-  node's scope name as `walk_scoped` gives it; `walk_own_nodes(scope)`, the nodes of a module, a
-  function, a class, a lambda or a `with` block that no nested function, class or lambda owns, and
-  `walk_nodes(roots)`, the same for any list of nodes; and `match_imports(tree, *modules)`, each
-  import of one of the modules as a match.
+- `map_scopes(tree)`, each node's scope name as `walk_scoped` gives it; `walk_own_nodes(scope)`, the
+  nodes of a module, a function, a class, a lambda or a `with` block that no nested function, class
+  or lambda owns; and `walk_nodes(roots)`, the same for any list of nodes.
 
 In `sqltext.py`, `find_sql_texts(tree) -> Iterator[tuple[ast.Call, str]]`: each call of a method
 named `execute`, `executemany` or `executescript` whose first argument is SQL text, with that
