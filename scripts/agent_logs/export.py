@@ -1,6 +1,7 @@
 """Run opencode and git for the tool: export sessions, follow them to their subagents."""
 
 import json
+import os
 import re
 import subprocess
 from collections import deque
@@ -12,10 +13,15 @@ from typing import Any
 type Exporter = Callable[[str], str]
 
 SESSION_ID = re.compile(r"ses_[A-Za-z0-9]+")
+SHAPE = "the export is not shaped like a session"
 
 
 class ExportError(Exception):
     """A session couldn't be exported, or what came back isn't an exported session."""
+
+
+class GitError(Exception):
+    """Git can't be run, or the working folder is not in a repository."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -42,48 +48,60 @@ def parse_session(text: str) -> Session:
     """Parse what `opencode session export` prints; the first answer fills what `info` lacks."""
     try:
         data = json.loads(text)
+    except (ValueError, RecursionError) as error:
+        raise ExportError("the export is not valid JSON") from error
+    try:
         info, messages = data["info"], data["messages"]
-        first: dict[str, Any] = next(
-            (message for message in messages if message.get("type") == "assistant"), {}
-        )
+        session_id, parent_id = info["id"], info.get("parentID")
+        if not (isinstance(session_id, str) and isinstance(parent_id, str | None)):
+            raise TypeError(SHAPE)
+        if not (isinstance(messages, list) and all(isinstance(m, dict) for m in messages)):
+            raise TypeError(SHAPE)
+        first: dict[str, Any] = next((m for m in messages if m.get("type") == "assistant"), {})
         return Session(
-            id=info["id"],
-            parent_id=info.get("parentID"),
+            id=session_id,
+            parent_id=parent_id,
             title=str(info.get("title") or ""),
             created_ms=float(info["time"]["created"]),
             agent=str(info.get("agent") or first.get("agent") or "unknown"),
             model=model_name(info.get("model") or first.get("model")),
             messages=tuple(messages),
         )
-    except (ValueError, KeyError, TypeError, AttributeError) as error:
-        raise ExportError("what opencode exported is not a session") from error
+    except (KeyError, TypeError, AttributeError, ValueError) as error:
+        raise ExportError(SHAPE) from error
 
 
 def run_opencode(session_id: str) -> str:
     """Return what `opencode session export` prints for a session, unsanitized."""
-    done = subprocess.run(
-        ["opencode", "session", "export", session_id],
-        capture_output=True,
-        encoding="utf-8",
-        check=False,
-    )
+    try:
+        done = subprocess.run(
+            ["opencode", "session", "export", session_id], capture_output=True, check=False
+        )
+    except FileNotFoundError as error:
+        raise ExportError("opencode was not found") from error
+    except OSError as error:
+        raise ExportError("opencode could not be run") from error
     if done.returncode != 0:
         raise ExportError(f"opencode could not export {session_id}")
-    return done.stdout
+    try:
+        return done.stdout.decode("utf-8")
+    except UnicodeDecodeError as error:
+        raise ExportError(f"{session_id}: the export is not UTF-8") from error
 
 
 def find_info_dir(cwd: Path) -> Path:
     """Return git's `info` folder, in the common folder, where the private lists live."""
-    done = subprocess.run(
-        ["git", "rev-parse", "--git-common-dir"],
-        cwd=cwd,
-        capture_output=True,
-        encoding="utf-8",
-        check=False,
-    )
+    try:
+        done = subprocess.run(
+            ["git", "rev-parse", "--git-common-dir"], cwd=cwd, capture_output=True, check=False
+        )
+    except FileNotFoundError as error:
+        raise GitError("git was not found") from error
+    except OSError as error:
+        raise GitError("git could not be run") from error
     if done.returncode != 0:
-        raise ExportError("this is not inside a git repository")
-    return cwd / done.stdout.strip() / "info"
+        raise GitError("this is not inside a git repository")
+    return cwd / os.fsdecode(done.stdout.strip()) / "info"
 
 
 def _load(session_id: str, exporter: Exporter) -> tuple[Session, str]:

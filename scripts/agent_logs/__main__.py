@@ -13,6 +13,7 @@ from scripts.agent_logs.curate import ListError, curate, find_unknown_ids, read_
 from scripts.agent_logs.export import (
     Exporter,
     ExportError,
+    GitError,
     Session,
     find_info_dir,
     find_sessions,
@@ -31,6 +32,10 @@ from scripts.agent_logs.scrub import (
 INDEX = "sessions.md"
 EARLIER_TRANSCRIPT = re.compile(r"\d{2,}-.+\.md")
 PREFIX = "agent-logs:"
+
+
+class RunError(Exception):
+    """The run can't go on; each argument is a line to print."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -96,14 +101,18 @@ def find_problems(outputs: Sequence[Output], rules: Rules) -> list[str]:
 
 def write_outputs(out: Path, outputs: Sequence[Output]) -> None:
     """Remove an earlier run's files from `out`, leave the rest, and write the new ones."""
-    out.mkdir(parents=True, exist_ok=True)
-    for earlier in out.iterdir():
-        if earlier.is_file() and (
-            earlier.name == INDEX or EARLIER_TRANSCRIPT.fullmatch(earlier.name)
-        ):
-            earlier.unlink()
-    for output in outputs:
-        (out / output.name).write_text(output.text, encoding="utf-8")
+    try:
+        encoded = [(output.name, output.text.encode("utf-8")) for output in outputs]
+        out.mkdir(parents=True, exist_ok=True)
+        for earlier in out.iterdir():
+            if earlier.is_file() and (
+                earlier.name == INDEX or EARLIER_TRANSCRIPT.fullmatch(earlier.name)
+            ):
+                earlier.unlink()
+        for name, data in encoded:
+            (out / name).write_bytes(data)
+    except (OSError, UnicodeError) as error:
+        raise RunError(f"cannot write the transcripts ({type(error).__name__})") from error
 
 
 def _fail(*problems: str) -> int:
@@ -112,26 +121,30 @@ def _fail(*problems: str) -> int:
     return 1
 
 
+def _build(
+    ids: Sequence[str], exporter: Exporter, paths: ListPaths, account: str
+) -> tuple[list[Output], Rules]:
+    names = read_denylist(paths.denylist)
+    keep, cut = read_ids(paths.keep), read_ids(paths.cut)
+    sessions = find_sessions(ids, exporter)
+    if unknown := find_unknown_ids(keep | cut, sessions):
+        raise RunError(*(f"{listed} is listed, but no session holds it" for listed in unknown))
+    rules = build_rules(account, names)
+    return build_outputs(sessions, build_pages(sessions, keep, cut, rules)), rules
+
+
 def run(ids: Sequence[str], out: Path, exporter: Exporter, paths: ListPaths, account: str) -> int:
     """Write the transcripts of the sessions, or write nothing and return 1 saying why."""
     try:
-        names = read_denylist(paths.denylist)
-        keep, cut = read_ids(paths.keep), read_ids(paths.cut)
-    except ListError as error:
+        outputs, rules = _build(ids, exporter, paths, account)
+        if problems := find_problems(outputs, rules):
+            raise RunError(*problems, "nothing was written")
+        write_outputs(out, outputs)
+    except (ListError, ExportError) as error:
         return _fail(str(error))
-    try:
-        sessions = find_sessions(ids, exporter)
-    except ExportError as error:
-        return _fail(str(error))
-    if unknown := find_unknown_ids(keep | cut, sessions):
-        return _fail(*(f"{listed} is listed, but no session holds it" for listed in unknown))
-    rules = build_rules(account, names)
-    pages = build_pages(sessions, keep, cut, rules)
-    outputs = build_outputs(sessions, pages)
-    if problems := find_problems(outputs, rules):
-        return _fail(*problems, "nothing was written")
-    write_outputs(out, outputs)
-    print(f"{PREFIX} wrote {len(sessions)} transcripts to {out}")
+    except RunError as error:
+        return _fail(*error.args)
+    print(f"{PREFIX} wrote {len(outputs) - 1} transcripts to {out}")
     return 0
 
 
@@ -145,9 +158,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         paths = ListPaths.in_folder(find_info_dir(Path.cwd()))
-    except ExportError as error:
+    except GitError as error:
         return _fail(str(error))
-    return run(args.sessions, args.out, run_opencode, paths, getpass.getuser())
+    try:
+        account = getpass.getuser()
+    except (OSError, KeyError):
+        return _fail("cannot find the account name")
+    return run(args.sessions, args.out, run_opencode, paths, account)
 
 
 if __name__ == "__main__":

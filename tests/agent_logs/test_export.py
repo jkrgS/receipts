@@ -6,6 +6,7 @@ import pytest
 
 from scripts.agent_logs.export import (
     ExportError,
+    GitError,
     find_info_dir,
     find_sessions,
     model_name,
@@ -58,9 +59,26 @@ def test_a_given_id_that_cannot_be_exported_stops_the_search() -> None:
         find_sessions(["ses_gone"], fake_exporter())
 
 
-@pytest.mark.parametrize("output", ["not json", "[]", '{"info": {}, "messages": []}'])
-def test_output_that_is_not_a_session_is_refused(output: str) -> None:
-    with pytest.raises(ExportError, match=r"^ses_root: what opencode exported is not a session$"):
+@pytest.mark.parametrize("output", ["not json", "", '{"info": '])
+def test_output_that_is_not_json_is_refused_naming_the_session(output: str) -> None:
+    with pytest.raises(ExportError, match=r"^ses_root: the export is not valid JSON$"):
+        find_sessions(["ses_root"], lambda _: output)
+
+
+@pytest.mark.parametrize(
+    "output",
+    [
+        "[]",
+        "null",
+        '{"info": {}, "messages": []}',
+        '{"info": {"id": "ses_root", "time": {}}, "messages": []}',
+        '{"info": {"id": "ses_root", "time": {"created": 1}}, "messages": {}}',
+        '{"info": {"id": "ses_root", "time": {"created": 1}}, "messages": ["text"]}',
+        '{"info": {"id": 7, "time": {"created": 1}}, "messages": []}',
+    ],
+)
+def test_output_of_another_shape_is_refused_naming_the_session(output: str) -> None:
+    with pytest.raises(ExportError, match=r"^ses_root: the export is not shaped like a session$"):
         find_sessions(["ses_root"], lambda _: output)
 
 
@@ -68,9 +86,20 @@ def test_git_info_folder_is_in_the_common_folder(git_repo: TempRepo) -> None:
     assert find_info_dir(git_repo.root) == git_repo.root / ".git" / "info"
 
 
-def test_git_info_folder_of_a_plain_folder_is_an_export_error(plain_folder: Path) -> None:
-    with pytest.raises(ExportError, match="not inside a git repository"):
+def test_git_info_folder_of_a_plain_folder_is_a_git_error(plain_folder: Path) -> None:
+    with pytest.raises(GitError, match="not inside a git repository"):
         find_info_dir(plain_folder)
+
+
+def test_a_missing_git_is_a_git_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PATH", str(tmp_path))
+
+    with pytest.raises(GitError, match=r"^git was not found$"):
+        find_info_dir(tmp_path)
+
+
+def test_a_git_error_is_not_an_export_error() -> None:
+    assert not issubclass(GitError, ExportError)
 
 
 def test_the_session_takes_its_agent_and_model_from_the_first_answer_when_info_lacks_them() -> None:
@@ -116,4 +145,23 @@ def test_a_failing_opencode_is_an_export_error(
     monkeypatch.setenv("PATH", str(tmp_path))
 
     with pytest.raises(ExportError, match="ses_root"):
+        run_opencode("ses_root")
+
+
+def test_a_missing_opencode_is_an_export_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("PATH", str(tmp_path))
+
+    with pytest.raises(ExportError, match=r"^opencode was not found$"):
+        run_opencode("ses_root")
+
+
+def test_an_export_that_is_not_utf8_is_an_export_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _fake_opencode(tmp_path, "printf '\\377\\376'")
+    monkeypatch.setenv("PATH", str(tmp_path))
+
+    with pytest.raises(ExportError, match=r"^ses_root: the export is not UTF-8$"):
         run_opencode("ses_root")
