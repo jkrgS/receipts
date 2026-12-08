@@ -47,7 +47,7 @@ src/receipts/
     _remote.py             keep_network_address(): a remote with no credentials and nothing local, private
     detectors/__init__.py  imports every detector module; re-exports the framework, run_file(), run_commit(), build_context()
     detectors/framework.py Match, FileContext, Detector, CommitDetector, REGISTRY, COMMIT_REGISTRY, detector(), commit_detector()
-    detectors/syntax.py    the shared AST helpers: imports(), format_dotted(), list_decorators(), find_routes(), walk_scoped(); calls_method(), get_receiver(), map_scopes(), walk_own_nodes(), match_imports() from S7
+    detectors/syntax.py    the shared AST helpers: imports(), format_dotted(), list_decorators(), find_routes(), walk_scoped(); calls_method(), get_receiver(), map_scopes(), walk_own_nodes(), walk_nodes(), match_imports() from S7
     detectors/sqltext.py   find_sql_texts(); match_sql_calls(), match_sql_texts() from S7: SQL text in Python calls
     detectors/bindings.py  walk_bound(): the binding rule that SQL text and ai.llm_call share, from S7
     detectors/files.py     the path globs and the helpers for files that aren't Python

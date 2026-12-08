@@ -286,8 +286,9 @@ row gives others.
 - From S7: `calls_method(node, *names) -> TypeGuard[ast.Call]`, a call of an attribute with one of
   the names, and `get_receiver(call)`, what that attribute is read from; `map_scopes(tree)`, each
   node's scope name as `walk_scoped` gives it; `walk_own_nodes(scope)`, the nodes of a module, a
-  function, a class, a lambda or a `with` block that no nested function, class or lambda owns; and
-  `match_imports(tree, *modules)`, each import of one of the modules as a match.
+  function, a class, a lambda or a `with` block that no nested function, class or lambda owns, and
+  `walk_nodes(roots)`, the same for any list of nodes; and `match_imports(tree, *modules)`, each
+  import of one of the modules as a match.
 
 In `sqltext.py`, `find_sql_texts(tree) -> Iterator[tuple[ast.Call, str]]`: each call of a method
 named `execute`, `executemany` or `executescript` whose first argument is SQL text, with that
