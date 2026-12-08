@@ -326,7 +326,7 @@ template question); architecture §6 and §7.
 #### Only if the day allows
 
 - [ ] E6 `receipts scan`: not built. Without a new video it wouldn't count as an extension (ruling
-  54), and no read of the other entries named it as a gap (ruling 58)
+  54), and none of the three reads of the other entries named it as a gap (rulings 49, 54 and 58)
 - [x] E7 free-text goals (S11d)
 
 ### S8a Agent logs. `Decision: D11`
