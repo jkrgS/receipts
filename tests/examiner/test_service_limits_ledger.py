@@ -4,20 +4,15 @@ from pathlib import Path
 
 import pytest
 from pydantic_ai import Agent
-from pydantic_ai.exceptions import ModelAPIError
 
 from receipts.examiner.limits import read_ledger
 from receipts.examiner.schema import ExamContext, Verdict
 from receipts.examiner.service import examine, run_agent
 from tests.examiner.fakes import GOOD, Script, make_agent, make_settings
+from tests.examiner.limits import DOWN
 from tests.examiner.samples import make_context
 
-DOWN = ModelAPIError("m", "down")
-
-
-@pytest.fixture(autouse=True)
-def key(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-" + "x" * 24)
+pytestmark = pytest.mark.usefixtures("key")
 
 
 def _same(agent: Agent[ExamContext, Verdict]) -> Agent[ExamContext, Verdict]:

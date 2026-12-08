@@ -1,4 +1,5 @@
-from datetime import datetime, timedelta
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -12,7 +13,14 @@ from receipts.examiner.limits import (
     read_ledger,
 )
 from tests.examiner.fakes import make_settings
-from tests.examiner.limits import NOW, budget_text, paused_text, write_ledger
+from tests.examiner.limits import (
+    FAR_PAUSES,
+    NOW,
+    budget_text,
+    far_pause,
+    paused_text,
+    write_ledger,
+)
 
 BUDGET = 1000
 
@@ -32,12 +40,54 @@ def test_a_pause_holds_until_the_second_it_ends() -> None:
     assert check_limits(Ledger(failures=3, paused_until=NOW), BUDGET, NOW) is None
 
 
-def test_the_paused_text_shows_the_local_time() -> None:
-    until = NOW + timedelta(minutes=5)
+@pytest.mark.parametrize(
+    ("until", "shown"),
+    [
+        pytest.param(datetime(2026, 12, 8, 12, 35, tzinfo=UTC), "12:35", id="in-utc"),
+        pytest.param(
+            datetime(2026, 12, 8, 14, 35, tzinfo=timezone(timedelta(hours=2))),
+            "12:35",
+            id="in-another-zone",
+        ),
+    ],
+)
+def test_the_paused_text_shows_the_local_time(
+    set_timezone: Callable[[str], None], until: datetime, shown: str
+) -> None:
+    set_timezone("UTC")
+    now = datetime(2026, 12, 8, 12, 30, tzinfo=UTC)
 
-    text = check_limits(Ledger(failures=3, paused_until=until), BUDGET, NOW)
+    text = check_limits(Ledger(failures=3, paused_until=until), BUDGET, now)
 
-    assert text == f"examiner paused until {until.astimezone():%H:%M} after 3 failed calls in a row"
+    assert text == f"examiner paused until {shown} after 3 failed calls in a row"
+
+
+def test_a_pause_holds_for_at_most_the_pause_after_now() -> None:
+    limit = NOW + PAUSE
+
+    assert check_limits(Ledger(failures=3, paused_until=limit), BUDGET, NOW) is not None
+    assert (
+        check_limits(Ledger(failures=3, paused_until=limit + timedelta(seconds=1)), BUDGET, NOW)
+        is None
+    )
+
+
+@pytest.mark.parametrize("kind", FAR_PAUSES)
+def test_a_pause_too_far_ahead_reads_as_no_pause_east_of_utc(
+    set_timezone: Callable[[str], None], kind: str
+) -> None:
+    set_timezone("Asia/Tokyo")
+    ledger = Ledger(failures=3, paused_until=far_pause(kind, NOW))
+
+    assert check_limits(ledger, BUDGET, NOW) is None
+
+
+def test_a_pause_too_far_ahead_does_not_hide_a_used_up_budget() -> None:
+    ledger = Ledger(
+        failures=3, paused_until=far_pause("a-year-ahead", NOW), day=NOW.date(), tokens=BUDGET
+    )
+
+    assert check_limits(ledger, BUDGET, NOW) == budget_text(BUDGET)
 
 
 def test_a_budget_holds_from_the_token_it_is_reached_at() -> None:

@@ -2,7 +2,6 @@
 
 import contextlib
 import fcntl
-import os
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -36,7 +35,7 @@ def read_ledger(home: Path) -> Ledger:
 
 def check_limits(ledger: Ledger, budget: int, now: datetime) -> str | None:
     """Say what holds the examiner back at `now`, or return None."""
-    if ledger.paused_until is not None and now < ledger.paused_until:
+    if ledger.paused_until is not None and now < ledger.paused_until <= now + PAUSE:
         return (
             f"examiner paused until {ledger.paused_until.astimezone():%H:%M} "
             f"after {FAILURES_TO_PAUSE} failed calls in a row"
@@ -68,7 +67,7 @@ def record_run(home: Path, now: datetime, *, failed: bool, tokens: int) -> None:
         with (home / _LOCK).open("a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             ledger = _advance(read_ledger(home), now, failed=failed, tokens=tokens)
-            path, scratch = home / _LEDGER, home / f"{_LEDGER}.{os.getpid()}.tmp"
+            path, scratch = home / _LEDGER, home / f"{_LEDGER}.tmp"
             try:
                 scratch.write_text(ledger.model_dump_json(), encoding="utf-8")
                 scratch.replace(path)

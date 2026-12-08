@@ -17,6 +17,7 @@ from receipts.evidence.detectors import COMMIT_REGISTRY, REGISTRY, CommitDetecto
 from receipts.service.session import Session
 from receipts.settings import Settings
 from receipts.store.store import Store
+from tests.examiner.limits import key, set_timezone  # noqa: F401  shared fixtures
 from tests.personas import MAYA_SKILLS
 from tests.repos import TempRepo
 from tests.service.maya import add_maya, create_maya

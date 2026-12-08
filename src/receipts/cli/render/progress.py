@@ -95,7 +95,7 @@ def print_status(status: StatusView, profile: Profile, graph: SkillGraph) -> Non
     if pending:
         console.print(f"Pending exams: {pending}")
     if status.examiner is not None:
-        console.print(f"Examiner: {status.examiner}")
+        console.print(f"{status.examiner[0].upper()}{status.examiner[1:]}.")
 
 
 def _describe_eta_change(days: int) -> str:

@@ -84,3 +84,12 @@ def test_a_ledger_that_cannot_be_replaced_never_raises(tmp_path: Path) -> None:
     record_run(tmp_path, NOW, failed=True, tokens=0)
 
     assert sorted(path.name for path in tmp_path.iterdir()) == ["examiner.json", "examiner.lock"]
+
+
+def test_a_stale_scratch_file_is_replaced_and_leaves_nothing_behind(tmp_path: Path) -> None:
+    (tmp_path / "examiner.json.tmp").write_text("left by a crashed run", encoding="utf-8")
+
+    record_run(tmp_path, NOW, failed=True, tokens=0)
+
+    assert read_ledger(tmp_path) == Ledger(failures=1)
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["examiner.json", "examiner.lock"]

@@ -1,11 +1,47 @@
-"""Helpers the limits tests share: a fixed clock and a ledger written into a home."""
+"""Helpers the limits tests share: a fixed clock, a ledger written into a home, a fake key."""
 
-from datetime import datetime, timedelta, timezone
+import time
+from collections.abc import Callable, Iterator
+from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
+
+import pytest
+from pydantic_ai.exceptions import ModelAPIError
 
 from receipts.examiner.limits import Ledger
 
 NOW = datetime(2026, 12, 8, 14, 30, tzinfo=timezone(timedelta(hours=2)))
+FAKE_KEY = "sk-ant-" + "x" * 24
+DOWN = ModelAPIError("m", "down")
+FAR_PAUSES = ("a-year-ahead", "the-year-9999")
+
+
+@pytest.fixture
+def key(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Set a fake key, so the examiner is online and the fakes can answer."""
+    monkeypatch.setenv("ANTHROPIC_API_KEY", FAKE_KEY)
+
+
+@pytest.fixture
+def set_timezone(monkeypatch: pytest.MonkeyPatch) -> Iterator[Callable[[str], None]]:
+    """Return a function that moves the process's time zone, and put it back afterwards."""
+
+    def apply(name: str) -> None:
+        monkeypatch.setenv("TZ", name)
+        time.tzset()
+
+    yield apply
+    monkeypatch.undo()
+    time.tzset()
+
+
+def far_pause(kind: str, now: datetime) -> datetime:
+    """Return a time too far ahead for a pause: a year after `now`, or near the year 9999."""
+    return (
+        datetime(9999, 12, 31, 23, 59, tzinfo=UTC)
+        if kind == "the-year-9999"
+        else now + timedelta(days=365)
+    )
 
 
 def write_ledger(home: Path, **fields: object) -> None:

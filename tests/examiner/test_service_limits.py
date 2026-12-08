@@ -1,12 +1,10 @@
+from collections.abc import Callable
 from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
-from pydantic_ai import Agent
-from pydantic_ai.exceptions import ModelAPIError
 
 from receipts.examiner.limits import read_ledger
-from receipts.examiner.schema import ExamContext, Verdict
 from receipts.examiner.service import ask, examine, grade, run_agent
 from tests.examiner.fakes import (
     GOOD,
@@ -16,23 +14,19 @@ from tests.examiner.fakes import (
     make_questioner,
     make_settings,
 )
-from tests.examiner.limits import budget_text, paused_text, write_ledger
+from tests.examiner.limits import (
+    DOWN,
+    FAR_PAUSES,
+    budget_text,
+    far_pause,
+    paused_text,
+    write_ledger,
+)
 from tests.examiner.samples import make_context, make_grade, make_grade_context, make_question
 
-_FAKE_KEY = "sk-ant-" + "x" * 24
-DOWN = ModelAPIError("m", "down")
 PAUSE_ENDED = timedelta(minutes=1)
 
 pytestmark = pytest.mark.usefixtures("key")
-
-
-@pytest.fixture
-def key(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("ANTHROPIC_API_KEY", _FAKE_KEY)
-
-
-def _same(agent: Agent[ExamContext, Verdict]) -> Agent[ExamContext, Verdict]:
-    return agent
 
 
 def _now() -> datetime:
@@ -162,3 +156,16 @@ def test_ask_and_grade_are_held_back_too(tmp_path: Path) -> None:
     assert (asked.output, asked.failure) == (None, budget_text(100))
     assert (graded.output, graded.failure) == (None, budget_text(100))
     assert (asker.calls, grader.calls) == (0, 0)
+
+
+@pytest.mark.parametrize("kind", FAR_PAUSES)
+def test_a_pause_too_far_ahead_does_not_hold_an_exam_east_of_utc(
+    tmp_path: Path, set_timezone: Callable[[str], None], kind: str
+) -> None:
+    set_timezone("Asia/Tokyo")
+    write_ledger(tmp_path, failures=3, paused_until=far_pause(kind, _now()))
+    script = Script([GOOD])
+
+    outcome = examine(make_context(), make_settings(tmp_path), agent=make_agent(script))
+
+    assert (outcome.verdict, script.calls) == (GOOD, 1)
