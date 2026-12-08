@@ -15,7 +15,7 @@ from pydantic_ai.exceptions import (
     UnexpectedModelBehavior,
 )
 
-from receipts.examiner.failures import describe_failure
+from receipts.examiner.failures import describe_failure, describe_offline
 from receipts.examiner.service import run_agent
 from tests.examiner.fakes import Script, make_agent, make_settings
 from tests.examiner.samples import make_context
@@ -106,3 +106,7 @@ def test_a_run_whose_model_raises_reads_the_rows_phrase(
     )
 
     assert (answer.output, answer.failure) == (None, expected)
+
+
+def test_the_offline_failure_names_the_missing_variable() -> None:
+    assert describe_offline("OPENAI_API_KEY") == "examiner offline: OPENAI_API_KEY is not set"

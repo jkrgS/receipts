@@ -65,6 +65,11 @@ def describe_failure(error: Exception, settings: Settings) -> str:
     return text
 
 
+def describe_offline(variable: str) -> str:
+    """Say that the examiner is offline for want of the key variable `variable`."""
+    return f"examiner offline: {variable} is not set"
+
+
 def log_failure(error: Exception, failure: str, settings: Settings) -> None:
     """Append one line for the failure to the log: its class and message, never code or prompts."""
     if isinstance(error, FallbackExceptionGroup):

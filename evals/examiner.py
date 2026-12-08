@@ -11,6 +11,7 @@ from pydantic_ai import Agent
 
 from evals.cases import EvalCase, load_cases
 from receipts.examiner.agents import build_examiner
+from receipts.examiner.failures import describe_offline
 from receipts.examiner.guard import guard_verdict
 from receipts.examiner.prompts import render_exam_prompt
 from receipts.examiner.schema import ExamContext, Verdict
@@ -76,7 +77,7 @@ def main(env: Mapping[str, str] = os.environ) -> int:
     """Print a run's table; exit 1 when the examiner is offline or a case could not run."""
     settings = Settings.from_env(env)
     if (variable := settings.find_missing_key(env)) is not None:
-        print(f"examiner offline: {variable} is not set")
+        print(describe_offline(variable))
         return 1
     results = run_cases(load_cases(CASES_DIR), settings)
     print(render_table(results))

@@ -8,7 +8,7 @@ from pydantic_ai.models import Model
 from pydantic_ai.settings import ModelSettings
 
 from receipts.examiner.agents import build_examiner, build_grader, build_questioner, model_settings
-from receipts.examiner.failures import describe_failure, log_failure
+from receipts.examiner.failures import describe_failure, describe_offline, log_failure
 from receipts.examiner.faults import build_fault_models
 from receipts.examiner.guard import guard_grade, guard_verdict, injection_suspected
 from receipts.examiner.prompts import render_exam_prompt, render_grade_prompt
@@ -77,7 +77,7 @@ def _run_checked[D, O](
 ) -> Answer[O]:
     """Run `agent`, or the agent `build` makes on the configured models, unless offline."""
     if (variable := settings.find_missing_key()) is not None:
-        return Answer(None, None, f"examiner offline: {variable} is not set")
+        return Answer(None, None, describe_offline(variable))
 
     def make_agent() -> Agent[D, O]:
         return agent if agent is not None else build_configured_agent(settings, build)
