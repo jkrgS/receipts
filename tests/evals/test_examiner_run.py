@@ -3,17 +3,21 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 from receipts.examiner.failures import describe_offline
 from receipts.settings import Settings
-from tests.conftest import REMOVED_KEYS
 
 ROOT = Path(__file__).parents[2]
+KEY_VARIABLES = ("ANTHROPIC_API_KEY", "OPENAI_API_KEY")
 
 
 def test_the_module_run_as_the_workflow_runs_it_prints_the_offline_line_and_exits_1(
-    tmp_path: Path,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    env = {name: value for name, value in os.environ.items() if name not in REMOVED_KEYS}
+    for name in KEY_VARIABLES:
+        monkeypatch.setenv(name, "sk-ant-" + "x" * 24)
+    env = {name: value for name, value in os.environ.items() if name not in KEY_VARIABLES}
     env["RECEIPTS_HOME"] = str(tmp_path)
     missing = Settings.from_env(env).find_missing_key(env)
     assert missing is not None
