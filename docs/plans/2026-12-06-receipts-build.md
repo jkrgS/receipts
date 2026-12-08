@@ -334,7 +334,7 @@ Specs: architecture §1, §8 and §10; the check skill's guards (`.claude/skills
 - [x] `scripts/agent_logs/` (`export.py`, `lists.py`, `curate.py`, `scrub.py`, `render.py`,
   `__main__.py`) and `tests/agent_logs/`, with every test §10 lists; the Markdown width rule skips
   `agent-logs/`, and `scripts/agent_logs/export.py` gets its per-file ignore
-- [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
+- [x] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
   findings, and CI is green after the push
 
 ### S8 Submission (day 5 evening, before Wed 09:00 CET)
