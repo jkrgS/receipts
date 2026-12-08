@@ -31,7 +31,6 @@ class SkillGraph:
     def __iter__(self) -> Iterator[Skill]
     def prerequisites(self, skill_id: int) -> tuple[Prerequisite, ...]  # parent if in builds_on, then extras
     def resolve(self, text: str) -> Skill                               # raises UnknownSkillError
-    def phrases(self) -> tuple[tuple[str, int], ...]                    # from S11d (§3a)
 ```
 
 - `slug(name)`: special cases first:
@@ -48,9 +47,6 @@ class SkillGraph:
   id is `key`, when `key.isdecimal()`; the skill whose slug is `key`; the skill whose casefolded
   name is `key`; the skill that the alias `key` names. Anything else raises `UnknownSkillError`
   with the stripped text.
-- From S11d, `phrases()` returns each skill's casefolded name and slug, and each alias, with the id
-  of the skill it names, each phrase once, longest first and then in alphabetical order.
-  `match_words` reads it (§3a).
 - `UnknownSkillError(text: str, suggestions: Sequence[str])` subclasses `ReceiptsError` and keeps
   both as attributes, `suggestions` as a tuple. `resolve` computes the suggestions as
   `difflib.get_close_matches(key, candidates, n=3, cutoff=0.6)` over every skill's casefolded name
@@ -424,11 +420,11 @@ class Profile:
 
 ### 3a. A goal in the learner's own words (E7, from S11d)
 
-A goal that no template fits can be described: `receipts profile goal describe "a Slack bot that
-summarizes threads"`. The examiner reads the words onto the graph's skills (examiner §10). When it
-can't, the skills the words name stand in, and the screen says why (ruling 61). Either way the
-result is an ordinary `Goal` of kind PROJECT, so the gap, the path and replanning treat it like a
-template's.
+A goal that no template fits can be described:
+`receipts profile goal describe "a Slack bot that summarizes threads"`. The examiner reads the words
+onto the graph's skills (examiner §10). When it can't, the skills the words name stand in, and the
+screen says why (ruling 61). Either way the result is an ordinary `Goal` of kind PROJECT, so the
+gap, the path and replanning treat it like a template's.
 
 `domain/own_goals.py` is pure:
 
@@ -436,6 +432,10 @@ template's.
 OWN_PREFIX = "own:"
 KEYWORD_LEVEL = 2                       # the target of each skill the words name
 MAX_OWN_SKILLS = 8
+KEYWORD_ALIASES = ("pytest", "postgres", "k8s", "gha", "llm")
+CASED_NAMES = frozenset({"Agile", "Angular", "API", "Bash", "Bootstrap", "Cypress", "Dart",
+                         "Design", "Flutter", "Jest", "Mobile", "Oracle", "Playwright", "Postman",
+                         "Scrum", "Selenium", "Tableau", "Tailwind", "Vite"})
 
 def own_key(text: str) -> str
 def is_own_key(key: str) -> bool
@@ -444,24 +444,37 @@ def match_words(text: str, graph: SkillGraph) -> tuple[int, ...]
 ```
 
 - `own_key(text)` is `OWN_PREFIX`, the text's slug, `-`, and the first 6 hex digits of the SHA-256
-  of the casefolded text in UTF-8. The slug is the casefolded text with each run of characters
-  other than `a` to `z` and `0` to `9` turned into one `-`, stripped of `-` at both ends, cut to 32
-  characters, and stripped of a trailing `-` again. So `own_key("a Slack bot that summarizes
-  threads")` starts `own:a-slack-bot-that-summarizes-thre-`, the same text in any case gives the
-  same key, and two texts that share their first 32 characters don't. `is_own_key(key)` is
-  `key.startswith(OWN_PREFIX)`.
+  of the casefolded text in UTF-8. The slug is the casefolded text with each run of characters other
+  than `a` to `z` and `0` to `9` turned into one `-`, stripped of `-` at both ends, cut to 32
+  characters, and stripped of a trailing `-` again. So
+  `own_key("a Slack bot that summarizes threads")` starts `own:a-slack-bot-that-summarizes-thre-`,
+  the same text in any case gives the same key, and two texts that share their first 32 characters
+  don't. `is_own_key(key)` is `key.startswith(OWN_PREFIX)`.
 - `own_goal(text, targets)` returns `Goal(GoalKind.PROJECT, own_key(text), text, dict(targets))`.
 - `match_words(text, graph)` returns the ids of the skills the text names, in the order of their
-  first mention, at most `MAX_OWN_SKILLS`. The candidates are `graph.phrases()` (§1), except a
-  phrase of fewer than three characters that is all letters, such as `js`, `go`, `ai` or `qa`, so
-  `c#` stays. A phrase matches where it appears in the casefolded text with no letter or digit
-  right before or after it. Phrases are tried longest first, and a match that overlaps one already
-  taken doesn't count, so `a REST API` names REST API and not API, and `postgresql` never names
-  SQL. A skill named twice counts once, at its first mention. Examples:
-  `"a FastAPI service with Redis and pytest"` gives FastAPI, Redis and Automation Testing;
-  `"a REST API in Go"` gives REST API; `"postgresql or sqlite"` gives PostgreSQL and SQLite;
-  `"a game in C#"` gives C#; `"a nodejs backend"` gives Node.js; and
-  `"a Slack bot that summarizes threads"` gives nothing.
+  first mention, at most `MAX_OWN_SKILLS`. The candidates are every skill's name, its slug unless
+  the name is in `CASED_NAMES`, and the aliases in `KEYWORD_ALIASES`, each resolved through
+  `graph.resolve`. The graph's other aliases, such as `next`, `react`, `node` and `express`, are
+  ordinary words too often, and so are the names in `CASED_NAMES`, which match only as the graph
+  spells them; every other candidate matches in any case. A candidate of fewer than three characters
+  that is all letters is left out, such as the names AI and QA, so `C#` stays. A candidate matches
+  where it appears with no ASCII letter or digit right before or after it. Candidates are tried
+  longest first, and a match that overlaps one already taken doesn't count, so `a REST API` names
+  REST API and not API, and `postgresql` never names SQL. A skill named twice counts once, at its
+  first mention.
+
+| Text | Skills |
+|---|---|
+| `a FastAPI service with Redis and pytest` | FastAPI, Redis, Automation Testing |
+| `a Flask API with Postgres` | Flask, API, PostgreSQL |
+| `a REST API in Go` | REST API |
+| `postgresql or sqlite` | PostgreSQL, SQLite |
+| `a game in C#` | C# |
+| `a nodejs backend` | Node.js |
+| `a mobile app that suggests my next run` | none |
+| `a bot that can react to messages` | none |
+| `bootstrap a design system` | none |
+| `a Slack bot that summarizes threads` | none |
 
 `service/own_goals.py` holds the use case:
 
@@ -478,8 +491,10 @@ def describe_goal(session: Session, profile: Profile, text: str, *,
                   agent: Agent[GoalContext, GoalReading] | None = None) -> GoalDescribed
 ```
 
-1. It turns each run of whitespace in `text` into one space and strips it. A text under 3 or over
-   200 characters, or without a letter, raises the first error below.
+1. It turns each run of whitespace in `text` into one space and strips it, then masks the home
+   folder (`mask_home`) and redacts secrets and email addresses (`evidence/redact.py`), so neither
+   reaches the prompt, the store, a screen or the export (ruling 40). A text under 3 or over 200
+   characters, or without a letter, raises the first error below.
 2. It calls `read_goal(GoalContext(text, names), session.settings, agent=agent)` (examiner §10),
    where `names` holds every skill's name in the graph's order.
 3. With a reading, the targets map each skill it names, through `graph.resolve`, to its level, in
@@ -487,13 +502,14 @@ def describe_goal(session: Session, profile: Profile, text: str, *,
 4. Without one, the targets are `match_words(text, graph)`, each at `KEYWORD_LEVEL`. When the words
    name no skill either, it raises the second error below and stores nothing.
 5. It saves `own_goal(text, targets)` with `store.own_goals.save` (architecture §5), then makes it
-   the profile's goal with `store.profiles.update(profile.id, goal_key=goal.key)`, in that order,
-   so a profile never points at a goal the store lacks. Describing the same text again replaces the
-   stored goal, and the next `path` replans as for any goal change (§7).
+   the profile's goal with `store.profiles.update(profile.id, goal_key=goal.key)`, in that order, so
+   a profile never points at a goal the store lacks. Describing the same text again replaces the
+   stored goal, and the next `path` replans: with the reason `goal changed to {text}` after another
+   goal, or `the goal's skills changed` when the same words read differently this time (§7).
 
 ```python
 ReceiptsError("Describe the goal in 3 to 200 characters.",
-              'For example: receipts profile goal describe "a Slack bot that summarizes threads"')
+              'For example: receipts profile goal describe "a FastAPI service with Redis"')
 ReceiptsError(f"No skill in the graph matches '{text}'.",
               f"The examiner couldn't read it ({failure}). Name a tool or two, such as FastAPI or "
               "Redis, or run receipts goals.")
@@ -508,17 +524,19 @@ profile goal set GOAL or receipts profile goal describe TEXT.")`. An own key typ
 Tests (`tests/domain/`, `tests/service/`, `tests/store/`, `tests/cli/`):
 
 - `own_key`: the example's prefix; the same key for the same text in another case; different keys
-  for two texts that share their first 32 characters. `match_words`: each example above; a phrase
-  of two letters left out; an alias such as `postgres`; a text that names ten skills gives the first
-  eight.
+  for two texts that share their first 32 characters. `match_words`: every row of the table above;
+  an alias the list leaves out, such as `react`; a cased name in its own case and in lowercase; a
+  text that names ten skills gives the first eight.
 - `describe_goal` with a reader on `FunctionModel`s: the goal is stored and set, with the reading's
   targets, levels and reasons in order, and its model. With no key: the words' skills at level 2,
   and the failure. With no key and no skill named: the error above, nothing stored, and the old goal
-  kept. Text too short, too long, or without a letter. The same text described twice keeps one
-  stored goal, the second reading's.
+  kept. Text too short, too long, or without a letter. A home folder path and a secret in the text
+  are masked before the reader sees them. The same text described twice keeps one stored goal, the
+  second reading's.
 - A profile whose goal is an own goal loads with it, and `gap` and `path` work on it; describing a
-  goal makes a path revision whose reason is `goal changed to {text}`. A missing own goal raises the
-  error above.
+  goal makes a path revision whose reason is `goal changed to {text}`, and describing it again with
+  a different reading makes one whose reason is `the goal's skills changed`. A missing own goal
+  raises the error above.
 - The store: a database at schema v1 opens at v2 with its rows kept; `save` and `get` keep the
   targets' order; `save` replaces; `get` of an unknown key returns `None`.
 - The CLI, faking the reader as the `exam` tests fake the examiner (examiner §9): both outputs of
@@ -909,7 +927,8 @@ def describe_change(old: PlanInputs | None, new: PlanInputs, graph: SkillGraph) 
 - `describe_change` returns `"first plan"` when `old` is `None`. Otherwise it lists the changes
   below, kind by kind in this order, and joins them with `"; "`. Within a kind, skills come in
   casefolded name order, and `name` is the skill's name in `graph`:
-  1. the goal key changed: `f"goal changed to {new.goal_title}"`;
+  1. the goal key changed: `f"goal changed to {new.goal_title}"`; from S11d, the same key with other
+     `targets`, which an own goal described again can have (§3a): `"the goal's skills changed"`;
   2. a skill new in `added`: `f"added {name}"`;
   3. a skill in both `added` maps with another level: `f"{name} target set to {level}"`;
   4. a skill gone from `added`: `f"no longer adding {name}"`;
@@ -920,8 +939,8 @@ def describe_change(old: PlanInputs | None, new: PlanInputs, graph: SkillGraph) 
      `f"{name} dropped from your skills"`;
   8. the catalog version changed: `"the catalog changed"`.
 
-  With no change, it returns `"replanned on request"`. `targets` changes only with the goal or the
-  catalog, so it needs no kind of its own.
+  With no change, it returns `"replanned on request"`. Apart from an own goal described again,
+  `targets` changes only with the goal or the catalog, so it needs no other kind.
 
 The service, built in S4:
 

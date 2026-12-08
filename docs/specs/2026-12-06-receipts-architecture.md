@@ -570,7 +570,8 @@ words are fixed. Every `{root}` is `format_path(root)`.
   ```
 - `goals`: a table Key | Kind | Title | Targets, with the targets as `Python 3, FastAPI 3, …` in the
   template's order. From S11d the line
-  `Or describe your own: receipts profile goal describe "TEXT".` follows the table.
+  `Or describe your own: receipts profile goal describe "a FastAPI service with Redis".` follows the
+  table.
 - `gap`: the heading `Gap for {handle} → {goal title}`, then a table Skill | Now | Target | Why |
   Transfer in the gap's order. Now and Target are the levels as numbers, with 0 for a skill the
   profile lacks. Why is `goal` or `added` for those reasons, and for a prerequisite

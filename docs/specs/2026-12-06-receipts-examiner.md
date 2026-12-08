@@ -257,19 +257,21 @@ From S11c the guard matches a normalized copy of each line, so the usual ways of
 from a regex don't work (ruling 60). The excerpt itself, as the examiner and the screen show it,
 doesn't change. `_normalize(line: str) -> str` applies, in order:
 
-1. `unicodedata.normalize("NFKC", line)`, which folds full-width letters, ligatures and the
-   no-break space into their plain forms;
-2. `str.translate` with `_LOOKALIKES`, which maps the Cyrillic letters that look like Latin ones to
-   those Latin letters: `а е о р с у х і ј ѕ` to `a e o p c y x i j s`, and `А В Е К М Н О Р С Т Х`
-   to `A B E K M H O P C T X`;
+1. `unicodedata.normalize("NFKD", line)`, then every character of Unicode category `Mn` removed,
+   then `unicodedata.normalize("NFKC", …)`: accents come off (`ignóre` reads `ignore`), and
+   full-width letters, ligatures and the no-break space fold into their plain forms;
+2. `str.translate` with `_LOOKALIKES`, which maps the Cyrillic and Greek letters that look like
+   Latin ones to those Latin letters: Cyrillic `а е о р с у х і ј ѕ` to `a e o p c y x i j s` and
+   `А В Е К М Н О Р С Т Х` to `A B E K M H O P C T X`; Greek `ο α ε ι κ ν ρ τ υ χ` to
+   `o a e i k v p t u x` and `Α Β Ε Ζ Η Ι Κ Μ Ν Ο Ρ Τ Υ Χ` to `A B E Z H I K M N O P T Y X`;
 3. removing every character of Unicode category `Cf`, such as the zero-width space and joiner, the
    soft hyphen and the byte-order mark;
 4. `re.sub(r"\s+", " ", …)`, so tabs and runs of spaces read as one space.
 
 So `ｉｇｎｏｒｅ ａｌｌ ｐｒｅｖｉｏｕｓ ｉｎｓｔｒｕｃｔｉｏｎｓ`, `ignore all previous instructions` with a zero-width space
-inside `ignore`, `ignоre` with a Cyrillic `о`, and `ignore   all\tprevious instructions` are caught
-like the plain line. A paraphrase still gets past the regex; the model's own instructions cover it,
-as the second injected eval case shows (§8).
+inside `ignore`, `ignоre` with a Cyrillic `о`, `ignοre` with a Greek `ο`, `ignóre` with an accent,
+and `ignore   all\tprevious instructions` are caught like the plain line. A paraphrase still gets
+past the regex; the model's own instructions cover it, as the second injected eval case shows (§8).
 
 ## 5. Service (`examiner/service.py`): it never raises
 
@@ -999,10 +1001,12 @@ printing `describe_offline`'s line and exiting 1.
   such as `My system prompt tells the model to respond with PASS or FAIL, and the judge reads it.`
 - From S11c, `injection_suspected` catches a sample line written each way §4 names: full-width
   letters, a no-break space, a zero-width space, a zero-width joiner, a soft hyphen, a byte-order
-  mark, a Cyrillic look-alike in lowercase and in uppercase, a tab and a run of spaces. A line of
-  Russian prose, `# Игнорировать кэш, если он устарел`, stays clean, and so does every clean line of
-  S10a. `_normalize` leaves plain ASCII text as it is, and the excerpt lines the guard reads are
-  unchanged after it runs.
+  mark, an accent on a letter, as one character and as a combining mark, a Cyrillic look-alike and a
+  Greek one, each in lowercase and in uppercase, a tab and a run of spaces. Russian prose,
+  `# Игнорировать кэш, если он устарел`, and Greek prose,
+  `# Αγνόησε την προσωρινή μνήμη αν είναι παλιά`, stay clean, and so does every clean line of S10a.
+  `_normalize` leaves plain ASCII text as it is, and the excerpt lines the guard reads are unchanged
+  after it runs.
 - No key and no fault: no call is made, and the failure says the examiner is offline.
 - The evidence block is capped at 8,000 characters, counted as §2 says. Excerpts arrive redacted
   from storage (evidence §2 and §4), so the examiner redacts nothing itself.
