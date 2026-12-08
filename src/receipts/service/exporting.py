@@ -1,5 +1,6 @@
 """Use case: the proof portfolio, a Markdown page of what a profile has shown, with no code."""
 
+from collections.abc import Mapping
 from pathlib import Path
 
 from receipts.domain.exams import describe_outcome
@@ -15,7 +16,7 @@ from receipts.service.planning import PathView, refresh_path
 from receipts.service.progress import describe_detector
 from receipts.service.session import Session
 
-type _Remotes = dict[int | None, str | None]
+type _Remotes = Mapping[int | None, str | None]
 
 _SETTLED = frozenset({StepState.DONE, StepState.SKIPPED})
 
@@ -28,15 +29,15 @@ def export_portfolio(session: Session, profile: Profile, out: Path | None = None
     remotes: _Remotes = {
         link.id: link.remote_url for link in session.store.repos.list_for(profile.id)
     }
-    blocks = [*_write_head(session, profile, view), *_write_body(session, profile, view, remotes)]
+    blocks = [*_format_head(session, profile, view), *_format_body(session, profile, view, remotes)]
     text = "\n\n".join("\n".join(block) for block in blocks)
     if out is not None:
         _write_file(out, text)
     return text
 
 
-def _write_head(session: Session, profile: Profile, view: PathView) -> list[list[str]]:
-    """Write the title, the goal and the counts, each as a block."""
+def _format_head(session: Session, profile: Profile, view: PathView) -> list[list[str]]:
+    """Format the title, the goal and the counts, each as a block."""
     state = view.progress
     done = sum(entry.state in _SETTLED for entry in state.steps)
     counts = describe_proof_counts(state.by_proof)
@@ -50,17 +51,17 @@ def _write_head(session: Session, profile: Profile, view: PathView) -> list[list
     ]
 
 
-def _write_body(
+def _format_body(
     session: Session, profile: Profile, view: PathView, remotes: _Remotes
 ) -> list[list[str]]:
-    """Write a section for each step that has a receipt, then the steps still to do."""
+    """Format a section for each step that has a receipt, then the steps still to do."""
     receipts = session.store.receipts.list_for(profile.id)
     blocks: list[list[str]] = []
     todo: list[str] = []
     for position, step in enumerate(view.path.steps, start=1):
         receipt = receipts.get(step.key)
         if receipt is not None:
-            blocks.append(_write_section(session, position, step, receipt, remotes))
+            blocks.append(_format_section(session, position, step, receipt, remotes))
         if receipt is None or receipt.proof is Proof.REJECTED:
             todo.append(f"- {position}. {describe_step(step, session.graph)}")
     if todo:
@@ -68,28 +69,28 @@ def _write_body(
     return blocks
 
 
-def _write_section(
+def _format_section(
     session: Session, position: int, step: Step, receipt: Receipt, remotes: _Remotes
 ) -> list[str]:
-    """Write a step's heading, then each line of its receipt that applies."""
+    """Format a step's heading, then each line of its receipt that applies."""
     heading = f"## {position}. {describe_step(step, session.graph)} · {receipt.proof}"
-    body = _write_commit(receipt, remotes) + _write_evidence(session, receipt, remotes)
-    body += _write_exam(receipt) + _write_defense(receipt)
+    body = _format_commit(receipt, remotes) + _format_evidence(session, receipt, remotes)
+    body += _format_exam(receipt) + _format_defense(receipt)
     if receipt.skipped_reason is not None:
         body.append(f"- Skipped: {_clean(receipt.skipped_reason)}")
     return [heading, "", *body] if body else [heading]
 
 
-def _write_commit(receipt: Receipt, remotes: _Remotes) -> list[str]:
-    """Write the receipt's commit, linked when its repository is on GitHub."""
+def _format_commit(receipt: Receipt, remotes: _Remotes) -> list[str]:
+    """Format the receipt's commit, linked when its repository is on GitHub."""
     if receipt.commit_sha is None:
         return []
     link = build_commit_link(remotes.get(receipt.repo_id), receipt.commit_sha)
     return [f"- Commit: {_link_code(receipt.commit_sha[:7], link)}"]
 
 
-def _write_evidence(session: Session, receipt: Receipt, remotes: _Remotes) -> list[str]:
-    """Write one line for each hit the receipt links: where it is and what it shows."""
+def _format_evidence(session: Session, receipt: Receipt, remotes: _Remotes) -> list[str]:
+    """Format one line for each hit the receipt links: where it is and what it shows."""
     if receipt.id is None:
         return []
     lines = []
@@ -101,8 +102,8 @@ def _write_evidence(session: Session, receipt: Receipt, remotes: _Remotes) -> li
     return lines
 
 
-def _write_exam(receipt: Receipt) -> list[str]:
-    """Write the receipt's verdict, with the outcome read as the exam block reads it."""
+def _format_exam(receipt: Receipt) -> list[str]:
+    """Format the receipt's verdict, with the outcome read as the exam block reads it."""
     record = read_record(receipt)
     if record is None:
         return []
@@ -114,8 +115,8 @@ def _write_exam(receipt: Receipt) -> list[str]:
     ]
 
 
-def _write_defense(receipt: Receipt) -> list[str]:
-    """Write the receipt's defense when it has been graded."""
+def _format_defense(receipt: Receipt) -> list[str]:
+    """Format the receipt's defense when it has been graded."""
     stored = read_defense(receipt)
     grade = None if stored is None else view_defense(stored).grade
     if grade is None or grade.mark is None:
