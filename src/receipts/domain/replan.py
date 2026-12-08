@@ -95,6 +95,8 @@ def describe_change(old: PlanInputs | None, new: PlanInputs, graph: SkillGraph) 
     changes: list[str] = []
     if old.goal_key != new.goal_key:
         changes.append(f"goal changed to {new.goal_title}")
+    elif old.targets != new.targets:
+        changes.append("the goal's skills changed")
     retargeted = {
         skill_id
         for skill_id in new.added.keys() & old.added.keys()

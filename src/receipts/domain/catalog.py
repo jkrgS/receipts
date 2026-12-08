@@ -20,7 +20,10 @@ class UnknownGoalError(ReceiptsError):
         hint = (
             f"Did you mean {', '.join(suggestions)}? Run receipts goals to see them all."
             if suggestions
-            else "Run receipts goals to see every goal, or use stack:<skill>."
+            else (
+                "Run receipts goals, use stack:<skill>, "
+                "or describe yours with receipts profile goal describe."
+            )
         )
         super().__init__(f"No goal matches '{text}'.", hint)
         self.text = text

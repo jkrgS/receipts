@@ -32,6 +32,11 @@ def test_unchanged_inputs_are_a_replan_on_request(graph: SkillGraph) -> None:
             id="goal-changed",
         ),
         pytest.param(
+            {"targets": {"Python": 2, "Redis": 2}},
+            "the goal's skills changed",
+            id="same-key-other-targets",
+        ),
+        pytest.param(
             {"added": {"Redis": 1, "Docker": 2, "Kubernetes": 1}}, "added Kubernetes", id="added"
         ),
         pytest.param(
@@ -96,3 +101,17 @@ def test_describe_change_merges_level_changes_and_dropped_skills_by_name(
     assert describe_change(old, new, graph) == (
         "AWS dropped from your skills; Jest level set to 2; Python level set to 3"
     )
+
+
+def test_a_new_goal_key_names_the_goal_not_its_skills(graph: SkillGraph) -> None:
+    old = make_inputs(graph, targets={"Python": 2})
+    new = make_inputs(graph, goal_key="own:x", goal_title="x", targets={"Redis": 2})
+
+    assert describe_change(old, new, graph) == "goal changed to x"
+
+
+def test_the_same_targets_in_another_order_are_no_change(graph: SkillGraph) -> None:
+    old = make_inputs(graph, targets={"Python": 2, "Redis": 2})
+    new = make_inputs(graph, targets={"Redis": 2, "Python": 2})
+
+    assert describe_change(old, new, graph) == "replanned on request"

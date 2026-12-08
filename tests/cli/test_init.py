@@ -98,7 +98,8 @@ def test_init_with_an_unknown_goal_names_the_way_out(tmp_path: Path) -> None:
     assert result.exit_code == 1
     assert squash(result.stderr) == (
         "Error: No goal matches 'xyzzy'.\n"
-        "Run receipts goals to see every goal, or use stack:<skill>."
+        "Run receipts goals, use stack:<skill>, "
+        "or describe yours with receipts profile goal describe."
     )
 
 

@@ -137,7 +137,10 @@ def test_an_unknown_goal_without_a_close_match_points_at_goals_and_stacks(
         small_catalog.goal("zzzzzz", graph)
 
     assert caught.value.suggestions == ()
-    assert caught.value.hint == "Run receipts goals to see every goal, or use stack:<skill>."
+    assert caught.value.hint == (
+        "Run receipts goals, use stack:<skill>, "
+        "or describe yours with receipts profile goal describe."
+    )
 
 
 def test_goal_suggestions_name_at_most_three_distinct_goal_keys(graph: SkillGraph) -> None:
