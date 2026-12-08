@@ -1279,8 +1279,9 @@ def main() -> int
   `git grep -I` does. It decodes the rest as UTF-8, replacing what doesn't decode.
 - `main` finds the root with `git rev-parse --show-toplevel`, lists its paths, reads their text,
   counts the work log's lines as `wc -l` does (its newlines), prints each problem to stderr prefixed
-  `guards:`, and exits 1 when there is any. Otherwise it prints `guards: {n} files checked.` and
-  exits 0. It ends with `if __name__ == "__main__": raise SystemExit(main())`.
+  `guards:`, and exits 1 when there is any. Otherwise it prints `guards: {n} files checked.`, with
+  `n` the number of listed paths, and exits 0. It ends with
+  `if __name__ == "__main__": raise SystemExit(main())`.
 - The patterns are §10's, from `scripts.agent_logs.scrub`, which a test already keeps identical to
   the check skill's. `OTHER_STACK` is new, and a test keeps it identical to the skill's Python-only
   pattern.
