@@ -131,3 +131,15 @@ def test_markup_emoji_and_long_links_print_unchanged(
     assert "- Skipped: [bold]ship[/bold] :smile:" in expected
     assert any(len(line) > 120 and line.startswith("- Evidence: [`app/") for line in expected)
     assert plain_lines(result.stdout) == expected
+
+
+@pytest.mark.usefixtures("stored_maya")
+def test_export_prints_no_revision_panel_for_the_revision_it_saves(tmp_path: Path) -> None:
+    run_cli(tmp_path, "path")
+    run_cli(tmp_path, "profile", "goal", "set", "ai-engineer-python")
+
+    result = run_cli(tmp_path, "export")
+
+    assert (result.exit_code, result.stderr) == (0, "")
+    assert "path revision 2" in result.stdout
+    assert "Revision 2:" not in result.stdout
