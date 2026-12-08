@@ -17,7 +17,7 @@ and is retried, the hook, `defend`, and the evals.
 | Stack | **Python 3.13**: uv, Typer + Rich, SQLite through `sqlite3`, pydantic-ai |
 | Interface | A CLI you run inside your practice repo, plus a git post-commit hook |
 | LLM | Claude Sonnet 5.5, falling back to Claude Haiku 5.5; every command works without a key |
-| Checks | ruff, mypy `--strict`, 3,332 tests with no network, and CI on every push |
+| Checks | ruff, mypy `--strict`, 3,348 tests with no network, and CI on every push |
 
 ## Try it in a minute
 
