@@ -1505,6 +1505,15 @@ It fails closed: whatever it can't place, read or check is left out, or stops th
   a tool call that scrubbing step 5 drops, shows as one line for each run of them, `*[left out]*`,
   so a reader sees where something is missing; what is never shown doesn't split a run. A fence
   has one backtick more than the longest run of backticks inside it, at least three.
+
+  From S11f a transcript and the index hold only text (ruling 63). `render_page` and `render_index`
+  return their text with each C0 control character other than tab and newline, U+0000 to U+001F,
+  shown as its Unicode control picture, U+2400 to U+241F, and DEL, U+007F, as U+2421, through one
+  `str.translate` table, `CONTROL_PICTURES`. So the output of `git ls-files -z` reads
+  `README.md␀src/receipts/cli.py␀`, and no file has a NUL byte that would make git, GitHub or an
+  editor treat it as binary. Trimming splits a field on line breaks first (`str.splitlines`), so a
+  carriage return in a call's input or output still ends a line there; in a message's text, which
+  isn't trimmed, it shows as `␍`.
 - **Index.** `sessions.md`, a table of the sessions in order (number, title linked to its
   transcript, agent, model, parent's number), with `[`, `]` and `|` escaped. `README.md` beside it
   is written by hand in S8, and the script never touches it. A run first removes the files an
@@ -1544,10 +1553,12 @@ Tests (`tests/agent_logs/`, with a fake exporter, fake lists and no opencode):
   without one, the account name replaced in any case and only where nothing touches it, and a tool
   call dropped for a denylisted name in its input and for one in its output;
 - a transcript's lines: a slug made from the scrubbed title, its edge dashes dropped, `session`,
-  `Untitled session`, the `unknown` fallback, a trimmed input and a trimmed output, a failed call,
-  a file part, and a user message with no text; one `*[left out]*` line for a run, two when a kept
-  item splits a run, and none for a reasoning part alone; a fence that outgrows the backticks
-  inside it;
+  `Untitled session`, the `unknown` fallback, a trimmed input and a trimmed output, a failed call, a
+  file part, and a user message with no text; one `*[left out]*` line for a run, two when a kept
+  item splits a run, and none for a reasoning part alone; a fence that outgrows the backticks inside
+  it; from S11f, a NUL byte in a call's output, an escape and a DEL in a message's text, and a
+  control character in a session's title, each shown as its control picture, in a transcript and in
+  the index, while tabs and newlines stay as they are;
 - the index with its escapes; the earlier run's files removed, a hand-written `2026-notes.md` and
   `README.md` kept; the check refusing to write, for the account name in another case too; and
   each failure's one line, with no traceback.

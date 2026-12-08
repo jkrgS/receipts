@@ -408,7 +408,8 @@ review approves, so a part that runs out of time is left out whole.
   the README names `profile goal describe` in its capabilities table, in "Use it on your own code"
   and in the examiner's section
 - [x] S11e: two more eval runs of the default pair, and the README's Evals section from them
-- [ ] S11f: the agent logs rendered again, read by the privacy review before they are committed
+- [ ] S11f: the agent logs rendered again, read by the privacy review before they are committed; the
+  renderer writes control characters as their control pictures (architecture §10, ruling 63)
 - [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
   findings, and CI is green after the push
 
@@ -807,3 +808,8 @@ Choices made while building, a short paragraph each. Real decisions also go in t
 62. **S11a, day 5 night:** the README plays the video from GitHub's own upload of the release's
     file, because a release asset only downloads. The YouTube link stays in the submission form
     alone, as it always has, and the release link stays under the player.
+63. **S11f, day 5 night:** the privacy review's seventh round found that a reviewer's
+    `git ls-files -z` had put 26 NUL bytes into its transcript, which can make GitHub or an editor
+    treat the whole file as binary. The renderer now shows every control character but tab and
+    newline as its Unicode control picture, so the call stays as it ran, readable, rather than cut.
+    No other transcript held a control character, so the fix changes that one line.
