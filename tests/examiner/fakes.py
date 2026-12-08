@@ -6,7 +6,13 @@ from pathlib import Path
 
 from pydantic import BaseModel
 from pydantic_ai import Agent, RunContext
-from pydantic_ai.messages import ModelMessage, ModelRequest, ModelResponse, ToolCallPart
+from pydantic_ai.messages import (
+    ModelMessage,
+    ModelRequest,
+    ModelResponse,
+    ToolCallPart,
+    UserPromptPart,
+)
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.models.test import TestModel
 from pydantic_ai.settings import ModelSettings
@@ -46,6 +52,7 @@ class Script:
     name: str = "fake-examiner"
     calls: int = 0
     instructions: str | None = None  # of the last request
+    prompt: str | None = None  # the user prompt of the first request
 
     def model(self) -> FunctionModel:
         """Return the model that plays this script."""
@@ -56,6 +63,12 @@ class Script:
         self.calls += 1
         request = messages[-1]
         self.instructions = request.instructions if isinstance(request, ModelRequest) else None
+        first = messages[0]
+        if isinstance(first, ModelRequest):
+            self.prompt = next(
+                (str(part.content) for part in first.parts if isinstance(part, UserPromptPart)),
+                None,
+            )
         match step:
             case Exception():
                 raise step

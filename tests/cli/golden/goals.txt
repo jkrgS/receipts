@@ -11,3 +11,4 @@ cached-api project An API with a Redis cache Python 2, FastAPI 2, REST API 2, Re
 cli-tool project A command-line tool with tests and CI Python 3, Automation Testing 2, SQLite 1, Git 2, GitHub Actions 2
 llm-assistant project An LLM assistant behind an API Python 2, AI Engineering 2, OpenAI API 1, FastAPI 2, REST API 1, Automation Testing 1
 containerized-service project A containerized service with CI Docker 2, GitHub Actions 2, Git 2, Python 2, FastAPI 1, Automation Testing 2
+Or describe your own: receipts profile goal describe "a FastAPI service with Redis".

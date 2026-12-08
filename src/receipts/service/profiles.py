@@ -4,6 +4,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from receipts.domain.own_goals import is_own_key
 from receipts.domain.profile import Goal, Profile, RepoLink
 from receipts.domain.skills import Skill
 from receipts.errors import ReceiptsError, format_path
@@ -137,13 +138,29 @@ def _store_link(session: Session, profile_id: int, reading: _RepoReading) -> Rep
 
 
 def _make_profile(session: Session, stored: StoredProfile) -> Profile:
-    """Turn a stored profile into a domain profile, resolving its goal through the catalog."""
-    goal = None
-    if stored.goal_key is not None:
-        goal = session.catalog.goal(stored.goal_key, session.graph)
+    """Turn a stored profile into a domain profile, resolving its goal."""
     return Profile(
-        stored.id, stored.handle, stored.experience_years, stored.daily_minutes, stored.skills, goal
+        stored.id,
+        stored.handle,
+        stored.experience_years,
+        stored.daily_minutes,
+        stored.skills,
+        _read_goal(session, stored),
     )
+
+
+def _read_goal(session: Session, stored: StoredProfile) -> Goal | None:
+    """Return the goal a stored key names: an own goal from the store, else a catalog goal."""
+    if (key := stored.goal_key) is None:
+        return None
+    if not is_own_key(key):
+        return session.catalog.goal(key, session.graph)
+    if (goal := session.store.own_goals.get(stored.id, key)) is None:
+        raise ReceiptsError(
+            f"{stored.handle}'s goal is missing.",
+            "Run receipts profile goal set GOAL or receipts profile goal describe TEXT.",
+        )
+    return goal
 
 
 def _make_unknown_profile_error(handle: str) -> ReceiptsError:

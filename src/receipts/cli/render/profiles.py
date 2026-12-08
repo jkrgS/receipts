@@ -8,6 +8,7 @@ from receipts.domain.hits import SHORT_SHA
 from receipts.domain.profile import LEVEL_NAMES, Goal, Profile, RepoLink
 from receipts.domain.skills import Skill, SkillGraph
 from receipts.errors import format_path
+from receipts.service.own_goals import GoalDescribed
 
 
 def print_linked(link: RepoLink) -> None:
@@ -81,6 +82,29 @@ def print_goal_set(goal: Goal) -> None:
     console.print(f"Goal set to {goal.title}.")
 
 
+def print_goal_described(described: GoalDescribed, graph: SkillGraph) -> None:
+    """Say how a goal in the learner's own words was read, and which skills it targets."""
+    title = f'Goal set to "{described.goal.title}"'
+    if described.failure is None:
+        failed = (
+            f", after {', '.join(described.failed_models)} failed"
+            if described.failed_models
+            else ""
+        )
+        console.print(f"{title}, read by {described.model}{failed}:")
+    else:
+        console.print(
+            f"{title} from the skills it names, "
+            f"because the examiner couldn't read it ({described.failure})."
+        )
+    table = make_table("Skill", "Target", "Why")
+    for skill_id, level in described.goal.targets.items():
+        why = described.reasons.get(skill_id, "named in your goal")
+        table.add_row(graph[skill_id].name, f"{level} {LEVEL_NAMES[level]}", why)
+    console.print(table)
+    console.print("Next: receipts gap.")
+
+
 def print_daily_set(minutes: int) -> None:
     """Say the new daily budget."""
     console.print(f"Daily budget set to {minutes} minutes.")
@@ -95,3 +119,6 @@ def print_goals(catalog: Catalog, graph: SkillGraph) -> None:
         )
         table.add_row(template.key, template.kind.value, template.title, targets)
     console.print(table)
+    console.print(
+        'Or describe your own: receipts profile goal describe "a FastAPI service with Redis".'
+    )

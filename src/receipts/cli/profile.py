@@ -7,7 +7,7 @@ import typer
 
 from receipts.cli.context import command_session, get_options
 from receipts.cli.render import profiles as render_profiles
-from receipts.service import profiles
+from receipts.service import own_goals, profiles
 
 profile_app = typer.Typer(help="Show, list and edit profiles.", no_args_is_help=True)
 skill_app = typer.Typer(help="Edit the skills of the profile.", no_args_is_help=True)
@@ -100,6 +100,18 @@ def set_goal(
     with command_session(ctx) as session:
         profile = profiles.load_profile(session, get_options(ctx).handle)
         render_profiles.print_goal_set(profiles.set_goal(session, profile, goal))
+
+
+@goal_app.command("describe")
+def describe_goal(
+    ctx: typer.Context,
+    text: Annotated[str, typer.Argument(help="Your goal, in your own words.")],
+) -> None:
+    """Set a goal in your own words; the examiner reads it onto the graph's skills."""
+    with command_session(ctx) as session:
+        profile = profiles.load_profile(session, get_options(ctx).handle)
+        described = own_goals.describe_goal(session, profile, text)
+        render_profiles.print_goal_described(described, session.graph)
 
 
 @profile_app.command("daily")

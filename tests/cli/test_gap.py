@@ -15,6 +15,14 @@ def test_goals_lists_every_template_with_its_targets_in_order(tmp_path: Path) ->
     assert squash(result.stdout) == read_golden("goals.txt")
 
 
+def test_goals_ends_with_the_line_that_points_at_describe(tmp_path: Path) -> None:
+    lines = squash(run_cli(tmp_path, "goals").stdout).splitlines()
+
+    assert lines[-1] == (
+        'Or describe your own: receipts profile goal describe "a FastAPI service with Redis".'
+    )
+
+
 @pytest.mark.usefixtures("stored_maya")
 def test_gap_shows_the_table_the_transfer_notes_and_the_covered_skills(tmp_path: Path) -> None:
     result = run_cli(tmp_path, "gap")
