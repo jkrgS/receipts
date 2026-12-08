@@ -6,3 +6,8 @@ typescript-fullstack role Full-stack TypeScript TypeScript 3, React.js 3, Node.j
 platform-engineer role Platform engineer Linux 3, Bash 2, Docker 3, Kubernetes 2, Terraform 2, GitHub Actions 3, AWS 2, Grafana 1, Git 3
 rag-chatbot project A RAG chatbot over your docs Python 2, AI Engineering 2, RAG 3, OpenAI API 2, FastAPI 2, Docker 1
 rest-api-service project A REST API with auth and a database REST API 3, FastAPI 2, Python 2, SQL 2, PostgreSQL 2, JWT 2, Automation Testing 2, Docker 1
+data-pipeline project A data pipeline from files into PostgreSQL Python 2, Pandas 2, SQL 2, PostgreSQL 2, Automation Testing 1, Git 1
+cached-api project An API with a Redis cache Python 2, FastAPI 2, REST API 2, Redis 1, Automation Testing 2, Docker 1
+cli-tool project A command-line tool with tests and CI Python 3, Automation Testing 2, SQLite 1, Git 2, GitHub Actions 2
+llm-assistant project An LLM assistant behind an API Python 2, AI Engineering 2, OpenAI API 1, FastAPI 2, REST API 1, Automation Testing 1
+containerized-service project A containerized service with CI Docker 2, GitHub Actions 2, Git 2, Python 2, FastAPI 1, Automation Testing 2

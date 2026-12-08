@@ -11,6 +11,11 @@ GOALS = [
     ("platform-engineer", GoalKind.ROLE, "Platform engineer"),
     ("rag-chatbot", GoalKind.PROJECT, "A RAG chatbot over your docs"),
     ("rest-api-service", GoalKind.PROJECT, "A REST API with auth and a database"),
+    ("data-pipeline", GoalKind.PROJECT, "A data pipeline from files into PostgreSQL"),
+    ("cached-api", GoalKind.PROJECT, "An API with a Redis cache"),
+    ("cli-tool", GoalKind.PROJECT, "A command-line tool with tests and CI"),
+    ("llm-assistant", GoalKind.PROJECT, "An LLM assistant behind an API"),
+    ("containerized-service", GoalKind.PROJECT, "A containerized service with CI"),
 ]
 
 TARGETS = {
@@ -27,6 +32,13 @@ TARGETS = {
     "rag-chatbot": "Python 2, AI Engineering 2, RAG 3, OpenAI API 2, FastAPI 2, Docker 1",
     "rest-api-service": "REST API 3, FastAPI 2, Python 2, SQL 2, PostgreSQL 2, JWT 2,"
     " Automation Testing 2, Docker 1",
+    "data-pipeline": "Python 2, Pandas 2, SQL 2, PostgreSQL 2, Automation Testing 1, Git 1",
+    "cached-api": "Python 2, FastAPI 2, REST API 2, Redis 1, Automation Testing 2, Docker 1",
+    "cli-tool": "Python 3, Automation Testing 2, SQLite 1, Git 2, GitHub Actions 2",
+    "llm-assistant": "Python 2, AI Engineering 2, OpenAI API 1, FastAPI 2, REST API 1,"
+    " Automation Testing 1",
+    "containerized-service": "Docker 2, GitHub Actions 2, Git 2, Python 2, FastAPI 1,"
+    " Automation Testing 2",
 }
 
 PAIRS = [
@@ -57,11 +69,11 @@ PAIRS = [
 ]
 
 
-def test_the_packaged_goals_are_the_v1_set_in_file_order(catalog: Catalog) -> None:
+def test_the_packaged_goals_are_the_set_in_file_order(catalog: Catalog) -> None:
     assert [(goal.key, goal.kind, goal.title) for goal in catalog.goals] == GOALS
 
 
-def test_the_packaged_goals_have_the_v1_targets(catalog: Catalog, graph: SkillGraph) -> None:
+def test_the_packaged_goals_have_the_specified_targets(catalog: Catalog, graph: SkillGraph) -> None:
     def format_targets(targets: dict[int, int]) -> str:
         """Write targets as `Name level, ...`, in order."""
         return ", ".join(f"{graph[skill_id].name} {level}" for skill_id, level in targets.items())
@@ -73,6 +85,11 @@ def test_the_packaged_aliases_find_their_goals(catalog: Catalog, graph: SkillGra
     assert catalog.goal("fastapi developer", graph).key == "python-backend"
     assert catalog.goal("SRE", graph).key == "platform-engineer"
     assert catalog.goal("crud api", graph).key == "rest-api-service"
+    assert catalog.goal("csv to postgres", graph).key == "data-pipeline"
+    assert catalog.goal("redis cache", graph).key == "cached-api"
+    assert catalog.goal("python cli", graph).key == "cli-tool"
+    assert catalog.goal("ai assistant", graph).key == "llm-assistant"
+    assert catalog.goal("dockerized service", graph).key == "containerized-service"
 
 
 def test_the_packaged_analogues_are_the_v1_pairs_in_file_order(

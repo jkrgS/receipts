@@ -113,3 +113,72 @@ aliases = ["rest api service", "api with auth", "crud api"]
 "JWT" = 2
 "Automation Testing" = 2
 "Docker" = 1
+
+[[goal]]
+key = "data-pipeline"
+kind = "project"
+title = "A data pipeline from files into PostgreSQL"
+aliases = ["data pipeline", "etl pipeline", "csv to postgres"]
+
+[goal.targets]
+"Python" = 2
+"Pandas" = 2
+"SQL" = 2
+"PostgreSQL" = 2
+"Automation Testing" = 1
+"Git" = 1
+
+[[goal]]
+key = "cached-api"
+kind = "project"
+title = "An API with a Redis cache"
+aliases = ["cached api", "redis cache", "api with a cache"]
+
+[goal.targets]
+"Python" = 2
+"FastAPI" = 2
+"REST API" = 2
+"Redis" = 1
+"Automation Testing" = 2
+"Docker" = 1
+
+[[goal]]
+key = "cli-tool"
+kind = "project"
+title = "A command-line tool with tests and CI"
+aliases = ["cli tool", "command line tool", "python cli"]
+
+[goal.targets]
+"Python" = 3
+"Automation Testing" = 2
+"SQLite" = 1
+"Git" = 2
+"GitHub Actions" = 2
+
+[[goal]]
+key = "llm-assistant"
+kind = "project"
+title = "An LLM assistant behind an API"
+aliases = ["llm assistant", "ai assistant", "llm api"]
+
+[goal.targets]
+"Python" = 2
+"AI Engineering" = 2
+"OpenAI API" = 1
+"FastAPI" = 2
+"REST API" = 1
+"Automation Testing" = 1
+
+[[goal]]
+key = "containerized-service"
+kind = "project"
+title = "A containerized service with CI"
+aliases = ["containerized service", "dockerized service", "ci pipeline"]
+
+[goal.targets]
+"Docker" = 2
+"GitHub Actions" = 2
+"Git" = 2
+"Python" = 2
+"FastAPI" = 1
+"Automation Testing" = 2
