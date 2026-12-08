@@ -49,6 +49,8 @@ max-args = 8
 "scripts/githooks/*.py" = ["S603", "S607"]
 # It runs opencode and git with argument lists to export the agent sessions (§10).
 "scripts/agent_logs/export.py" = ["S603", "S607"]
+# The guards run git with argument lists to list the files they check (§9).
+"scripts/guards.py" = ["S603", "S607"]
 # Tests assert, compare with literal values, and drive git and the CLI in subprocesses.
 "tests/**/*.py" = ["S101", "PLR2004", "S603", "S607"]
 

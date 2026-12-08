@@ -44,3 +44,5 @@ jobs:
             RANGE="$BEFORE_SHA..$PUSH_SHA"
           fi
           uv run --quiet --script scripts/githooks/commit_msg.py --range "$RANGE"
+      - name: Guards
+        run: uv run --locked python -m scripts.guards
