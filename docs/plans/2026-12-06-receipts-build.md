@@ -402,7 +402,7 @@ review approves, so a part that runs out of time is left out whole.
 - [ ] S11a: the README: the video plays on the page, a CI badge, a "Code" column in the
   capabilities table, and the test count explained
 - [ ] S11b: five more project goals, each checkable from code at every step (planning §2, ruling 59)
-- [ ] S11c: the guard normalizes text before it matches (examiner §4)
+- [ ] S11c: the guard normalizes text before it matches (examiner §4 and §9, ruling 60)
 - [ ] S11d: E7, a goal in the learner's own words, read by the LLM, with a keyword match as the
   fallback
 - [ ] S11e: two more eval runs of the default pair, and the README's Evals section from them
@@ -782,3 +782,8 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     level they target, and at the levels their prerequisites take, so every step of their paths can
     be checked against code. The v1 goals keep their targets, some above the curated levels, because
     those are what the role or project needs; the generic step covers the rest.
+60. **S11c, day 5 night:** the guard reads each line after normalizing it, because a phrase written
+    in full-width letters, split by a zero-width character or spelled with a Cyrillic look-alike
+    reads the same to a model and differently to a regex. The table of look-alikes holds only the
+    Cyrillic letters that pass for Latin ones, so other scripts stay as they are and can't raise a
+    false alarm. A paraphrase is still the model's to catch.
