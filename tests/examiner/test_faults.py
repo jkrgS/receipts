@@ -1,13 +1,16 @@
 from pathlib import Path
 
 import pytest
+from pydantic_ai import capture_run_messages
+from pydantic_ai.exceptions import UnexpectedModelBehavior
+from pydantic_ai.messages import ToolReturnPart
 from pydantic_ai.models.function import FunctionModel
 
-from receipts.examiner.agents import build_examiner, model_settings
+from receipts.examiner.agents import build_examiner, build_goal_reader, model_settings
 from receipts.examiner.faults import build_fault_models
-from receipts.examiner.service import examine
+from receipts.examiner.service import examine, read_goal
 from tests.examiner.fakes import GOOD, Script, make_settings
-from tests.examiner.samples import make_context
+from tests.examiner.samples import make_context, make_goal_context
 
 _PRIMARY = "claude-sonnet-5-5 (simulated)"
 _SECONDARY = "claude-haiku-5-5 (simulated)"
@@ -123,3 +126,38 @@ def test_no_fallback_setting_gives_no_fallback_fake(tmp_path: Path) -> None:
 def test_without_a_fault_there_are_no_fakes(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="no fault"):
         build_fault_models(make_settings(tmp_path))
+
+
+@pytest.mark.parametrize("env", [{}, _NO_FALLBACK])
+def test_under_ungrounded_a_goal_reader_fails_with_the_goal_wording(
+    env: dict[str, str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    settings = make_settings(tmp_path, RECEIPTS_LLM_FAULT="ungrounded", **env)
+
+    answer = read_goal(make_goal_context(), settings)
+
+    assert (answer.output, answer.failure) == (
+        None,
+        "the examiner's answers named skills outside the graph after 3 tries",
+    )
+
+
+def test_under_ungrounded_a_goal_readers_fake_answers_a_skill_the_graph_lacks(
+    tmp_path: Path,
+) -> None:
+    settings = make_settings(tmp_path, RECEIPTS_LLM_FAULT="ungrounded")
+    primary, _ = build_fault_models(settings)
+    reader = build_goal_reader(primary, None, model_settings(settings))
+
+    with capture_run_messages() as messages, pytest.raises(UnexpectedModelBehavior):
+        reader.run_sync("p", deps=make_goal_context())
+
+    retries = [
+        part
+        for message in messages
+        for part in message.parts
+        if isinstance(part, ToolReturnPart) and part.outcome == "retried"
+    ]
+    assert len(retries) == 2
+    assert all("not in it: Simulated skill." in str(part.content) for part in retries)

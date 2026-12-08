@@ -8,7 +8,7 @@ from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCall
 from pydantic_ai.models import Model
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
-from receipts.examiner.schema import Citation, Verdict
+from receipts.examiner.schema import Citation, GoalReading, GoalSkill, Verdict
 from receipts.settings import Fault, Settings
 
 _UNGROUNDED = Verdict(
@@ -17,6 +17,10 @@ _UNGROUNDED = Verdict(
     reasoning="Simulated: the citation below is on a line that no excerpt holds.",
     citations=[Citation(path="simulated.py", line=999, quote="not in the evidence")],
     next_micro_task="Simulated: nothing to change.",
+)
+
+_UNGROUNDED_GOAL = GoalReading(
+    skills=[GoalSkill(name="Simulated skill", level=2, why="Simulated: not in the graph.")]
 )
 
 
@@ -29,9 +33,10 @@ def _make_fake(name: str, fault: Fault, timeout_s: float) -> FunctionModel:
             case Fault.API_ERROR | Fault.PRIMARY_DOWN:
                 raise ModelAPIError(name, "simulated outage")
             case Fault.UNGROUNDED:
-                return ModelResponse(
-                    parts=[ToolCallPart(info.output_tools[0].name, _UNGROUNDED.model_dump())]
-                )
+                tool = info.output_tools[0]
+                is_goal = "skills" in tool.parameters_json_schema.get("properties", {})
+                answer = _UNGROUNDED_GOAL if is_goal else _UNGROUNDED
+                return ModelResponse(parts=[ToolCallPart(tool.name, answer.model_dump())])
             case Fault.INVALID:
                 return ModelResponse(parts=[TextPart("I can't judge this code.")])
             case Fault.REFUSAL:

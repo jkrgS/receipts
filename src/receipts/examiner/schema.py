@@ -105,3 +105,25 @@ class Defense(BaseModel):
     asked_by: str | None  # None: the template question
     grade: Grade | None = None
     graded_by: str | None = None
+
+
+class GoalSkill(BaseModel):
+    """A skill of the graph that a goal needs, at the level it needs."""
+
+    name: str = Field(min_length=1, max_length=60)
+    level: int = Field(ge=1, le=3)
+    why: str = Field(min_length=1, max_length=160)
+
+
+class GoalReading(BaseModel):
+    """The skills a goal in the learner's own words needs."""
+
+    skills: list[GoalSkill] = Field(min_length=1, max_length=8)
+
+
+@dataclass(frozen=True, slots=True)
+class GoalContext:
+    """The goal and the graph's skill names: the goal reader's deps."""
+
+    text: str  # the goal, its whitespace collapsed
+    skills: tuple[str, ...]  # every skill name in the graph, in its order

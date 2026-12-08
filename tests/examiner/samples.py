@@ -6,6 +6,9 @@ from receipts.examiner.schema import (
     Citation,
     ExamContext,
     Excerpt,
+    GoalContext,
+    GoalReading,
+    GoalSkill,
     Grade,
     GradeContext,
     Question,
@@ -16,6 +19,7 @@ type Outcome = Literal["pass", "needs_work", "not_evidence"]
 type Mark = Literal["pass", "partial", "fail"]
 
 CODE = ("def add(a: int, b: int) -> int:", "    return a + b")
+GRAPH_NAMES = ("Python", "FastAPI", "Redis", "Docker", "Node.js")
 
 
 def make_excerpt(
@@ -84,3 +88,19 @@ def make_grade_context(
 ) -> GradeContext:
     """Build the grader's deps: the sample question, `answer` and the sample excerpt by default."""
     return GradeContext(make_question(), answer, evidence or (make_excerpt(),))
+
+
+def make_goal_context(text: str = "a FastAPI service with Redis") -> GoalContext:
+    """Build a goal context over five skill names, the words collapsed as the service has them."""
+    return GoalContext(text, GRAPH_NAMES)
+
+
+def make_goal_reading(*names: str) -> GoalReading:
+    """Build a reading that names each skill at level 2 (FastAPI and Redis by default)."""
+    return GoalReading(
+        skills=[GoalSkill(name=name, level=2, why=f"{name} is needed.") for name in names]
+        or [
+            GoalSkill(name="FastAPI", level=2, why="It serves the API."),
+            GoalSkill(name="Redis", level=2, why="It caches."),
+        ]
+    )

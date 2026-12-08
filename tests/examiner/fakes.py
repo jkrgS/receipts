@@ -12,8 +12,21 @@ from pydantic_ai.models.test import TestModel
 from pydantic_ai.settings import ModelSettings
 from pydantic_ai.usage import RunUsage
 
-from receipts.examiner.agents import build_examiner, build_grader, build_questioner
-from receipts.examiner.schema import ExamContext, Grade, GradeContext, Question, Verdict
+from receipts.examiner.agents import (
+    build_examiner,
+    build_goal_reader,
+    build_grader,
+    build_questioner,
+)
+from receipts.examiner.schema import (
+    ExamContext,
+    GoalContext,
+    GoalReading,
+    Grade,
+    GradeContext,
+    Question,
+    Verdict,
+)
 from receipts.settings import Settings
 from tests.examiner.samples import make_verdict
 
@@ -80,6 +93,15 @@ def make_questioner(
 def make_grader(primary: Script, fallback: Script | None = None) -> Agent[GradeContext, Grade]:
     """Build the real grader on scripted models."""
     return build_grader(
+        primary.model(), fallback.model() if fallback else None, ModelSettings(max_tokens=1200)
+    )
+
+
+def make_goal_reader(
+    primary: Script, fallback: Script | None = None
+) -> Agent[GoalContext, GoalReading]:
+    """Build the real goal reader on scripted models."""
+    return build_goal_reader(
         primary.model(), fallback.model() if fallback else None, ModelSettings(max_tokens=1200)
     )
 

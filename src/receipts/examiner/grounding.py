@@ -1,5 +1,6 @@
 """Grounding: a verdict may only cite lines that are in the evidence, quoted exactly."""
 
+from collections import Counter
 from collections.abc import Sequence
 
 from pydantic_ai import ModelRetry, RunContext
@@ -8,6 +9,8 @@ from receipts.examiner.schema import (
     Citation,
     ExamContext,
     Excerpt,
+    GoalContext,
+    GoalReading,
     Grade,
     Question,
     Verdict,
@@ -88,3 +91,17 @@ def validate_grade(grade: Grade) -> Grade:
             "A pass misses no key point: leave missed_points empty, or lower the outcome."
         )
     return grade
+
+
+def validate_goal(ctx: RunContext[GoalContext], reading: GoalReading) -> GoalReading:
+    """Ask the model to retry a reading that names a skill outside the list or one twice."""
+    names = [skill.name for skill in reading.skills]
+    known = set(ctx.deps.skills)
+    if unknown := list(dict.fromkeys(name for name in names if name not in known)):
+        raise ModelRetry(
+            "Use only names from the list, spelled as it spells them; "
+            f"not in it: {', '.join(unknown)}."
+        )
+    if repeated := [name for name, count in Counter(names).items() if count > 1]:
+        raise ModelRetry(f"Name each skill once; repeated: {', '.join(repeated)}.")
+    return reading
