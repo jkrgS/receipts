@@ -21,8 +21,8 @@ _SETTLED = frozenset({StepState.DONE, StepState.SKIPPED})
 
 def export_portfolio(session: Session, profile: Profile, out: Path | None = None) -> str:
     """Return the profile's proof portfolio as Markdown, and write it to `out` when one is given."""
-    if out is not None and not out.parent.exists():
-        raise ReceiptsError(f"{format_path(out.parent)} doesn't exist.")
+    if out is not None and not out.parent.is_dir():
+        raise ReceiptsError(f"{format_path(out.parent)} isn't a folder.")
     view = refresh_path(session, profile)
     remotes: _Remotes = {
         link.id: link.remote_url for link in session.store.repos.list_for(profile.id)

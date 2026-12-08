@@ -94,7 +94,7 @@ def test_out_in_a_missing_folder_is_an_error(tmp_path: Path) -> None:
 
     assert result.exit_code == 1
     assert result.stdout == ""
-    assert squash(result.stderr) == f"Error: {format_path(missing)} doesn't exist."
+    assert squash(result.stderr) == f"Error: {format_path(missing)} isn't a folder."
 
 
 def test_out_naming_a_folder_is_a_usage_error(tmp_path: Path) -> None:

@@ -32,16 +32,19 @@ def test_out_overwrites_a_file_that_is_there(
     assert "old text" not in out.read_text(encoding="utf-8")
 
 
-def test_out_in_a_missing_folder_raises_before_anything_is_saved(
-    session: Session, stored_maya: Profile, tmp_path: Path
+@pytest.mark.parametrize("kind", ["missing", "file"])
+def test_out_in_no_folder_raises_before_anything_is_saved(
+    session: Session, stored_maya: Profile, tmp_path: Path, kind: str
 ) -> None:
-    out = tmp_path / "missing" / "portfolio.md"
+    parent = tmp_path / "parent"
+    if kind == "file":
+        parent.write_text("not a folder", encoding="utf-8")
 
     with pytest.raises(ReceiptsError) as raised:
-        export_portfolio(session, stored_maya, out)
+        export_portfolio(session, stored_maya, parent / "portfolio.md")
 
-    assert raised.value.message == f"{format_path(tmp_path / 'missing')} doesn't exist."
-    assert not out.parent.exists()
+    assert raised.value.message == f"{format_path(parent)} isn't a folder."
+    assert parent.is_file() is (kind == "file")
     assert session.store.paths.get_current(stored_maya.id) is None
 
 
