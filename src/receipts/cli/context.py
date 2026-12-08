@@ -45,21 +45,14 @@ def get_options(ctx: typer.Context) -> Options:
 
 
 @contextmanager
-def command_session(ctx: typer.Context, *, hook: bool = False) -> Iterator[Session]:
-    """Open a session for one command, and turn its failures into a message and an exit code."""
-    options = get_options(ctx)
-    env = (
-        {**os.environ, "RECEIPTS_HOME": str(options.home)}
-        if options.home is not None
-        else os.environ
-    )
+def handle_errors(ctx: typer.Context, *, hook: bool = False) -> Iterator[None]:
+    """Turn a command's failures into a message and an exit code, without opening a session."""
     try:
-        with open_session(Settings.from_env(env), date.today()) as session:
-            yield session
+        yield
     except (typer.Exit, typer.Abort, typer.TyperException):
         raise
     except Exception as error:
-        if options.debug:
+        if get_options(ctx).debug:
             raise
         if isinstance(error, ReceiptsError):
             message, hint = error.message, error.hint
@@ -71,3 +64,19 @@ def command_session(ctx: typer.Context, *, hook: bool = False) -> Iterator[Sessi
         else:
             render.print_error(message, hint)
         raise typer.Exit(0 if hook else 1) from None
+
+
+@contextmanager
+def command_session(ctx: typer.Context, *, hook: bool = False) -> Iterator[Session]:
+    """Open a session for one command, and turn its failures into a message and an exit code."""
+    options = get_options(ctx)
+    env = (
+        {**os.environ, "RECEIPTS_HOME": str(options.home)}
+        if options.home is not None
+        else os.environ
+    )
+    with (
+        handle_errors(ctx, hook=hook),
+        open_session(Settings.from_env(env), date.today()) as session,
+    ):
+        yield session
