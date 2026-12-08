@@ -7,6 +7,7 @@ MAX_WIDTH = 100
 MAX_LINES = 200
 WORKLOG = ".worklog/README.md"
 STARTER_KIT = "docs/challenge/"
+TRANSCRIPTS = "agent-logs/"
 COMMITS_PREFIX = "- **Commits:**"
 FENCE = re.compile(r"`{3,}|~{3,}")
 HEADING = re.compile(r"#{1,6}(\s|$)")
@@ -25,8 +26,8 @@ def _is_closing_fence(stripped: str, fence: str) -> bool:
 
 
 def find_wide_lines(path: str, text: str) -> list[str]:
-    """Return `<path>:<line> (<width>)` for over-wide prose; starter kit and listed forms exempt."""
-    if path.startswith(STARTER_KIT):
+    """Return `<path>:<line> (<width>)` for wide prose; kit, transcripts and forms exempt."""
+    if path.startswith((STARTER_KIT, TRANSCRIPTS)):
         return []
     lines = text.splitlines()
     skipped = _count_frontmatter(lines)

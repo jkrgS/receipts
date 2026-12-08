@@ -105,6 +105,21 @@ def test_the_starter_kit_is_exempt_and_nothing_near_it(path: str, expected: list
     assert find_wide_lines(path, f"{LONG}\n") == expected
 
 
+@pytest.mark.parametrize(
+    ("path", "expected"),
+    [
+        ("agent-logs/01-plan.md", []),
+        ("agent-logs/README.md", []),
+        ("agent-logs/notes/deep.md", []),
+        ("agent-logs-extra.md", ["agent-logs-extra.md:1 (101)"]),
+        ("docs/agent-logs/01-plan.md", ["docs/agent-logs/01-plan.md:1 (101)"]),
+    ],
+    ids=["transcript", "readme", "subfolder", "similar-name", "nested"],
+)
+def test_the_transcripts_are_exempt_and_nothing_near_them(path: str, expected: list[str]) -> None:
+    assert find_wide_lines(path, f"{LONG}\n") == expected
+
+
 def test_the_work_log_keeps_the_width_rule_for_every_other_line() -> None:
     assert find_wide_lines(WORKLOG, f"- **Why:** {LONG}\n") == [f"{WORKLOG}:1 (112)"]
 
