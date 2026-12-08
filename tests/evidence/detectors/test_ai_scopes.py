@@ -63,6 +63,36 @@ PYDANTIC = "from pydantic_ai import Agent\n"
             id="lambda-in-a-class-reads-the-modules-agent",
         ),
         pytest.param(
+            PYDANTIC + "agent = Agent('m')\n" + "@agent.run_sync('x')\ndef f(agent):\n    pass\n",
+            ["f"],
+            id="decorator-reads-the-scope-around",
+        ),
+        pytest.param(
+            PYDANTIC + "agent = Agent('m')\ndef f(agent, r=agent.run_sync('x')):\n    pass\n",
+            ["f"],
+            id="default-reads-the-scope-around",
+        ),
+        pytest.param(
+            PYDANTIC + "agent = Agent('m')\nclass K(Base, flag=agent.run_sync('x')):\n    pass\n",
+            ["K"],
+            id="class-keyword",
+        ),
+        pytest.param(
+            PYDANTIC + "agent = Agent('m')\nclass K(agent.run('x')):\n    agent = make()\n",
+            ["K"],
+            id="class-base-ignores-the-class-body",
+        ),
+        pytest.param(
+            PYDANTIC + "def f(agent, r=agent.run_sync('x')):\n    pass\n",
+            [],
+            id="default-never-sees-the-parameter",
+        ),
+        pytest.param(
+            PYDANTIC + "agent = Agent('m')\nh = lambda r=agent.run_sync('x'): r\n",
+            ["<module>"],
+            id="lambda-default",
+        ),
+        pytest.param(
             PYDANTIC + "class K:\n    a = Agent('m')\n    h = lambda: a.run('x')\n",
             [],
             id="lambda-in-a-class-never-sees-the-class-agent",

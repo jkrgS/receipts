@@ -75,6 +75,31 @@ def texts(source: str) -> list[str]:
             id="nested-function-reads-a-global-declaration",
         ),
         pytest.param(
+            'SQL = "A"\ndef f(cb=lambda c: c.execute(SQL)):\n    pass',
+            ["A"],
+            id="lambda-in-a-default",
+        ),
+        pytest.param(
+            'SQL = "A"\ndef f(SQL, cb=lambda c: c.execute(SQL)):\n    pass',
+            ["A"],
+            id="a-parameter-does-not-hide-a-name-in-a-default",
+        ),
+        pytest.param(
+            'SQL = "A"\n@deco(lambda c: c.execute(SQL))\ndef f(SQL):\n    pass',
+            ["A"],
+            id="lambda-in-a-decorator",
+        ),
+        pytest.param(
+            'SQL = "A"\nclass K(deco(lambda c: c.execute(SQL))):\n    SQL = "B"',
+            ["A"],
+            id="lambda-in-a-base",
+        ),
+        pytest.param(
+            'SQL = "A"\nclass K(meta=lambda c: c.execute(SQL)):\n    SQL = "B"',
+            ["A"],
+            id="lambda-in-a-class-keyword",
+        ),
+        pytest.param(
             'def f():\n    sql = "B"\n    def g(c):\n        nonlocal sql\n        c.execute(sql)',
             [],
             id="nonlocal-is-never-sql-text",

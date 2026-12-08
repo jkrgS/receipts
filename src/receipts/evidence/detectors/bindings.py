@@ -2,10 +2,10 @@
 
 import ast
 from collections import defaultdict
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from functools import partial
 
-from receipts.evidence.detectors.syntax import SCOPES, Definition, walk_own_nodes
+from receipts.evidence.detectors.syntax import NESTED, Definition, walk_own_nodes
 
 type Reader[T] = Callable[[ast.expr], T | None]
 type Resolver[T] = Callable[[str], T | None]
@@ -22,18 +22,42 @@ def _walk_scope[T](
 ) -> Iterator[tuple[ast.AST, Resolver[T]]]:
     """Yield a scope's own nodes, then each nested scope's, resolving names as Python does."""
     own: Resolver[T] = partial(_resolve, _collect_bindings(scope, read), outer)
-    seen_by_nested = outer if isinstance(scope, ast.ClassDef) else own
-    for node in walk_own_nodes(scope):
+    around = outer if isinstance(scope, ast.ClassDef) else own
+    yield from _visit(walk_own_nodes(scope), read, own, around)
+
+
+def _visit[T](
+    nodes: Iterable[ast.AST], read: Reader[T], own: Resolver[T], around: Resolver[T] | None
+) -> Iterator[tuple[ast.AST, Resolver[T]]]:
+    """Yield the nodes with `own`, and the scopes nested in them, which see `around`."""
+    for node in nodes:
         yield node, own
-        if isinstance(node, (*SCOPES, ast.Lambda)):
-            yield from _walk_scope(node, read, seen_by_nested)
+        if isinstance(node, NESTED):
+            outside = (
+                inner
+                for part in _list_outside_parts(node)
+                for inner in walk_own_nodes(ast.Expression(part))
+            )
+            yield from _visit(outside, read, own, around)
+            yield from _walk_scope(node, read, around)
+
+
+def _list_outside_parts(node: Definition | ast.Lambda) -> list[ast.expr]:
+    """Return what Python reads in the scope around a definition: decorators, defaults, bases."""
+    if isinstance(node, ast.ClassDef):
+        return [*node.decorator_list, *node.bases, *(keyword.value for keyword in node.keywords)]
+    defaults = [
+        *node.args.defaults,
+        *(value for value in node.args.kw_defaults if value is not None),
+    ]
+    return defaults if isinstance(node, ast.Lambda) else [*node.decorator_list, *defaults]
 
 
 def _resolve[T](bindings: Bindings[T], outer: Resolver[T] | None, name: str) -> T | None:
     """Return a name's value if the scope binds it once, else ask the scope around it, if any."""
     values = bindings.get(name)
     if values is None:
-        return outer(name) if outer else None
+        return outer(name) if outer is not None else None
     return values[0] if len(values) == 1 else None
 
 

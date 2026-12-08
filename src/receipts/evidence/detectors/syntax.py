@@ -9,11 +9,11 @@ from receipts.evidence.detectors.framework import Match
 HTTP_VERBS = frozenset({"get", "post", "put", "patch", "delete"})
 FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
 SCOPES = (*FUNCTIONS, ast.ClassDef)
-_NESTED = (*SCOPES, ast.Lambda)
+NESTED = (*SCOPES, ast.Lambda)
 
 type Function = ast.FunctionDef | ast.AsyncFunctionDef
 type Definition = Function | ast.ClassDef
-type Scope = ast.Module | Definition | ast.Lambda | ast.With | ast.AsyncWith
+type Scope = ast.Module | Definition | ast.Lambda | ast.With | ast.AsyncWith | ast.Expression
 
 
 def find_import_nodes(tree: ast.Module, *modules: str) -> Iterator[ast.Import | ast.ImportFrom]:
@@ -120,7 +120,7 @@ def walk_own_nodes(scope: Scope) -> Iterator[ast.AST]:
     while stack:
         node = stack.pop()
         yield node
-        if not isinstance(node, _NESTED):
+        if not isinstance(node, NESTED):
             stack.extend(reversed(list(ast.iter_child_nodes(node))))
 
 
