@@ -79,6 +79,7 @@ def test_a_write_error_with_no_reason_is_named_by_its_class(
     session: Session, stored_maya: Profile, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     def refuse(*_args: object, **_kwargs: object) -> int:
+        """Fail the way a refused write does, with no reason given."""
         raise PermissionError("no reason given")
 
     monkeypatch.setattr(Path, "write_text", refuse)

@@ -36,7 +36,7 @@ run = ["profile", "skill", "set", "Git", "3", "--years", "5"]
 run = ["profile", "skill", "set", "Docker", "1", "--years", "1"]
 
 [[step]]
-say = "The gap is the goal's skills minus what Maya knows, less what transfers; she adds Kubernetes and drops GitHub Actions."
+say = "Her gap lists what the goal needs that she lacks, and what carries over; she adds Kubernetes and drops GitHub Actions."
 run = ["gap", "--add", "Kubernetes", "--remove", "GitHub Actions"]
 
 [[step]]
