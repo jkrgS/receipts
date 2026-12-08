@@ -707,8 +707,8 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     tests check the planning spec's rules on many. Hypothesis is the standard tool for that in
     Python. Its profile is derandomized and keeps no example database, so a run in CI repeats the
     local one exactly, and a flaky property can't appear.
-53. **S9d, day 5 night:** the agent logs were rendered again once S9 was pushed, so they hold
-    every session of the build. The planner's research into other entries on day 5, and the four
-    sessions that assessed them, are cut whole, as day 3's research was; so are the review rounds
-    that named the demo video's host, whose link goes only into the submission form. The privacy
-    review read the new render before it was committed.
+53. **Agent logs, day 5 night:** the agent logs were rendered again once S9 was pushed, so they hold
+    every session of the build. The planner's research into other entries on day 5 is cut, as day
+    3's research was, and the four sessions that assessed them keep only their titles. The review
+    rounds that named the demo video's link, which goes only into the submission form, are cut too.
+    The privacy review read the new render before it was committed.
