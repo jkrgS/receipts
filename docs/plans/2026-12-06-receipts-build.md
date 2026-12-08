@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: done
 date: 2026-12-06
 prd: ../prds/receipts.prd.md
 specs: ../specs/
@@ -325,7 +325,8 @@ template question); architecture §6 and §7.
 
 #### Only if the day allows
 
-- [ ] E6 `receipts scan`
+- [ ] E6 `receipts scan`: not built. Without a new video it wouldn't count as an extension (ruling
+  54), and no read of the other entries named it as a gap (ruling 58)
 - [x] E7 free-text goals (S11d)
 
 ### S8a Agent logs. `Decision: D11`
@@ -360,7 +361,7 @@ Specs: architecture §1, §8 and §10; the check skill's guards (`.claude/skills
   then a ruleset on `main` that blocks force pushes and deletion (free once the repo is public)
 - [x] The day-3 startup-failure run is deleted before the repo goes public: no job ran, and
   GitHub blamed the workflow file, which ruling 8 shows was not the cause
-- [ ] Submission form: repo link, stack "Python", video link
+- [x] Submission form: repo link, stack "Python", video link
 
 ### S9 Score push (day 5 night). `Decision: D9`, `Decision: D7`, `Decision: D4`
 
