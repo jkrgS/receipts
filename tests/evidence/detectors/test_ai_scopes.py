@@ -88,6 +88,12 @@ PYDANTIC = "from pydantic_ai import Agent\n"
             id="default-never-sees-the-parameter",
         ),
         pytest.param(
+            PYDANTIC
+            + "agent = Agent('m')\ndef f(x=(agent := make())):\n    pass\nagent.run('x')\n",
+            [],
+            id="walrus-in-a-default-rebinds-the-agent",
+        ),
+        pytest.param(
             PYDANTIC + "agent = Agent('m')\nh = lambda r=agent.run_sync('x'): r\n",
             ["<module>"],
             id="lambda-default",

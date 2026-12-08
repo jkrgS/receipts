@@ -1,9 +1,10 @@
 import ast
-from textwrap import dedent, indent
+from textwrap import indent
 
 import pytest
 
 from receipts.evidence.detectors.sqltext import find_sql_texts
+from tests.evidence.detectors.probe import list_sql_texts
 
 BINDINGS = {
     "augmented": 'sql += "B"',
@@ -28,10 +29,6 @@ BINDINGS = {
 PARAMETERS = ["sql", "sql, /", "*sql", "*, sql", "**sql"]
 
 
-def texts(source: str) -> list[str]:
-    return sorted(text for _, text in find_sql_texts(ast.parse(dedent(source))))
-
-
 @pytest.mark.parametrize(
     ("source", "expected"),
     [
@@ -41,72 +38,6 @@ def texts(source: str) -> list[str]:
             'conn.executescript("CREATE TABLE t (a)")', ["CREATE TABLE t (a)"], id="script"
         ),
         pytest.param('db.cursor().execute("SELECT 1")', ["SELECT 1"], id="on-a-call-result"),
-        pytest.param('h = lambda c: c.execute("SELECT 1")', ["SELECT 1"], id="in-a-lambda"),
-        pytest.param('class K:\n    r = conn.execute("SELECT 1")', ["SELECT 1"], id="in-a-class"),
-        pytest.param(
-            'sql = "A"\nh = lambda c: c.execute(sql)', ["A"], id="module-name-in-a-lambda"
-        ),
-        pytest.param(
-            'sql = "A"\nh = lambda sql: c.execute(sql)', [], id="lambda-parameter-hides-the-name"
-        ),
-        pytest.param(
-            'sql = "A"\ndef f():\n    sql = "B"\n    def g(c):\n        c.execute(sql)',
-            ["B"],
-            id="nested-function-reads-the-function-around",
-        ),
-        pytest.param(
-            'def f():\n    sql = "B"\n    return lambda c: c.execute(sql)',
-            ["B"],
-            id="lambda-reads-the-function-around",
-        ),
-        pytest.param(
-            'sql = "A"\nclass K:\n    sql = "B"\n    h = lambda c: c.execute(sql)',
-            ["A"],
-            id="lambda-in-a-class-reads-the-module",
-        ),
-        pytest.param(
-            'sql = "A"\nclass K:\n    sql = "B"\n    def f(self, c):\n        c.execute(sql)',
-            ["A"],
-            id="method-reads-the-module",
-        ),
-        pytest.param(
-            'sql = "A"\ndef f():\n    global sql\n    def g(c):\n        c.execute(sql)',
-            [],
-            id="nested-function-reads-a-global-declaration",
-        ),
-        pytest.param(
-            'SQL = "A"\ndef f(cb=lambda c: c.execute(SQL)):\n    pass',
-            ["A"],
-            id="lambda-in-a-default",
-        ),
-        pytest.param(
-            'SQL = "A"\ndef f(SQL, cb=lambda c: c.execute(SQL)):\n    pass',
-            ["A"],
-            id="a-parameter-does-not-hide-a-name-in-a-default",
-        ),
-        pytest.param(
-            'SQL = "A"\n@deco(lambda c: c.execute(SQL))\ndef f(SQL):\n    pass',
-            ["A"],
-            id="lambda-in-a-decorator",
-        ),
-        pytest.param(
-            'SQL = "A"\nclass K(deco(lambda c: c.execute(SQL))):\n    SQL = "B"',
-            ["A"],
-            id="lambda-in-a-base",
-        ),
-        pytest.param(
-            'SQL = "A"\nclass K(meta=lambda c: c.execute(SQL)):\n    SQL = "B"',
-            ["A"],
-            id="lambda-in-a-class-keyword",
-        ),
-        pytest.param(
-            'def f():\n    sql = "B"\n    def g(c):\n        nonlocal sql\n        c.execute(sql)',
-            [],
-            id="nonlocal-is-never-sql-text",
-        ),
-        pytest.param(
-            'class K:\n    sql = "A"\n    r = conn.execute(sql)', ["A"], id="class-name-in-a-class"
-        ),
         pytest.param('execute("SELECT 1")', [], id="a-function-not-a-method"),
         pytest.param('conn.run("SELECT 1")', [], id="another-method"),
         pytest.param("conn.execute()", [], id="no-argument"),
@@ -117,7 +48,7 @@ def texts(source: str) -> list[str]:
     ],
 )
 def test_the_first_argument_as_text(source: str, expected: list[str]) -> None:
-    assert texts(source) == expected
+    assert list_sql_texts(source) == expected
 
 
 @pytest.mark.parametrize(
@@ -154,7 +85,7 @@ def test_the_first_argument_as_text(source: str, expected: list[str]) -> None:
     ],
 )
 def test_a_name_counts_when_one_string_binds_it(source: str, expected: list[str]) -> None:
-    assert texts(source) == expected
+    assert list_sql_texts(source) == expected
 
 
 def test_calls_in_methods_nested_functions_and_at_module_level_are_all_found() -> None:
@@ -169,7 +100,7 @@ def test_calls_in_methods_nested_functions_and_at_module_level_are_all_found() -
             conn.execute("OUTER")
         """
 
-    assert texts(source) == ["INNER", "METHOD", "MODULE", "OUTER"]
+    assert list_sql_texts(source) == ["INNER", "METHOD", "MODULE", "OUTER"]
 
 
 def test_the_call_is_yielded_with_its_text() -> None:
@@ -182,16 +113,16 @@ def test_the_call_is_yielded_with_its_text() -> None:
 
 @pytest.mark.parametrize("binding", BINDINGS.values(), ids=BINDINGS.keys())
 def test_a_second_binding_of_any_kind_makes_a_module_name_no_text(binding: str) -> None:
-    assert texts(f'sql = "A"\n{binding}\nconn.execute(sql)') == []
+    assert list_sql_texts(f'sql = "A"\n{binding}\nconn.execute(sql)') == []
 
 
 @pytest.mark.parametrize("binding", [*BINDINGS.values(), "global sql"], ids=[*BINDINGS, "global"])
 def test_a_function_that_binds_the_name_in_any_way_hides_the_modules(binding: str) -> None:
     source = f'sql = "M"\ndef f():\n{indent(binding, "    ")}\n    conn.execute(sql)'
 
-    assert texts(source) == []
+    assert list_sql_texts(source) == []
 
 
 @pytest.mark.parametrize("parameters", PARAMETERS)
 def test_a_parameter_of_any_kind_hides_the_modules_name(parameters: str) -> None:
-    assert texts(f'sql = "M"\ndef f({parameters}):\n    conn.execute(sql)') == []
+    assert list_sql_texts(f'sql = "M"\ndef f({parameters}):\n    conn.execute(sql)') == []

@@ -2,10 +2,10 @@
 
 import ast
 from collections import defaultdict
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterator
 from functools import partial
 
-from receipts.evidence.detectors.syntax import NESTED, Definition, walk_own_nodes
+from receipts.evidence.detectors.syntax import NESTED, Definition, walk_nodes, walk_own_nodes
 
 type Reader[T] = Callable[[ast.expr], T | None]
 type Resolver[T] = Callable[[str], T | None]
@@ -23,23 +23,26 @@ def _walk_scope[T](
     """Yield a scope's own nodes, then each nested scope's, resolving names as Python does."""
     own: Resolver[T] = partial(_resolve, _collect_bindings(scope, read), outer)
     around = outer if isinstance(scope, ast.ClassDef) else own
-    yield from _visit(walk_own_nodes(scope), read, own, around)
-
-
-def _visit[T](
-    nodes: Iterable[ast.AST], read: Reader[T], own: Resolver[T], around: Resolver[T] | None
-) -> Iterator[tuple[ast.AST, Resolver[T]]]:
-    """Yield the nodes with `own`, and the scopes nested in them, which see `around`."""
-    for node in nodes:
+    for node in _walk_with_outside(scope):
         yield node, own
         if isinstance(node, NESTED):
-            outside = (
-                inner
-                for part in _list_outside_parts(node)
-                for inner in walk_own_nodes(ast.Expression(part))
-            )
-            yield from _visit(outside, read, own, around)
             yield from _walk_scope(node, read, around)
+
+
+def _walk_with_outside(scope: ast.Module | Definition | ast.Lambda) -> Iterator[ast.AST]:
+    """Yield a scope's own nodes, and after each nested scope the parts read in this one."""
+    for node in walk_own_nodes(scope):
+        yield node
+        if isinstance(node, NESTED):
+            yield from _walk_outside_parts(node)
+
+
+def _walk_outside_parts(node: Definition | ast.Lambda) -> Iterator[ast.AST]:
+    """Yield the nodes of what Python reads in the scope around a definition."""
+    for inner in walk_nodes(_list_outside_parts(node)):
+        yield inner
+        if isinstance(inner, NESTED):
+            yield from _walk_outside_parts(inner)
 
 
 def _list_outside_parts(node: Definition | ast.Lambda) -> list[ast.expr]:
@@ -69,7 +72,7 @@ def _collect_bindings[T](
     if not isinstance(scope, ast.Module | ast.ClassDef):
         for name in _list_parameters(scope.args):
             bound[name].append(None)
-    nodes = list(walk_own_nodes(scope))
+    nodes = list(_walk_with_outside(scope))
     values = {
         id(target): read(value) for node in nodes for target, value in _find_plain_assignments(node)
     }

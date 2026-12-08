@@ -62,6 +62,59 @@ from tests.evidence.detectors.probe import resolve_at_call
         pytest.param(
             "x = 1\n@(lambda g: probe())\ndef f():\n    pass\n", 1, id="lambda-in-a-decorator"
         ),
+        pytest.param(
+            "x = 1\ndef f(y=(x := 2)):\n    pass\nprobe()\n", None, id="walrus-in-a-default"
+        ),
+        pytest.param(
+            "x = 1\ndef f(*, y=(x := 2)):\n    pass\nprobe()\n",
+            None,
+            id="walrus-in-a-keyword-only-default",
+        ),
+        pytest.param(
+            "x = 1\n@(x := deco)\ndef f():\n    pass\nprobe()\n", None, id="walrus-in-a-decorator"
+        ),
+        pytest.param(
+            "x = 1\n@(x := deco)\nclass K:\n    pass\nprobe()\n",
+            None,
+            id="walrus-in-a-class-decorator",
+        ),
+        pytest.param(
+            "x = 1\nclass K((x := Base)):\n    pass\nprobe()\n", None, id="walrus-in-a-base"
+        ),
+        pytest.param(
+            "x = 1\nclass K(meta=(x := Meta)):\n    pass\nprobe()\n",
+            None,
+            id="walrus-in-a-class-keyword",
+        ),
+        pytest.param(
+            "x = 1\nh = lambda y=(x := 2): y\nprobe()\n", None, id="walrus-in-a-lambda-default"
+        ),
+        pytest.param(
+            "def f():\n    x = 1\n    def g(y=(x := 2)):\n        pass\n    probe()\n",
+            None,
+            id="walrus-in-a-default-rebinds-the-function-around",
+        ),
+        pytest.param(
+            "x = 1\nclass K:\n    def f(self, y=(x := 2)):\n        pass\nprobe()\n",
+            1,
+            id="walrus-in-a-default-binds-the-class-not-the-module",
+        ),
+        pytest.param(
+            "x = 1\ndef f(y=lambda z=(x := 2): z):\n    pass\nprobe()\n",
+            None,
+            id="walrus-in-the-default-of-a-lambda-in-a-default",
+        ),
+        pytest.param(
+            "x = 1\nh = lambda: (x := 2)\nprobe()\n", 1, id="walrus-in-a-lambda-body-is-its-own"
+        ),
+        pytest.param(
+            "x = 1\ndef f(y=lambda: (x := 2)):\n    pass\nprobe()\n",
+            1,
+            id="walrus-in-a-lambda-in-a-default-is-its-own",
+        ),
+        pytest.param(
+            "x = 1\ndef f():\n    y = (x := 2)\nprobe()\n", 1, id="walrus-in-a-body-is-its-own"
+        ),
     ],
 )
 def test_the_parts_of_a_definition_outside_its_body_read_the_scope_around_it(

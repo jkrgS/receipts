@@ -1,7 +1,7 @@
 """AST helpers that several detector families share."""
 
 import ast
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Sequence
 from typing import TypeGuard
 
 from receipts.evidence.detectors.framework import Match
@@ -13,7 +13,7 @@ NESTED = (*SCOPES, ast.Lambda)
 
 type Function = ast.FunctionDef | ast.AsyncFunctionDef
 type Definition = Function | ast.ClassDef
-type Scope = ast.Module | Definition | ast.Lambda | ast.With | ast.AsyncWith | ast.Expression
+type Scope = ast.Module | Definition | ast.Lambda | ast.With | ast.AsyncWith
 
 
 def find_import_nodes(tree: ast.Module, *modules: str) -> Iterator[ast.Import | ast.ImportFrom]:
@@ -64,9 +64,7 @@ def is_call_of(node: ast.AST, *names: str) -> bool:
 
 def calls_method(node: ast.AST, *names: str) -> TypeGuard[ast.Call]:
     """Return whether the node calls an attribute named one of the names, as in `x.name(…)`."""
-    if not isinstance(node, ast.Call):
-        return False
-    return isinstance(node.func, ast.Attribute) and node.func.attr in names
+    return isinstance(node, ast.Call) and getattr(node.func, "attr", None) in names
 
 
 def get_receiver(call: ast.Call) -> ast.expr | None:
@@ -115,8 +113,12 @@ def map_scopes(tree: ast.Module) -> dict[int, str]:
 
 def walk_own_nodes(scope: Scope) -> Iterator[ast.AST]:
     """Yield the nodes of a body, never entering a nested function, class or lambda."""
-    body = scope.body
-    stack: list[ast.AST] = list(reversed(body)) if isinstance(body, list) else [body]
+    return walk_nodes(scope.body if isinstance(scope.body, list) else [scope.body])
+
+
+def walk_nodes(roots: Sequence[ast.AST]) -> Iterator[ast.AST]:
+    """Yield the roots and the nodes under them, never entering a nested scope or lambda."""
+    stack = list(reversed(roots))
     while stack:
         node = stack.pop()
         yield node
