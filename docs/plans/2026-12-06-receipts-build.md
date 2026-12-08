@@ -361,6 +361,15 @@ Specs: architecture §1, §8 and §10; the check skill's guards (`.claude/skills
   GitHub blamed the workflow file, which ruling 8 shows was not the cause
 - [ ] Submission form: repo link, stack "Python", video link
 
+### S9 Score push (day 5 night). `Decision: D9`, `Decision: D7`, `Decision: D4`
+
+Each part is pushed on its own, once its review approves with no findings and its gates pass, so
+a part that doesn't finish before the deadline leaves `main` as good as it was (ruling 49).
+
+- [ ] S9a: `scripts/guards.py` and `tests/test_guards.py`, and CI's guards step (architecture §9)
+- [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
+  findings, and CI is green after the push
+
 ## Video script (target 2:50)
 
 | Time | Shows |
@@ -670,3 +679,8 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     did the rest of the submission: the planner settled the lists, and the fresh reviewer, which
     took no part in the build, searched every transcript, round after round, until it found nothing
     to hold back.
+49. **S9, day 5 night:** an assessment of this entry against the brief's criteria named three
+    gaps: CI didn't run the hackathon guards, the examiner had no circuit breaker or token
+    budget, and the domain had no property tests. S9 closes them in parts, each
+    pushed on its own once reviewed, so `main` never holds half of one. They extend D9, D7 and D4
+    rather than adding decisions, since each carries out a choice those entries already made.

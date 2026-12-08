@@ -129,8 +129,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
 - **Options considered:** one long session that plans and codes; one model for everything; specs
   from the strongest model, then each slice built by a cheaper model in a fresh session.
 - **Choice:** the last. Opus 5.5 writes the specs; `/slice N` builds on Sonnet 5.5; `/review` runs a
-  read-only Opus reviewer. Agent permissions and git hooks block history rewrites and check
-  trailers.
+  read-only Opus reviewer. Agent permissions and git hooks block rewrites and check trailers.
 - **Why:** a fresh session reads the spec instead of a long, drifting history, and costs less.
   Rules that tools enforce don't depend on memory. Trade-off: specs must be exact; day 3 went there.
 - **Agent's role:** the model split is my standing rule. The agent designed the slices, commands and
@@ -146,6 +145,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
 - **Options considered:** fix blockers and majors and list the rest; fix every finding first.
 - **Choice:** fix everything, nits included. The reviewer approves only with zero findings and
   every gate run, and `tests/test_conventions.py` checks Markdown width and the 200-line limit.
+  From day 5, CI runs the hackathon guards on every push too.
 - **Why:** small misses compound over eight slices and cost little while fresh. Trade-off: more
   review rounds per slice.
 - **Agent's role:** the agent had let some minors through; I overruled it ("fix everything,

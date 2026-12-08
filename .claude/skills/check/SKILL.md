@@ -23,7 +23,8 @@ report every result in one run. Never stop at the first failure.
 
 These hold from the first commit. Each command prints locations only, never the matched text, so a
 secret or a private name can't leak into the session log. Each guard passes when it prints
-nothing, except the commit rules, which print how many commits they checked.
+nothing, except the commit rules, which print how many commits they checked. CI runs the same
+guards on every push, except the private names, with `uv run --locked python -m scripts.guards`.
 
 **Python only.** An entry built in another stack is discarded.
 
