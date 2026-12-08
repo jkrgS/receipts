@@ -5,12 +5,11 @@ from pathlib import Path
 import pytest
 
 from receipts.domain.profile import Profile
-from receipts.service.profiles import remove_skill
 from receipts.service.session import Session
 from tests.cli.runner import run_cli
 from tests.practice import COMMIT_SUBJECTS, MAIN, UTIL
 from tests.repos import TempRepo, commit_subjects
-from tests.service.repos import link_practice
+from tests.service.repos import link_novice, link_practice
 
 
 @pytest.fixture
@@ -54,8 +53,7 @@ def commits(
     session: Session, stored_maya: Profile, git_repo_in_cwd: TempRepo, tmp_path: Path
 ) -> tuple[Path, list[str]]:
     """A home where Maya, with no Git skill, committed five conventional subjects, unverified."""
-    remove_skill(session, stored_maya, "Git")
-    link_practice(
+    link_novice(
         session, stored_maya, git_repo_in_cwd, remote="https://github.com/maya/practice.git"
     )
     return tmp_path, commit_subjects(git_repo_in_cwd, COMMIT_SUBJECTS)

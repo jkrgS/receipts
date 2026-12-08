@@ -3,7 +3,7 @@
 from pathlib import Path
 
 from receipts.domain.profile import Profile, RepoLink
-from receipts.service.profiles import create_profile, load_profile, set_skill
+from receipts.service.profiles import create_profile, load_profile, remove_skill, set_skill
 from receipts.service.session import Session
 from tests.personas import MAYA_SKILLS
 
@@ -23,3 +23,9 @@ def add_maya(session: Session, here: Path, goal_text: str | None = "python-backe
     for name, (level, years) in MAYA_SKILLS.items():
         set_skill(session, profile, name, level, years)
     return load_profile(session, "maya")
+
+
+def drop_git(session: Session, profile: Profile) -> Profile:
+    """Remove the Git skill, so Git level 1 is on the path, and return the profile as stored."""
+    remove_skill(session, profile, "Git")
+    return load_profile(session, profile.handle)

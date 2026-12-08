@@ -1,5 +1,4 @@
 from collections.abc import Callable, Sequence
-from datetime import UTC, datetime
 
 import pytest
 
@@ -8,29 +7,13 @@ from receipts.domain.hits import StoredHit
 from receipts.examiner.schema import Citation, ExamOutcome, ExamRecord
 from receipts.service.exam_records import view_outcome, view_question, view_record
 from tests.examiner.samples import make_citation, make_question, make_verdict
+from tests.hits import make_commit_hit
 
 type Cite = Callable[[Citation, Sequence[StoredHit]], CitedLine]
 
 FIRST = "a1b2c3d" + "0" * 33
 SECOND = "b2c3d4e" + "0" * 33
 THIRD = "c3d4e5f" + "0" * 33
-
-
-def make_commit_hit(sha: str, subject: str, hit_id: int = 1, path: str = "") -> StoredHit:
-    """Build a stored hit of the commit `sha`, whose excerpt is the subject."""
-    return StoredHit(
-        "git.conventional_commit",
-        sha,
-        datetime(2026, 12, 7, tzinfo=UTC),
-        path,
-        1,
-        1,
-        sha,
-        subject,
-        (1,),
-        id=hit_id,
-        repo_id=1,
-    )
 
 
 def cite_in_record(citation: Citation, hits: Sequence[StoredHit]) -> CitedLine:

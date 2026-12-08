@@ -3,12 +3,11 @@ from pathlib import Path
 import pytest
 
 from receipts.domain.profile import Profile
-from receipts.service.profiles import remove_skill
 from receipts.service.session import Session
 from tests.cli.runner import read_plain, run_cli
 from tests.practice import COMMIT_SUBJECTS
 from tests.repos import TempRepo, commit_subjects
-from tests.service.repos import link_practice
+from tests.service.repos import link_novice
 
 pytestmark = pytest.mark.usefixtures("fixed_today")
 
@@ -51,8 +50,7 @@ def test_receipt_shows_each_commit_hit_as_its_sha_and_subject_with_no_excerpt_or
 def test_a_subject_is_printed_as_written_with_no_markup_or_emoji_read_into_it(
     session: Session, stored_maya: Profile, git_repo_in_cwd: TempRepo, tmp_path: Path
 ) -> None:
-    remove_skill(session, stored_maya, "Git")
-    link_practice(session, stored_maya, git_repo_in_cwd)
+    link_novice(session, stored_maya, git_repo_in_cwd)
     subjects = ["feat: add [bold]x[/bold] :smile:", *COMMIT_SUBJECTS[1:]]
     commit_subjects(git_repo_in_cwd, subjects)
 

@@ -1,37 +1,22 @@
-import dataclasses
 from pathlib import Path
 
 import pytest
 
-from receipts.domain.hits import Hit
 from receipts.domain.profile import Profile
 from receipts.domain.progress import Proof
 from receipts.service.exporting import export_portfolio
-from receipts.service.profiles import load_profile, remove_skill
 from receipts.service.session import Session
-from tests.service.portfolios import GITHUB, GITLAB, SHA, issue_receipt, link_remote, make_hit_at
+from tests.hits import make_commit_hit
+from tests.service.maya import drop_git
+from tests.service.portfolios import GITHUB, GITLAB, SHA, issue_receipt, link_remote
 
 GIT_1 = "git:1:commit-messages"
 OTHER = "b" * 40
 
 
-def make_commit_hit(sha: str, subject: str) -> Hit:
-    """Build the hit of a commit detector: no path, line 1, the sha as its symbol."""
-    return dataclasses.replace(
-        make_hit_at("git.conventional_commit", sha=sha),
-        path="",
-        line_start=1,
-        line_end=1,
-        symbol=sha,
-        excerpt=subject,
-        added=(1,),
-    )
-
-
 def export_commits(session: Session, profile: Profile, home: Path, remote: str | None) -> str:
     """Export the portfolio of a profile whose git:1 receipt links two commit hits."""
-    remove_skill(session, profile, "Git")
-    profile = load_profile(session, "maya")
+    profile = drop_git(session, profile)
     hits = [
         make_commit_hit(SHA, "feat: add the util module"),
         make_commit_hit(OTHER, "fix: stop leaking ops@example.com"),

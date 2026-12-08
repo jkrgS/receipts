@@ -2,11 +2,10 @@ import pytest
 
 from receipts.domain.profile import Profile
 from receipts.domain.progress import Proof
-from receipts.service.profiles import load_profile, remove_skill
 from receipts.service.session import Session
 from tests.practice import COMMIT_SUBJECTS
 from tests.repos import TempRepo, commit_subjects
-from tests.service.repos import link_practice, verify_repo
+from tests.service.repos import link_novice, verify_repo
 
 GIT_1 = "git:1:commit-messages"
 CONVENTIONAL = "git.conventional_commit"
@@ -15,9 +14,7 @@ CONVENTIONAL = "git.conventional_commit"
 @pytest.fixture
 def novice(session: Session, stored_maya: Profile, git_repo: TempRepo) -> Profile:
     """Maya with no Git skill, so Git level 1 is on her path, and her repository linked."""
-    remove_skill(session, stored_maya, "Git")
-    link_practice(session, stored_maya, git_repo)
-    return load_profile(session, "maya")
+    return link_novice(session, stored_maya, git_repo)
 
 
 def test_five_conventional_commits_issue_the_git_1_receipt(

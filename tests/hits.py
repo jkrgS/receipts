@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime
 
-from receipts.domain.hits import Hit
+from receipts.domain.hits import Hit, StoredHit
 
 
 def make_hit(
@@ -25,4 +25,23 @@ def make_hit(
         symbol=symbol,
         excerpt="def add(a: int, b: int) -> int:\n    return a + b",
         added=(line_start, line_start + 1),
+    )
+
+
+def make_commit_hit(
+    sha: str, subject: str, hit_id: int = 1, *, path: str = "", repo_id: int = 1
+) -> StoredHit:
+    """Build a stored hit of the commit `sha`: no path, line 1, the subject as its excerpt."""
+    return StoredHit(
+        "git.conventional_commit",
+        sha,
+        datetime(2026, 12, 7, 9, 0, tzinfo=UTC),
+        path,
+        1,
+        1,
+        sha,
+        subject,
+        (1,),
+        id=hit_id,
+        repo_id=repo_id,
     )
