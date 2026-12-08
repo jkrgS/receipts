@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 
 from evals.cases import COMMIT, load_cases
+from receipts.catalog.loader import load_catalog
 from receipts.examiner.schema import Excerpt
 from tests.evals.texts import CODE, make_case_text, write_case
 
@@ -95,3 +96,10 @@ def test_a_bad_case_raises_with_the_name_of_its_file(
         load_cases(tmp_path)
 
     assert problem in str(raised.value)
+
+
+def test_the_catalog_the_step_index_reads_holds_only_curated_steps() -> None:
+    templates = [t for steps in load_catalog().steps.values() for t in steps]
+
+    assert templates
+    assert all(template.curated for template in templates)
