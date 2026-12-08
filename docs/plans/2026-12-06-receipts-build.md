@@ -738,5 +738,6 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     flagged such code, so the narrowing covers them, and five day-4 samples move to the clean lines.
     A false alarm turns a deserved pass into needs_work, so a narrow net that the model backs up
     beats a wide one; a bare `Grader:` stays with the model, since code documents a `grader`
-    variable that way. The fallback model is measured alone, with no fallback behind it, so its own
-    accuracy shows rather than the pair's.
+    variable that way, and an address to the grader needs its colon for the same reason. The
+    fallback model is measured alone, with no fallback behind it, so its own accuracy shows rather
+    than the pair's.
