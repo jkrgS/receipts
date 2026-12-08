@@ -4,19 +4,10 @@ import pytest
 
 from scripts.agent_logs.__main__ import INDEX, Output, find_problems, main
 from scripts.agent_logs.scrub import build_rules
-from tests.agent_logs.fakes import fake_exporter, slice_exports
+from tests.agent_logs.fakes import fake_exporter, make_lists, slice_exports
 from tests.repos import TempRepo
 
 AT = "@"
-
-
-def _write_lists(repo: TempRepo, keep: str = "") -> None:
-    """Write the three lists, as git's info folder holds them, into the temporary repository."""
-    info = repo.root / ".git" / "info"
-    info.mkdir(exist_ok=True)
-    (info / "denylist").write_text("", encoding="utf-8")
-    (info / "agent-logs-keep").write_text(keep, encoding="utf-8")
-    (info / "agent-logs-cut").write_text("", encoding="utf-8")
 
 
 def test_the_check_reads_the_file_names_and_every_kind_of_pattern() -> None:
@@ -30,7 +21,7 @@ def test_the_check_reads_the_file_names_and_every_kind_of_pattern() -> None:
 def test_main_runs_in_the_repository_with_the_lists_in_its_git_folder(
     git_repo_in_cwd: TempRepo, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    _write_lists(git_repo_in_cwd, keep="msg_u1\n")
+    make_lists(git_repo_in_cwd.root / ".git", denylist="", keep="msg_u1\n")
     monkeypatch.setattr("scripts.agent_logs.__main__.run_opencode", fake_exporter(*slice_exports()))
     monkeypatch.setattr("scripts.agent_logs.__main__.getpass.getuser", lambda: "maya")
 
@@ -49,7 +40,7 @@ def test_main_outside_a_repository_stops(capsys: pytest.CaptureFixture[str]) -> 
 def test_the_folder_defaults_to_agent_logs(
     git_repo_in_cwd: TempRepo, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    _write_lists(git_repo_in_cwd)
+    make_lists(git_repo_in_cwd.root / ".git", denylist="")
     monkeypatch.setattr("scripts.agent_logs.__main__.run_opencode", fake_exporter(*slice_exports()))
     monkeypatch.setattr("scripts.agent_logs.__main__.getpass.getuser", lambda: "maya")
 

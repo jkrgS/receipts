@@ -5,17 +5,12 @@ from pathlib import Path
 import pytest
 
 from scripts.agent_logs.__main__ import ListPaths, run
-from tests.agent_logs.fakes import export, fake_exporter, slice_exports, user
+from tests.agent_logs.fakes import export, fake_exporter, make_lists, slice_exports, user
 
 
 @pytest.fixture
 def paths(tmp_path: Path) -> ListPaths:
-    folder = tmp_path / "info"
-    folder.mkdir()
-    (folder / "denylist").write_text("Quillfeather\n", encoding="utf-8")
-    (folder / "agent-logs-keep").touch()
-    (folder / "agent-logs-cut").touch()
-    return ListPaths.in_folder(folder)
+    return make_lists(tmp_path)
 
 
 def _run(

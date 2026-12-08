@@ -98,12 +98,12 @@ def parsed(session_id: str, *messages: Message, **fields: Any) -> Session:
     return parse_session(export(session_id, *messages, **fields))
 
 
-def make_lists(tmp_path: Path, denylist: str = "Quillfeather\n") -> ListPaths:
-    """Write the three lists, the keep and cut lists empty, and name them."""
-    folder = tmp_path / "info"
-    folder.mkdir()
+def make_lists(base: Path, denylist: str = "Quillfeather\n", keep: str = "") -> ListPaths:
+    """Write the three lists into `info` under `base`, the cut list empty, and name them."""
+    folder = base / "info"
+    folder.mkdir(exist_ok=True)
     (folder / "denylist").write_text(denylist, encoding="utf-8")
-    (folder / "agent-logs-keep").touch()
+    (folder / "agent-logs-keep").write_text(keep, encoding="utf-8")
     (folder / "agent-logs-cut").touch()
     return ListPaths.in_folder(folder)
 

@@ -6,16 +6,12 @@ import pytest
 
 from scripts.agent_logs.__main__ import ListPaths, main, run
 from scripts.agent_logs.export import run_opencode
-from tests.agent_logs.fakes import export, fake_exporter, slice_exports, user
+from tests.agent_logs.fakes import export, fake_exporter, make_lists, slice_exports, user
 
 
 @pytest.fixture
 def paths(tmp_path: Path) -> ListPaths:
-    folder = tmp_path / "info"
-    folder.mkdir()
-    for name in ("denylist", "agent-logs-keep", "agent-logs-cut"):
-        (folder / name).touch()
-    return ListPaths.in_folder(folder)
+    return make_lists(tmp_path, denylist="")
 
 
 def _fails(

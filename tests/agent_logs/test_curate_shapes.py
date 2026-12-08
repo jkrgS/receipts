@@ -5,10 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from scripts.agent_logs.__main__ import ListPaths, run
+from scripts.agent_logs.__main__ import run
 from scripts.agent_logs.curate import Left, Message, curate, find_unknown_ids
 from scripts.agent_logs.export import ExportError
-from tests.agent_logs.fakes import assistant, export, fake_exporter, parsed, user
+from tests.agent_logs.fakes import assistant, export, fake_exporter, make_lists, parsed, user
 
 TOOL = {"type": "tool", "id": "toolu_1", "name": "read", "state": {}}
 LIST_OF_OBJECTS = "content is not a list of objects"
@@ -56,13 +56,10 @@ def test_the_listed_ids_are_looked_up_in_a_shape_that_holds_them(message: Messag
 def test_a_run_refuses_an_export_of_another_shape_with_one_line(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    folder = tmp_path / "info"
-    folder.mkdir()
-    for name in ("denylist", "agent-logs-keep", "agent-logs-cut"):
-        (folder / name).touch()
+    paths = make_lists(tmp_path, denylist="")
     bad = export("ses_x", BAD_MESSAGES[2][1])
 
-    code = run(["ses_x"], tmp_path / "logs", fake_exporter(bad), ListPaths.in_folder(folder), "me")
+    code = run(["ses_x"], tmp_path / "logs", fake_exporter(bad), paths, "me")
 
     assert code == 1
     assert capsys.readouterr().err == (
