@@ -372,7 +372,7 @@ a part that doesn't finish before the deadline leaves `main` as good as it was (
 - [x] S9b: `examiner/limits.py`, the runner's limits step, `Answer.tokens`,
   `RECEIPTS_LLM_DAILY_TOKENS`, the limit's sentence at the end of `status`, and every test examiner
   §9 adds; then the README's failure section and settings table
-- [ ] S9c: Hypothesis as a dev dependency, `tests/domain/strategies.py`, `tests/domain/conftest.py`
+- [x] S9c: Hypothesis as a dev dependency, `tests/domain/strategies.py`, `tests/domain/conftest.py`
   and the property tests that architecture §7 lists
 - [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
   findings, and CI is green after the push
