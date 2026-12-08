@@ -40,7 +40,7 @@ say = "She wants Kubernetes too, and drops GitHub Actions, which she doesn't nee
 run = ["gap", "--add", "Kubernetes", "--remove", "GitHub Actions"]
 
 [[step]]
-say = "Her path skips what her TypeScript already covers."
+say = "Her path is shorter where her TypeScript, Express and Jest carry over."
 run = ["path"]
 
 [[step]]
@@ -119,12 +119,12 @@ def test_is_even() -> None:
 '''
 
 [[step]]
-say = "This time the examiner times out, and her receipt still counts as evidenced."
+say = "The tests earn her third receipt, even if the examiner is down."
 env = { RECEIPTS_LLM_FAULT = "timeout", RECEIPTS_LLM_TIMEOUT = "3" }
 run = ["verify"]
 
 [[step]]
-say = "Status shows three receipts and the exams still waiting."
+say = "Status counts her three receipts and what they prove."
 run = ["status"]
 
 [[step]]
