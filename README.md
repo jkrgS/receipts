@@ -9,32 +9,95 @@ Built for the Proxify hackathon "Go beyond your stack" ([the brief](docs/challen
 
 | | |
 |---|---|
-| Stack | **Python 3.13**: uv, Typer + Rich, SQLite, pydantic-ai |
+| Stack | **Python 3.13**: uv, Typer + Rich, SQLite through `sqlite3`, pydantic-ai |
 | Interface | A CLI you run inside your practice repo, plus a git post-commit hook |
-| Status | Work in progress. The design is done, and the code lands slice by slice ([build plan](docs/plans/2026-12-06-receipts-build.md)) |
+| LLM | Claude Sonnet 5.5, falling back to Claude Haiku 5.5; every command works without a key |
+| Checks | ruff, mypy `--strict`, 3,332 tests with no network, and CI on every push |
 
-## Run it locally
+## Try it in a minute
 
-You will need Python 3.13 and [uv](https://docs.astral.sh/uv/). An LLM key is optional: every
-command works without one.
+You will need Python 3.13, git and [uv](https://docs.astral.sh/uv/).
 
 ```bash
 git clone https://github.com/jkrgS/receipts.git
 cd receipts
-git config core.hooksPath .githooks   # once per clone: checks every commit message and push
 uv sync
-uv run receipts --version
+uv run receipts demo --no-llm
 ```
 
-CI runs these four checks. It then applies the commit rules to every commit of the push, with the
-same script that the `commit-msg` hook runs locally.
+The demo replays a week in the life of Maya, a TypeScript developer who is learning Python backend
+work, in a new temporary folder: her profile, her gap, her path, three commits that earn receipts,
+her portfolio, and a change of goal. It never touches your own repositories, and it ends by saying
+where its data is.
+
+With an Anthropic key in `ANTHROPIC_API_KEY`, `uv run receipts demo --pause` also runs the examiner
+on each receipt. Its third `verify` makes both models time out on purpose, so you see a failed call
+leave the receipt standing and the exam wait for a retry.
+
+## Use it on your own code
+
+From the receipts folder, make the command reachable, then work in any git repository:
 
 ```bash
-uv run ruff format --check .
-uv run ruff check .
-uv run mypy
-uv run pytest
+alias receipts="uv run --project $PWD receipts"
+cd ~/code/my-practice-repo
+receipts init --handle you --goal python-backend --daily-minutes 30 --years 3
+receipts profile skill set TypeScript 4 --years 6
+receipts gap
+receipts path
+receipts next
+# write the code the step asks for, commit it, then:
+receipts verify
+receipts hook install    # from now on, each commit runs verify
 ```
+
+`receipts goals` lists the roles and projects; `stack:<skill>` aims at a new stack, as in
+`stack:fastapi`. receipts keeps its data in your user data folder, or in `--home` or
+`RECEIPTS_HOME`.
+
+## The five capabilities
+
+| Capability | Commands | What you get |
+|---|---|---|
+| Skill profile | `init`, `profile show`, `profile skill set`, `profile goal set` | Your skills with their levels and years, and a goal: a role, a project or a new stack |
+| Gap analysis | `gap`, `gap --add Kubernetes --remove "GitHub Actions"` | What the goal needs that you lack, from the skill graph, with what carries over from what you know; your additions and removals are kept |
+| Learning path | `path` | Steps in waves, core skills first, each with its minutes (fewer where your skills carry over), the proof it needs, and an ETA at your daily minutes |
+| Progress check | `verify`, `next`, `status`, `receipt STEP`, `claim`, `skip` | Receipts from your commits, the next step, proof by level, and, when the goal or your skills change, a new revision that keeps your progress |
+| Agent feature | `verify`, `exam`, `defend` | An examiner reads the code behind each receipt, cites its lines, and raises or rejects the proof; `defend` asks you about a line you wrote and grades your answer |
+
+## The examiner, and when it fails
+
+Each receipt climbs a ladder: claimed, evidenced (a detector found the code in a commit), examined
+(the model judged it) and defended (you explained it), or rejected.
+
+- **Grounded.** Every verdict cites lines of your code, and a validator checks each quote against
+  the evidence. A made-up citation goes back to the model, three tries at most.
+- **Guarded.** Code, or an answer, that tries to instruct the examiner can never pass.
+- **Fallback and deadlines.** Sonnet 5.5 falls back to Haiku 5.5, each with its own timeout.
+- **Never fatal.** With no key, a timeout, an outage, a refusal or an answer that won't validate,
+  the receipt stays evidenced, the exam waits, the reason is shown and logged, and
+  `receipts exam --pending` retries it later.
+- **Faults on demand.** `RECEIPTS_LLM_FAULT` swaps the models for fakes, so every failure can be
+  shown on screen: `timeout`, `api_error`, `primary_down`, `ungrounded`, `invalid` or `refusal`.
+
+| Variable | Default | What it sets |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | none | The examiner's key; without one, exams wait |
+| `RECEIPTS_MODEL`, `RECEIPTS_FALLBACK_MODEL` | `anthropic:claude-sonnet-5-5`, `anthropic:claude-haiku-5-5` | Any pydantic-ai model; an empty fallback turns it off |
+| `RECEIPTS_LLM_TIMEOUT` | 45 | Each request's deadline, in seconds |
+| `RECEIPTS_EXAM_MODE` | `inline` | `inline`, `background` (as the hook runs it) or `off` |
+| `RECEIPTS_LLM_FAULT` | none | One of the faults above |
+| `RECEIPTS_HOME` | your user data folder | Where the database and the failure log live |
+
+## Extensions
+
+| Extension | What it does |
+|---|---|
+| Post-commit hook | `receipts hook install` runs `verify` after each commit, with the exam in the background. It keeps a hook you already have, and never fails a commit |
+| Explain-back | `receipts defend STEP` asks about a line you wrote; a passing answer lifts the receipt to defended |
+| Sandbox demo | `receipts demo` replays Maya's week, for judges and for the video |
+| Evals | 12 labelled cases for the examiner, run on GitHub; the table is below |
+| Portfolio | `receipts export` writes your receipts as Markdown, linked to the commits and lines on GitHub, with no code |
 
 ## Evals
 
@@ -65,15 +128,29 @@ The last run was on 8 Dec 2026, with `anthropic:claude-sonnet-5-5` falling back 
 
 Accuracy: 12 of 12, each on the first try, and no case needed the fallback model.
 
-## How it works
+## How it's built
 
-- [Product requirements](docs/prds/receipts.prd.md): the problem, the proof ladder, the five core
-  capabilities and the extensions.
-- [Specs](docs/specs/): architecture, planning (graph, gap, path), evidence (git, detectors,
-  receipts) and the examiner.
-- [Decision log](.worklog/README.md): the choices that shaped receipts, linked to their commits.
+- **Layers.** `cli → service → {domain, catalog, evidence, examiner, store}`. `domain` is pure,
+  with no IO and no clock, and only `cli` imports Typer or Rich; `tests/test_architecture.py`
+  enforces both.
+- **Evidence.** 48 detectors read each commit: 47 read the lines it added, through `ast` for
+  Python, and one reads its subject. A comment, a docstring or old code never earns a receipt.
+- **Docs.** The [product requirements](docs/prds/receipts.prd.md), the [specs](docs/specs/), the
+  [build plan](docs/plans/2026-12-06-receipts-build.md) with its rulings, and the
+  [decision log](.worklog/README.md).
+- **Agents.** opencode, with Claude Opus 5.5 writing the specs and the reviews and Claude Sonnet
+  5.5 building each slice. [AGENTS.md](AGENTS.md) holds the rules, `opencode.jsonc`, `.opencode/`
+  and `.claude/` the configuration, and [agent-logs/](agent-logs/) the sessions.
 
-## How it was built
+## Checks
 
-With coding agents. The rules every agent follows are in [AGENTS.md](AGENTS.md), and the agent
-configuration is in `opencode.jsonc`, `.opencode/` and `.claude/`.
+```bash
+git config core.hooksPath .githooks   # once per clone: checks every commit message and push
+uv run ruff format --check .
+uv run ruff check .
+uv run mypy
+uv run pytest
+```
+
+CI runs the same four checks on every push, then applies the commit rules to each commit of the
+push, with the script that the `commit-msg` hook runs locally.
