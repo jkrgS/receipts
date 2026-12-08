@@ -134,7 +134,8 @@ by concern, so no module passes 200 lines:
 - `framework.py`: the types below, the two registries, and the decorators that fill them.
 - `syntax.py`: the AST helpers that several detector modules share (§3); `sqltext.py`: the SQL text
   helpers; `files.py`: the path globs and the helpers for files that aren't Python; from S7,
-  `bindings.py`: the binding rule that SQL text and `ai.llm_call` share.
+  `bindings.py`: the binding rule that SQL text and `ai.llm_call` share, and `scopes.py`: the scope
+  walkers (§3).
 - `run.py`: `run_file` and `run_commit`, and the public `build_context(path, text)` that gives
   the `FileContext` a file's detectors read.
 - One module per family of detectors, as §3 lists them.
