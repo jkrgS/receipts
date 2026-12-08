@@ -1,4 +1,4 @@
-"""Export opencode sessions as JSON and follow each one to the subagent sessions it started."""
+"""Run opencode and git for the tool: export sessions, follow them to their subagents."""
 
 import json
 import re
@@ -6,6 +6,7 @@ import subprocess
 from collections import deque
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 type Exporter = Callable[[str], str]
@@ -71,9 +72,26 @@ def run_opencode(session_id: str) -> str:
     return done.stdout
 
 
+def find_info_dir(cwd: Path) -> Path:
+    """Return git's `info` folder, in the common folder, where the private lists live."""
+    done = subprocess.run(
+        ["git", "rev-parse", "--git-common-dir"],
+        cwd=cwd,
+        capture_output=True,
+        encoding="utf-8",
+        check=False,
+    )
+    if done.returncode != 0:
+        raise ExportError("this is not inside a git repository")
+    return cwd / done.stdout.strip() / "info"
+
+
 def _load(session_id: str, exporter: Exporter) -> tuple[Session, str]:
     text = exporter(session_id)
-    return parse_session(text), text
+    try:
+        return parse_session(text), text
+    except ExportError as error:
+        raise ExportError(f"{session_id}: {error}") from error
 
 
 def _try_load(session_id: str, exporter: Exporter) -> tuple[Session, str] | None:

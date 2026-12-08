@@ -94,6 +94,27 @@ def parsed(session_id: str, *messages: Message, **fields: Any) -> Session:
     return parse_session(export(session_id, *messages, **fields))
 
 
+def slice_exports(root_title: str = "Build the slice") -> list[str]:
+    """Export a planner's top-level session and the subagent session it started."""
+    root = export(
+        "ses_root",
+        user("msg_u1", "Please build it"),
+        assistant("msg_a1", text("Delegating."), tool("toolu_t1", "task", {"to": "ses_sub"}, "ok")),
+        synthetic("msg_s1", "All done", "Subagent report"),
+        title=root_title,
+        created=1_765_187_100_000,
+    )
+    sub = export(
+        "ses_sub",
+        user("msg_u2", "Write the code"),
+        assistant("msg_a2", text("Written."), agent="build"),
+        parent="ses_root",
+        title="Write it",
+        created=1_765_187_200_000,
+    )
+    return [root, sub]
+
+
 def fake_exporter(*exports: str) -> Exporter:
     """Serve the exported sessions by id, and fail like opencode for any other id."""
     served = {json.loads(exported)["info"]["id"]: exported for exported in exports}

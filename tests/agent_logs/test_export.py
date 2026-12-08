@@ -4,8 +4,15 @@ from pathlib import Path
 
 import pytest
 
-from scripts.agent_logs.export import ExportError, find_sessions, model_name, run_opencode
+from scripts.agent_logs.export import (
+    ExportError,
+    find_info_dir,
+    find_sessions,
+    model_name,
+    run_opencode,
+)
 from tests.agent_logs.fakes import assistant, export, fake_exporter, text, user
+from tests.repos import TempRepo
 
 
 def _ids(exports: list[str], *given: str) -> list[str]:
@@ -53,8 +60,17 @@ def test_a_given_id_that_cannot_be_exported_stops_the_search() -> None:
 
 @pytest.mark.parametrize("output", ["not json", "[]", '{"info": {}, "messages": []}'])
 def test_output_that_is_not_a_session_is_refused(output: str) -> None:
-    with pytest.raises(ExportError, match="not a session"):
+    with pytest.raises(ExportError, match=r"^ses_root: what opencode exported is not a session$"):
         find_sessions(["ses_root"], lambda _: output)
+
+
+def test_git_info_folder_is_in_the_common_folder(git_repo: TempRepo) -> None:
+    assert find_info_dir(git_repo.root) == git_repo.root / ".git" / "info"
+
+
+def test_git_info_folder_of_a_plain_folder_is_an_export_error(plain_folder: Path) -> None:
+    with pytest.raises(ExportError, match="not inside a git repository"):
+        find_info_dir(plain_folder)
 
 
 def test_the_session_takes_its_agent_and_model_from_the_first_answer_when_info_lacks_them() -> None:

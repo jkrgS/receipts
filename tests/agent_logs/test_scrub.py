@@ -81,6 +81,12 @@ def test_emails_are_masked_whole_except_the_exempt_ones(text: str, expected: str
     assert scrub_text(text, build_rules("", [])) == (text if expected is None else expected)
 
 
+def test_an_address_with_a_secret_for_a_name_is_masked_whole_as_an_email() -> None:
+    text = f"{SECRETS['anthropic']}{AT}corp.io"
+
+    assert scrub_text(text, build_rules("", [])) == "<email>"
+
+
 @pytest.mark.parametrize("secret", SECRETS.values(), ids=list(SECRETS))
 def test_each_secret_becomes_a_marker(secret: str) -> None:
     assert scrub_text(f"key {secret} end", build_rules("", [])) == "key <secret> end"

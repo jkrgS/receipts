@@ -1,0 +1,152 @@
+"""Write curated, scrubbed transcripts of opencode sessions: `python -m scripts.agent_logs`."""
+
+import argparse
+import getpass
+import re
+import sys
+from collections.abc import Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Self
+
+from scripts.agent_logs.curate import curate, find_unknown_ids, read_ids
+from scripts.agent_logs.export import (
+    Exporter,
+    ExportError,
+    Session,
+    find_info_dir,
+    find_sessions,
+    run_opencode,
+)
+from scripts.agent_logs.render import Page, render_index, render_page
+from scripts.agent_logs.scrub import (
+    Rules,
+    build_rules,
+    find_leaks,
+    read_denylist,
+    scrub_items,
+    scrub_text,
+)
+
+INDEX = "sessions.md"
+EARLIER_TRANSCRIPT = re.compile(r"\d{2,}-.+\.md")
+PREFIX = "agent-logs:"
+
+
+@dataclass(frozen=True, slots=True)
+class ListPaths:
+    """Where the denylist, the keep list and the cut list are."""
+
+    denylist: Path
+    keep: Path
+    cut: Path
+
+    @classmethod
+    def in_folder(cls, info: Path) -> Self:
+        """Name the three lists as git's `info` folder holds them."""
+        return cls(info / "denylist", info / "agent-logs-keep", info / "agent-logs-cut")
+
+
+@dataclass(frozen=True, slots=True)
+class Output:
+    """One file to write, and what a problem with it is called: a session's id, or the index."""
+
+    label: str
+    name: str
+    text: str
+
+
+def build_pages(
+    sessions: Sequence[Session], keep: frozenset[str], cut: frozenset[str], rules: Rules
+) -> list[Page]:
+    """Curate and scrub each session into a page, numbered in the order the sessions started."""
+    numbers = {session.id: number for number, session in enumerate(sessions, 1)}
+    return [
+        Page(
+            number=numbers[session.id],
+            title=scrub_text(" ".join(session.title.split()), rules) or "Untitled session",
+            agent=scrub_text(session.agent, rules),
+            model=scrub_text(session.model, rules),
+            started_ms=session.created_ms,
+            parent=numbers.get(session.parent_id or ""),
+            items=tuple(scrub_items(curate(session, keep, cut), rules)),
+        )
+        for session in sessions
+    ]
+
+
+def build_outputs(sessions: Sequence[Session], pages: Sequence[Page]) -> list[Output]:
+    """Render every transcript and the index."""
+    names = {page.number: page.name for page in pages}
+    transcripts = [
+        Output(session.id, page.name, render_page(page, names))
+        for session, page in zip(sessions, pages, strict=True)
+    ]
+    return [*transcripts, Output("the index", INDEX, render_index(pages))]
+
+
+def find_problems(outputs: Sequence[Output], rules: Rules) -> list[str]:
+    """Name each session and kind of pattern that still matches what would be written."""
+    return [
+        f"{output.label}: {kind}"
+        for output in outputs
+        for kind in find_leaks(f"{output.name}\n{output.text}", rules)
+    ]
+
+
+def write_outputs(out: Path, outputs: Sequence[Output]) -> None:
+    """Remove an earlier run's files from `out`, leave the rest, and write the new ones."""
+    out.mkdir(parents=True, exist_ok=True)
+    for earlier in out.iterdir():
+        if earlier.is_file() and (
+            earlier.name == INDEX or EARLIER_TRANSCRIPT.fullmatch(earlier.name)
+        ):
+            earlier.unlink()
+    for output in outputs:
+        (out / output.name).write_text(output.text, encoding="utf-8")
+
+
+def _fail(*problems: str) -> int:
+    for problem in problems:
+        print(f"{PREFIX} {problem}", file=sys.stderr)
+    return 1
+
+
+def run(ids: Sequence[str], out: Path, exporter: Exporter, paths: ListPaths, account: str) -> int:
+    """Write the transcripts of the sessions, or write nothing and return 1 saying why."""
+    if not paths.denylist.is_file():
+        return _fail("there is no denylist: create the file, empty if there are no names")
+    try:
+        sessions = find_sessions(ids, exporter)
+    except ExportError as error:
+        return _fail(str(error))
+    keep, cut = read_ids(paths.keep), read_ids(paths.cut)
+    if unknown := find_unknown_ids(keep | cut, sessions):
+        return _fail(*(f"{listed} is listed, but no session holds it" for listed in unknown))
+    rules = build_rules(account, read_denylist(paths.denylist))
+    pages = build_pages(sessions, keep, cut, rules)
+    outputs = build_outputs(sessions, pages)
+    if problems := find_problems(outputs, rules):
+        return _fail(*problems, "nothing was written")
+    write_outputs(out, outputs)
+    print(f"{PREFIX} wrote {len(sessions)} transcripts to {out}")
+    return 0
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Parse the command line, find the real lists, and run against opencode."""
+    parser = argparse.ArgumentParser(prog="python -m scripts.agent_logs", description=__doc__)
+    parser.add_argument(
+        "--out", type=Path, default=Path("agent-logs"), help="the transcripts' folder"
+    )
+    parser.add_argument("sessions", nargs="+", metavar="SESSION_ID")
+    args = parser.parse_args(argv)
+    try:
+        paths = ListPaths.in_folder(find_info_dir(Path.cwd()))
+    except ExportError as error:
+        return _fail(str(error))
+    return run(args.sessions, args.out, run_opencode, paths, getpass.getuser())
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
