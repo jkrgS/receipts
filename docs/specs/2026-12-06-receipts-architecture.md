@@ -1270,8 +1270,9 @@ def main() -> int
 
   An address is exempt when, without a dot at its end, it is `git@github.com` or its domain is
   exactly `example.com`, `example.org` or `example.net`; so `example.community` is not.
-- `text_files` reads each listed file as bytes. It skips a file with a NUL byte in its first 8,000
-  bytes, as `git grep -I` does, and decodes the rest as UTF-8, replacing what doesn't decode.
+- `text_files` reads each listed file as bytes. It skips a listed path that isn't a file, such as
+  a tracked file deleted from the working tree, and a file with a NUL byte in its first 8,000
+  bytes, as `git grep -I` does. It decodes the rest as UTF-8, replacing what doesn't decode.
 - `main` finds the root with `git rev-parse --show-toplevel`, counts the work log's lines as `wc -l`
   does (its newlines), prints each problem to stderr prefixed `guards:`, and exits 1 when there is
   any. Otherwise it prints `guards: {n} files checked.` and exits 0. It ends with
@@ -1279,8 +1280,9 @@ def main() -> int
 - The patterns are §10's, from `scripts.agent_logs.scrub`, which a test already keeps identical to
   the check skill's. `OTHER_STACK` is new, and a test keeps it identical to the skill's Python-only
   pattern.
-- Tests (`tests/test_guards.py`): each kind reported with its path and line and without its text;
-  the exemptions, with `example.community` and `example.com.` at the end of a sentence; a line that
+- Tests (`tests/test_guards.py`, and `tests/test_guards_files.py` for `text_files` and `main`, so
+  each stays within 200 lines): each kind reported with its path and line and without its text; the
+  exemptions, with `example.community` and `example.com.` at the end of a sentence; a line that
   holds two kinds; the work log at 199 and at 200 lines, and missing; a binary file and one that
   isn't UTF-8; `OTHER_STACK` against the skill; and the repository passing its own guards.
 
