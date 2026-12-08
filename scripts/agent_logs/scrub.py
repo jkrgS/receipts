@@ -17,7 +17,7 @@ SECRET = re.compile(
 )
 EXEMPT_EMAILS = r"@example\.(com|org|net)|git@github\.com"
 
-_EXEMPT = re.compile(rf"[^@]*(?:{EXEMPT_EMAILS})")
+_EXEMPT = re.compile(rf"[^@]*{EXEMPT_EMAILS}")  # the prefix is for the first alternative alone
 _PRIVATE_KEY = re.compile(
     r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)", re.DOTALL
 )

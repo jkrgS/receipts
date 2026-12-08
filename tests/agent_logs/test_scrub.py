@@ -84,6 +84,9 @@ def test_an_account_name_with_regex_characters_is_taken_literally() -> None:
         (f"clone git{AT}github.com:team/repo.git", None),
         (f"noreply 123456+maya{AT}users.noreply.github.com", "noreply <email>"),
         (f"an{AT}example.community", "<email>"),
+        (f"xgit{AT}github.com", "<email>"),
+        (f"git{AT}github.com.evil.io", "<email>"),
+        (f"clone git{AT}github.com.", f"clone git{AT}github.com."),
     ],
 )
 def test_emails_are_masked_whole_except_the_exempt_ones(text: str, expected: str | None) -> None:
@@ -144,6 +147,7 @@ def test_nothing_is_replaced_without_an_account_or_names() -> None:
     ("text", "kinds"),
     [
         (f"bob{AT}corp.io", ["email"]),
+        (f"xgit{AT}github.com", ["email"]),
         (f"ana{AT}example.com and git{AT}github.com", []),
         (f"at {HOME}ana/x", ["home path"]),
         (f"at {LINUX_HOME}ana/x", ["home path"]),
