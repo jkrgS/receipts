@@ -4,9 +4,8 @@ import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import partial
-from pathlib import Path
 
-from scripts.agent_logs.curate import Call, Item, Left, read_list
+from scripts.agent_logs.curate import Call, Item, Left
 
 # The check skill's own patterns (.claude/skills/check/SKILL.md); a test keeps them identical.
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z0-9.-]+")
@@ -31,11 +30,6 @@ class Rules:
 
     account: re.Pattern[str] | None
     names: re.Pattern[str] | None
-
-
-def read_denylist(path: Path) -> tuple[str, ...]:
-    """Read the denylist: one name per line, as the check skill reads it, blank lines skipped."""
-    return tuple(filter(None, (line.strip() for line in read_list(path))))
 
 
 def build_rules(account: str, names: Iterable[str]) -> Rules:

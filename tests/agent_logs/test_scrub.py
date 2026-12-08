@@ -13,7 +13,6 @@ from scripts.agent_logs.scrub import (
     SECRET,
     build_rules,
     find_leaks,
-    read_denylist,
     scrub_items,
     scrub_text,
 )
@@ -158,10 +157,3 @@ def test_nothing_is_replaced_without_an_account_or_names() -> None:
 )
 def test_the_check_names_the_kinds_of_pattern_that_still_match(text: str, kinds: list[str]) -> None:
     assert find_leaks(text, build_rules("maya", ["quillfeather"])) == kinds
-
-
-def test_the_denylist_skips_blank_lines_and_trims_names(tmp_path: Path) -> None:
-    path = tmp_path / "denylist"
-    path.write_text("first\n\n  second name \n   \n", encoding="utf-8")
-
-    assert read_denylist(path) == ("first", "second name")

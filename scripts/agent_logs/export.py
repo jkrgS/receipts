@@ -5,10 +5,9 @@ import os
 import re
 import subprocess
 from collections import deque
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 type Exporter = Callable[[str], str]
 
@@ -20,8 +19,15 @@ class ExportError(Exception):
     """A session couldn't be exported, or what came back isn't an exported session."""
 
 
+class ShapeError(Exception):
+    """A value in an export is of another shape than opencode's; the message names the field."""
+
+
 class GitError(Exception):
     """Git can't be run, or the working folder is not in a repository."""
+
+
+type Json = Mapping[str, object]
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,14 +40,51 @@ class Session:
     created_ms: float
     agent: str
     model: str
-    messages: tuple[dict[str, Any], ...]
+    messages: tuple[Json, ...]
+
+
+def get_str(mapping: Json, key: str, default: str = "") -> str:
+    """Read a text field, or `default` when it is missing or null; refuse any other type."""
+    value = mapping.get(key)
+    if value is None:
+        return default
+    if isinstance(value, str):
+        return value
+    raise ShapeError(f"{key} is not text")
+
+
+def need_str(mapping: Json, key: str) -> str:
+    """Read a text field that must be there."""
+    if not isinstance(value := mapping.get(key), str):
+        raise ShapeError(f"{key} is not text")
+    return value
+
+
+def get_map(mapping: Json, key: str) -> Json:
+    """Read an object field, empty when it is missing or null."""
+    value = mapping.get(key)
+    if value is None:
+        return {}
+    if isinstance(value, Mapping):
+        return value
+    raise ShapeError(f"{key} is not an object")
+
+
+def get_items(mapping: Json, key: str) -> list[Json]:
+    """Read a list-of-objects field, empty when it is missing or null."""
+    value = mapping.get(key)
+    if value is None:
+        return []
+    if isinstance(value, list) and all(isinstance(item, Mapping) for item in value):
+        return value
+    raise ShapeError(f"{key} is not a list of objects")
 
 
 def model_name(reference: object) -> str:
     """Name a model reference as `provider/id`, or `unknown` when it names nothing."""
-    if not isinstance(reference, dict) or not reference.get("id"):
+    if not isinstance(reference, Mapping) or not reference.get("id"):
         return "unknown"
-    return "/".join(filter(None, (reference.get("providerID"), reference["id"])))
+    return "/".join(str(part) for part in (reference.get("providerID"), reference["id"]) if part)
 
 
 def parse_session(text: str) -> Session:
@@ -57,7 +100,7 @@ def parse_session(text: str) -> Session:
             raise TypeError(SHAPE)
         if not (isinstance(messages, list) and all(isinstance(m, dict) for m in messages)):
             raise TypeError(SHAPE)
-        first: dict[str, Any] = next((m for m in messages if m.get("type") == "assistant"), {})
+        first: Json = next((m for m in messages if m.get("type") == "assistant"), {})
         return Session(
             id=session_id,
             parent_id=parent_id,

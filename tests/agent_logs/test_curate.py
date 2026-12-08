@@ -1,20 +1,10 @@
 """What a transcript leaves out: the owner's side of a top-level session, and the cut list."""
 
 from collections.abc import Collection
-from pathlib import Path
 
 import pytest
 
-from scripts.agent_logs.curate import (
-    Call,
-    Item,
-    Left,
-    ListError,
-    Said,
-    curate,
-    find_unknown_ids,
-    read_ids,
-)
+from scripts.agent_logs.curate import Call, Item, Left, Said, curate, find_unknown_ids
 from tests.agent_logs.fakes import (
     Message,
     assistant,
@@ -180,18 +170,3 @@ def test_ids_that_no_session_holds_are_reported() -> None:
     listed = ["msg_1", "toolu_1", "msg_3", "msg_typo", "toolu_gone"]
 
     assert find_unknown_ids(listed, sessions) == ["msg_typo", "toolu_gone"]
-
-
-def test_a_list_skips_blank_lines_and_comments(tmp_path: Path) -> None:
-    path = tmp_path / "keep"
-    path.write_text("# why\nmsg_1\n\n  msg_2  # the decision\n", encoding="utf-8")
-
-    assert read_ids(path) == {"msg_1", "msg_2"}
-
-
-def test_a_missing_list_is_an_error_and_an_empty_one_is_no_ids(tmp_path: Path) -> None:
-    (tmp_path / "empty").touch()
-
-    assert read_ids(tmp_path / "empty") == frozenset()
-    with pytest.raises(ListError, match="there is no absent in git's info folder"):
-        read_ids(tmp_path / "absent")
