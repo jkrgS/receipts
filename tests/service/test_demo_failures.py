@@ -55,6 +55,7 @@ def test_a_missing_git_is_a_receipts_error(tmp_path: Path, monkeypatch: pytest.M
 
     assert raised.value.message == "git is not installed or not on PATH."
     assert raised.value.hint == "Install git, then run the command again."
+    assert not (tmp_path / "demo").exists()
 
 
 def test_a_repository_that_cant_be_set_up_says_so_with_gits_stderr(

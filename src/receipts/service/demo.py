@@ -11,6 +11,7 @@ from pathlib import Path
 from receipts.catalog.demo import load_demo_script
 from receipts.domain.demo import DemoStep
 from receipts.errors import ReceiptsError, format_path, mask_home
+from receipts.evidence.git import require_git
 
 __all__ = ["load_demo_script", "run_demo"]
 
@@ -27,6 +28,7 @@ def run_demo(
     wait: Callable[[], None],
 ) -> Path:
     """Replay the script in a sandbox folder, and return the folder."""
+    require_git()
     sandbox = _prepare_folder(folder)
     home, repo = sandbox / "home", sandbox / "repo"
     home.mkdir()
@@ -79,20 +81,15 @@ def _run_git(
     args: Sequence[str], repo: Path, env: Mapping[str, str]
 ) -> subprocess.CompletedProcess[str]:
     """Run git in the repository, capturing what it prints."""
-    try:
-        return subprocess.run(
-            ["git", *args],
-            cwd=repo,
-            env=env,
-            stdin=subprocess.DEVNULL,
-            capture_output=True,
-            encoding="utf-8",
-            check=False,
-        )
-    except FileNotFoundError:
-        raise ReceiptsError(
-            "git is not installed or not on PATH.", "Install git, then run the command again."
-        ) from None
+    return subprocess.run(
+        ["git", *args],
+        cwd=repo,
+        env=env,
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        encoding="utf-8",
+        check=False,
+    )
 
 
 def _set_up_repo(repo: Path, env: Mapping[str, str]) -> None:

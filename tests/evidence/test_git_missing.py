@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from receipts.errors import ReceiptsError
-from receipts.evidence.git import GitRepo
+from receipts.evidence.git import GitRepo, require_git
 from tests.repos import TempRepo
 
 
@@ -32,6 +32,19 @@ def test_every_call_reports_a_missing_git_executable(
 
     with pytest.raises(ReceiptsError) as failure:
         call(repo)
+
+    assert failure.value.message == "git is not installed or not on PATH."
+    assert failure.value.hint == "Install git, then run the command again."
+
+
+def test_require_git_passes_with_git_and_reports_it_missing_without(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    require_git()
+    monkeypatch.setenv("PATH", str(tmp_path / "empty"))
+
+    with pytest.raises(ReceiptsError) as failure:
+        require_git()
 
     assert failure.value.message == "git is not installed or not on PATH."
     assert failure.value.hint == "Install git, then run the command again."

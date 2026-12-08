@@ -45,7 +45,8 @@ class NotAGitRepoError(ReceiptsError):
         self.start = start
 
 
-def _require_git() -> None:
+def require_git() -> None:
+    """Raise a `ReceiptsError` unless the `git` executable is on the path."""
     if shutil.which("git") is None:
         raise ReceiptsError(
             "git is not installed or not on PATH.", "Install git, then run the command again."
@@ -131,7 +132,7 @@ class GitRepo:
         self, subcommand: str, *args: str, check: bool = True, options: tuple[str, ...] = ()
     ) -> subprocess.CompletedProcess[str]:
         """Run git in the repository; with `check`, a failure becomes a `ReceiptsError`."""
-        _require_git()
+        require_git()
         try:
             return subprocess.run(
                 ["git", *options, subcommand, *args],
@@ -180,7 +181,7 @@ class GitRepo:
 
     def blobs(self) -> BlobReader:
         """Return a context manager that reads committed files and ends its git process on exit."""
-        _require_git()
+        require_git()
         return BlobReader(
             subprocess.Popen(
                 ["git", "cat-file", "--batch"],
