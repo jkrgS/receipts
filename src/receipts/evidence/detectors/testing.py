@@ -6,12 +6,8 @@ from typing import TypeGuard
 
 from receipts.evidence.detectors.files import is_test_file
 from receipts.evidence.detectors.framework import FileContext, Match, detector
-from receipts.evidence.detectors.scopes import (
-    walk_own_nodes,
-    walk_scoped,
-)
+from receipts.evidence.detectors.scopes import FUNCTIONS, walk_own_nodes, walk_scoped
 from receipts.evidence.detectors.syntax import (
-    FUNCTIONS,
     is_named,
     list_decorators,
     list_parameters,

@@ -7,14 +7,8 @@ from collections.abc import Callable, Iterator
 from receipts.evidence.detectors.bindings import Resolver, walk_bound
 from receipts.evidence.detectors.files import match_lines
 from receipts.evidence.detectors.framework import FileContext, Match
-from receipts.evidence.detectors.scopes import (
-    map_scopes,
-)
-from receipts.evidence.detectors.syntax import (
-    calls_method,
-    match_statement,
-    order_matches,
-)
+from receipts.evidence.detectors.scopes import map_scopes
+from receipts.evidence.detectors.syntax import calls_method, match_statement, order_matches
 
 _SQL_METHODS = frozenset({"execute", "executemany", "executescript"})
 

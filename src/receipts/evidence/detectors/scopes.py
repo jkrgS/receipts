@@ -3,18 +3,13 @@
 import ast
 from collections.abc import Iterator, Sequence
 
-SCOPES = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
+FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
+SCOPES = (*FUNCTIONS, ast.ClassDef)
 NESTED = (*SCOPES, ast.Lambda)
 
-type Scope = (
-    ast.Module
-    | ast.FunctionDef
-    | ast.AsyncFunctionDef
-    | ast.ClassDef
-    | ast.Lambda
-    | ast.With
-    | ast.AsyncWith
-)
+type Function = ast.FunctionDef | ast.AsyncFunctionDef
+type Definition = Function | ast.ClassDef
+type Scope = ast.Module | Definition | ast.Lambda | ast.With | ast.AsyncWith
 
 
 def walk_scoped(tree: ast.Module) -> Iterator[tuple[ast.AST, str]]:

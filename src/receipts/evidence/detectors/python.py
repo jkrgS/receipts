@@ -4,12 +4,8 @@ import ast
 from collections.abc import Iterator
 
 from receipts.evidence.detectors.framework import FileContext, Match, detector
-from receipts.evidence.detectors.scopes import (
-    walk_own_nodes,
-    walk_scoped,
-)
+from receipts.evidence.detectors.scopes import FUNCTIONS, walk_own_nodes, walk_scoped
 from receipts.evidence.detectors.syntax import (
-    FUNCTIONS,
     format_dotted,
     list_decorators,
     match_definition,

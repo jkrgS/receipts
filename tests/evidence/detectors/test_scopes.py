@@ -1,9 +1,7 @@
 import ast
 from textwrap import dedent
 
-from receipts.evidence.detectors.scopes import (
-    walk_scoped,
-)
+from receipts.evidence.detectors.scopes import walk_scoped
 
 
 def test_walk_scoped_names_the_nearest_function_or_class_around_every_node() -> None:

@@ -2,12 +2,7 @@ import ast
 
 import pytest
 
-from receipts.evidence.detectors.syntax import (
-    calls_method,
-    get_receiver,
-    imports,
-    match_imports,
-)
+from receipts.evidence.detectors.syntax import calls_method, get_receiver, imports, match_imports
 from tests.evidence.detectors.syntax import parse_expression
 
 

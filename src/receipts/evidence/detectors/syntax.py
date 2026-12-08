@@ -5,13 +5,15 @@ from collections.abc import Iterable, Iterator
 from typing import TypeGuard
 
 from receipts.evidence.detectors.framework import Match
-from receipts.evidence.detectors.scopes import map_scopes, walk_scoped
+from receipts.evidence.detectors.scopes import (
+    FUNCTIONS,
+    Definition,
+    Function,
+    map_scopes,
+    walk_scoped,
+)
 
 HTTP_VERBS = frozenset({"get", "post", "put", "patch", "delete"})
-FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
-
-type Function = ast.FunctionDef | ast.AsyncFunctionDef
-type Definition = Function | ast.ClassDef
 
 
 def find_import_nodes(tree: ast.Module, *modules: str) -> Iterator[ast.Import | ast.ImportFrom]:

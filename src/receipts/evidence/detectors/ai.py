@@ -6,12 +6,8 @@ from typing import TypeGuard
 
 from receipts.evidence.detectors.bindings import Resolver, walk_bound
 from receipts.evidence.detectors.framework import FileContext, Match, detector
-from receipts.evidence.detectors.scopes import (
-    map_scopes,
-    walk_scoped,
-)
+from receipts.evidence.detectors.scopes import FUNCTIONS, map_scopes, walk_scoped
 from receipts.evidence.detectors.syntax import (
-    FUNCTIONS,
     calls_method,
     find_import_nodes,
     format_dotted,

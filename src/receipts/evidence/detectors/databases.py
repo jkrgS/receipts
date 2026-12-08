@@ -7,9 +7,7 @@ from typing import TypeGuard
 
 from receipts.evidence.detectors.files import COMPOSE_FILES, match_lines, match_whole_file
 from receipts.evidence.detectors.framework import FileContext, Match, detector, get_file_name
-from receipts.evidence.detectors.scopes import (
-    walk_scoped,
-)
+from receipts.evidence.detectors.scopes import walk_scoped
 from receipts.evidence.detectors.syntax import (
     match_calls,
     match_imports,
