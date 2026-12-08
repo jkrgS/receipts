@@ -30,7 +30,7 @@ src/receipts/
     path.py                Step, LearningPath, plan_path(); find_step() from S5b; describe_skill(), describe_step() from E5
     progress.py            Proof, StepState, ReceiptView, StepProgress, Progress, PathDiff, progress(), path_diff(), eta(), sessions(); describe_proof_counts() from E5
     replan.py              PlanInputs, plan_inputs(), describe_change() (planning spec §7)
-    hits.py                Hit, StoredHit: what detectors find and what the store keeps; build_permalink(), number_lines() from S5b; parse_github_repo(), build_commit_link(), describe_lines() from E5
+    hits.py                Hit, StoredHit: what detectors find and what the store keeps; build_permalink(), number_lines() from S5b; parse_github_repo(), build_commit_link(), describe_lines() from E5; SHORT_SHA from S7
     receipts.py            ExamStatus, Receipt, view_receipts() (§5), from S5b
     exams.py               VerdictOutcome, CitedLine, VerdictView, ExamView: what the CLI shows of an exam, from S6; GradeMark, QuestionView, GradeView, DefenseView from E2; describe_outcome() from E5; describe_place() from S7
     demo.py                DemoFile, DemoStep: the demo's script (E3)
