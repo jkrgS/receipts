@@ -150,17 +150,12 @@ def _make_profile(session: Session, stored: StoredProfile) -> Profile:
 
 
 def _read_goal(session: Session, stored: StoredProfile) -> Goal | None:
-    """Return the goal a stored key names: an own goal from the store, else a catalog goal."""
+    """Return the goal a stored key names; an own goal the store lacks reads as no goal."""
     if (key := stored.goal_key) is None:
         return None
     if not is_own_key(key):
         return session.catalog.goal(key, session.graph)
-    if (goal := session.store.own_goals.get(stored.id, key)) is None:
-        raise ReceiptsError(
-            f"{stored.handle}'s goal is missing.",
-            "Run receipts profile goal set GOAL or receipts profile goal describe TEXT.",
-        )
-    return goal
+    return session.store.own_goals.get(stored.id, key)
 
 
 def _make_unknown_profile_error(handle: str) -> ReceiptsError:

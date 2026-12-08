@@ -98,3 +98,30 @@ def test_a_home_folder_and_a_secret_are_masked_before_the_reader_sees_them(
     stored = session.store.own_goals.get(stored_maya.id, described.goal.key)
     assert stored is not None
     assert stored.title == masked
+
+
+def test_a_text_that_masks_to_nothing_is_refused_though_the_raw_text_is_long(
+    session: Session, stored_maya: Profile, home: Path
+) -> None:
+    script = Script([API_READING])
+
+    with pytest.raises(ReceiptsError) as failure:
+        describe_goal(session, stored_maya, str(home), agent=make_goal_reader(script))
+
+    assert len(str(home)) >= 3
+    assert (failure.value.message, failure.value.hint) == _TEXT_ERROR
+    assert script.calls == 0
+
+
+def test_a_text_over_the_limit_that_masks_under_it_is_accepted(
+    session: Session, stored_maya: Profile, home: Path
+) -> None:
+    text = f"a tool in {home} " * 12
+    assert len(text) > 200
+
+    described = describe_goal(
+        session, stored_maya, text, agent=make_goal_reader(Script([API_READING]))
+    )
+
+    assert len(described.goal.title) <= 200
+    assert str(home) not in described.goal.title
