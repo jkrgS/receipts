@@ -17,7 +17,7 @@ and is retried, the hook, `defend`, and the evals.
 | Stack | **Python 3.13**: uv, Typer + Rich, SQLite through `sqlite3`, pydantic-ai |
 | Interface | A CLI you run inside your practice repo, plus a git post-commit hook |
 | LLM | Claude Sonnet 5.5, falling back to Claude Haiku 5.5; every command works without a key |
-| Checks | ruff, mypy `--strict`, 3,395 tests with no network, and CI on every push |
+| Checks | ruff, mypy `--strict`, 3,475 tests with no network, and CI on every push |
 
 ## Try it in a minute
 
@@ -84,6 +84,14 @@ Each receipt climbs a ladder: claimed, evidenced (a detector found the code in a
   `receipts exam --pending` retries it later.
 - **Faults on demand.** `RECEIPTS_LLM_FAULT` swaps the models for fakes, so every failure can be
   shown on screen: `timeout`, `api_error`, `primary_down`, `ungrounded`, `invalid` or `refusal`.
+- **Breaker and budget.** Three failed calls in a row pause the examiner for five minutes, so a dead
+  provider isn't called on every commit; then one trial call goes through. No pause lasts longer
+  than five minutes, even after the clock is set back. A day's successful calls stop at a token
+  budget, counted by your local date. While either limit holds, exams wait for
+  `receipts exam --pending`, and `receipts status` ends with a sentence that says why. The state
+  lives in `examiner.json` in the receipts home. Simulated faults count as failures, so three in a
+  row pause the real examiner too; no fault spends real tokens except `primary_down`, whose fallback
+  is the real model.
 
 | Variable | Default | What it sets |
 |---|---|---|
@@ -92,7 +100,8 @@ Each receipt climbs a ladder: claimed, evidenced (a detector found the code in a
 | `RECEIPTS_LLM_TIMEOUT` | 45 | Each request's deadline, in seconds |
 | `RECEIPTS_EXAM_MODE` | `inline` | `inline`, `background` (as the hook runs it) or `off` |
 | `RECEIPTS_LLM_FAULT` | none | One of the faults above |
-| `RECEIPTS_HOME` | your user data folder | Where the database and the failure log live |
+| `RECEIPTS_LLM_DAILY_TOKENS` | 300000 | The examiner's token budget for a day, a whole number above 0 |
+| `RECEIPTS_HOME` | your user data folder | Where the database, the failure log and the examiner's ledger live |
 
 ## Extensions
 

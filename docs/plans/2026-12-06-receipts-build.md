@@ -368,7 +368,7 @@ a part that doesn't finish before the deadline leaves `main` as good as it was (
 
 - [x] S9a: `scripts/guards.py`, `tests/test_guards.py` and `tests/test_guards_files.py`, CI's
   guards step, and the script's per-file ignore (architecture §8 and §9)
-- [ ] S9b: `examiner/limits.py`, the runner's limits step, `Answer.tokens`,
+- [x] S9b: `examiner/limits.py`, the runner's limits step, `Answer.tokens`,
   `RECEIPTS_LLM_DAILY_TOKENS`, the `Examiner:` line of `status`, and every test examiner §9 adds;
   then the README's failure section and settings table
 - [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
