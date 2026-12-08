@@ -639,4 +639,7 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     `retriev` and `embed` as written, nested calls included. `pytest.mock` counts test methods and
     async tests, and `ai.failure_handling` follows names imported from the SDKs, not a module's
     alias. The review added `conftest.py` to the test files, since pytest's shared fixtures, a
-    `TestClient` among them, usually live there.
+    `TestClient` among them, usually live there. Following names into lambdas and class bodies
+    showed that the binding rule skipped the functions in between, so it now resolves a name as
+    Python does: the scope that reads it, the functions and lambdas around it, then the module,
+    with a class body seen only by its own code.

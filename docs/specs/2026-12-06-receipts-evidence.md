@@ -293,10 +293,13 @@ In `sqltext.py`, `find_sql_texts(tree) -> Iterator[tuple[ast.Call, str]]`: each 
 named `execute`, `executemany` or `executescript` whose first argument is SQL text, with that
 text. SQL text is a string constant, or a name bound to one:
 
-- When the function around the call binds the name at all, only its bindings count; otherwise
-  the module's do. Every way of binding a name counts: assignments of each kind, a parameter, a
-  `for` target, `with … as`, `except … as`, an import, a `def` or `class`, a `match` capture and
-  `global`.
+- A name resolves as Python resolves it (from S7, in `bindings.py`). The scope where it is read
+  counts when it binds the name at all; otherwise each function or lambda around it does, inside
+  out, and then the module. A class body counts only for code written directly in it: a function or
+  a lambda inside a class never sees the class's names. Only the scope that resolves the name
+  counts. Every way of binding a name counts: assignments of each kind, a parameter, a `for` target,
+  `with … as`, `except … as`, an import, a `def` or `class`, a `match` capture, and `global` or
+  `nonlocal`, which make the name the scope's own, so it is never SQL text.
 - The name is SQL text when those bindings are exactly one, `name = …` or `name: T = …`, to a
   string constant. An f-string is never SQL text.
 
