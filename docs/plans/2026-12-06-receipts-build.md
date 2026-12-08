@@ -390,7 +390,7 @@ own once its review approves.
   the check skill's "tests as CI" gate and AGENTS.md's command table
 - [x] S10c: fault injection listed as an extension in the README and the work log (ruling 57);
   then the agent logs rendered again, read by the privacy review before they are committed
-- [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
+- [x] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
   findings, and CI is green after the push
 
 ## Video script (target 2:50)
