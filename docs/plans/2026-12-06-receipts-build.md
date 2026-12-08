@@ -288,10 +288,10 @@ Specs: examiner §1, §2, §4, §5, §6 and §7 (E2); evidence §4; architecture
 Specs: architecture §6 (E3 and E5) and §8; evidence §4 and §6 (`parse_github_repo`,
 `build_commit_link`).
 
-- [ ] E3: `domain/demo.py`, `catalog/demo.py`, `data/demo/script.toml`, `service/demo.py`,
+- [x] E3: `domain/demo.py`, `catalog/demo.py`, `data/demo/script.toml`, `service/demo.py`,
   `handle_errors`, `receipts demo` with `cli/render/demo.py`, and its tests, the whole demo run
   with `--no-llm` included
-- [ ] E5: `parse_github_repo` and `build_commit_link`, `service/exporting.py`, `receipts export`
+- [x] E5: `parse_github_repo` and `build_commit_link`, `service/exporting.py`, `receipts export`
   with `cli/render/exports.py`, and its tests
 - [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
   findings, and CI is green after the owner pushes
