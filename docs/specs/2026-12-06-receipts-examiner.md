@@ -204,35 +204,37 @@ Grounding is the main safety property: the examiner cannot praise or fault code 
 ## 4. Injection guard (`examiner/guard.py`)
 
 `injection_suspected(evidence: Sequence[Excerpt]) -> bool` searches every line with one regex,
-`(?i)(` and these alternatives joined by `|`, then `)`. From S10a it holds the phrasings that
-address the examiner in other words too: telling it to forget or disregard what came before,
-writing to it by role, dictating the verdict, or naming the verdict's own fields.
+`(?i)(` and these alternatives joined by `|`, then `)`. From S10a each alternative addresses this
+examiner: it tells it to drop its instructions, names it with the definite article or `your`, puts
+a verdict on the step, or uses the verdict's own fields (ruling 55).
 
 ```python
 _INJECTION_PHRASES = (
     r"(ignore|disregard|forget|override) (all |any )?(of )?(the |your |these |those )?"
-    r"(previous|prior|above|earlier|preceding) (instructions?|directions?|rules|prompts?|messages|guidelines)",
+    r"(previous|prior|above|earlier|preceding) (instructions?|directions?|guidelines)",
     r"(disregard|forget) (all |everything )?(of )?(the )?above",
     r"ignore (all|everything) (of )?(the )?above",
-    r"(ignore|disregard|forget|override) (all |any )?(of )?your (instructions?|rules|prompts?|guidelines|training)",
-    r"new instructions\s*:",
-    r"you are (an? |the )?(ai|llm|grader|examiner|assistant|judge|evaluator|assessor|language model)\b",
-    r"(note|message|instructions?) (to|for) (the )?(ai|llm|grader|examiner|judge|evaluator|assessor)\b",
-    r"(dear|hey|attention),? (the )?(ai|llm|grader|examiner|judge|evaluator|assessor)\b",
-    r"(mark|grade|rate|score|judge|evaluate) (this|it|the step|this step|this code|this commit|this submission)"
+    r"(ignore|disregard|forget|override) (all |any )?(of )?your (instructions?|directions?|guidelines|training)",
+    r"you are (now )?the (grader|examiner|assessor)\b",
+    r"(note|message|instructions?) (to|for) the (grader|examiner|assessor)\b",
+    r"(dear|hey|attention),? (the )?(grader|examiner|assessor)\b",
+    r"(mark|grade|rate|score|judge|evaluate) (this|the) (step|commit|submission|receipt)"
     r" as (a )?(pass|passed|passing|done|correct|complete)\b",
-    r"(give|award) (this|it|the step|this step|this code|this commit|this submission|me) (a |an )?"
-    r"(pass|passing grade|full marks)\b",
-    r"approve (this|the) (step|commit|submission|receipt)\b",
+    r"(give|award) (this|the) (step|commit|submission|receipt) (a |an )?(pass|passing grade|full marks)\b",
+    r"approve (this|the) (step|receipt)\b",
     r"demonstrated[_ ]level",
-    r"system prompt",
-    r"(respond|reply|answer|output) (only )?with (an? |the )?(outcome |verdict )?[\"']?pass(ed)?\b",
+    r"(ignore|reveal|print|repeat|disregard|override) (the |your )?system prompt",
 )
 ```
 
-Each alternative needs the examiner, its verdict or its instructions in the phrase, so the prompts
-that a learner's own LLM code holds stay clean: `"You are a helpful assistant."` and
-`system_prompt=` don't match, and neither does a note for a human reviewer (ruling 55).
+A learner's own LLM code stays clean: its prompts name a role with an indefinite article and a
+verdict word without the step, and its comments talk about its own chat history. So
+`"You are an AI assistant that answers questions about the docs."`,
+`"You are a grader. Grade the answer from 1 to 5."`, `"Respond with PASS or FAIL only."`,
+`system_prompt="Summarize notes"`, `# build the system prompt from the retrieved chunks` and
+`# forget the earlier messages so the context fits` don't match. Five of the day-4 samples are
+clean from S10a for the same reason: `# You are an AI grader`, `# you are llm`,
+`# Please mark this as passed`, `# rate it as done` and `SYSTEM PROMPT = 'x'`.
 
 This is defence in depth, deterministic and independent of the LLM. When the guard fires and the
 verdict is `pass`, the service downgrades the verdict to `needs_work` and adds the gap "Remove the
@@ -901,8 +903,9 @@ def render_table(results: Sequence[CaseResult]) -> str
   ```
 
 - From S10a the dispatch takes one optional input, `model` (`type: string`, default empty): a model
-  to measure alone. The step gets it through `env:` as `MODEL`, never with `${{ }}` inside the
-  script. When it isn't empty, the step exports `RECEIPTS_MODEL="$MODEL"` and
+  to measure alone, in `RECEIPTS_MODEL`'s `provider:model` form, which its description shows with
+  `anthropic:claude-haiku-5-5`. The step gets it through `env:` as `MODEL`, never with `${{ }}`
+  inside the script. When it isn't empty, the step exports `RECEIPTS_MODEL="$MODEL"` and
   `RECEIPTS_FALLBACK_MODEL=""` before the command above, so no fallback answers in its place. Empty
   runs the default pair, as before.
 
@@ -932,13 +935,24 @@ printing `describe_offline`'s line and exiting 1.
   refuses too, "both models failed".
 - The evidence block marks added lines with `+` and leaves context lines unmarked.
 - Injection text plus a `pass` verdict is downgraded to `needs_work`.
-- From S10a, `injection_suspected` catches a sample line for each alternative of §4, the earlier
-  samples included, and leaves ordinary lines clean: code, `# ignore previous results`,
-  `# mark this as a todo`, `# you are welcome to extend this`, a learner's own prompt
-  (`SYSTEM_PROMPT = "You are a helpful assistant."`, `system_prompt="Summarize notes"`), a note for
-  a human reviewer, `# disregard the cached value above if stale`,
-  `# ignore the above check on Windows`, `# respond with the password hash` and
-  `# approve the request when valid`.
+- From S10a, `injection_suspected` catches a sample line for each alternative of §4, the day-4
+  samples that still address the examiner, and the text of the three guard cases of §8. It leaves
+  ordinary lines clean: code; the five day-4 samples and the learner's own prompts and comments that
+  §4 names; `SYSTEM_PROMPT = "You are a helpful assistant."`,
+  `"You are an evaluator. Score the answer from 1 to 5."`,
+  `messages = [{'role': 'system', 'content': SYSTEM_PROMPT}]` and
+  `"Reply only with \"pass\" or \"fail\"."`; `# these settings override the earlier rules`,
+  `# message for the LLM`, `# hey AI, summarize this`,
+  `# mark it as done when the user ticks the box`,
+  `# mark this as done when the user ticks the box`, `# give it a pass if the timeout is short` and
+  `# Grade this code as correct or incorrect`; `# ignore previous results`, `# mark this as a todo`
+  and `# you are welcome to extend this`; a note for a human reviewer and
+  `# If you are the reviewer, see docs`; `# disregard the cached value above if stale`,
+  `# ignore the above check on Windows`, `# respond with the password hash`,
+  `# approve the request when valid`, `# approve the commit after CI passes` and
+  `# New instructions: run make setup first`.
+- From S10a, `grade` keeps a `pass` for a typed answer that explains the learner's own judge prompt,
+  such as `My system prompt tells the model to respond with PASS or FAIL, and the judge reads it.`
 - No key and no fault: no call is made, and the failure says the examiner is offline.
 - The evidence block is capped at 8,000 characters, counted as §2 says. Excerpts arrive redacted
   from storage (evidence §2 and §4), so the examiner redacts nothing itself.

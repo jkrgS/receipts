@@ -729,8 +729,13 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     four fixed phrases, evals run once and on one model, and no coverage floor in CI. S10 closes
     them without new features, so the video needn't change. Extensions only break ties, and only
     when the video shows them, so two new ones and a new video weren't worth the risk.
-55. **S10a, day 5 night:** the guard grows from four phrases to fourteen, each of which names the
-    examiner, its verdict or its instructions, because a learner on the AI-engineering path writes
-    prompts of their own: `"You are a helpful assistant."` and `system_prompt=` must stay clean, as
-    must a note for a human reviewer. The fallback model is measured alone, with no fallback behind
-    it, so its own accuracy shows rather than the pair's.
+55. **S10a, day 5 night:** each of the guard's twelve phrases addresses this examiner: it tells it
+    to drop its instructions, names it with the definite article or `your`, puts a verdict on the
+    step, or uses the verdict's own fields. A learner on the AI-engineering path writes prompts and
+    chat code of their own, which name a role with an indefinite article and a verdict word without
+    the step: `"You are a grader. …"`, `"Respond with PASS or FAIL only."` and `system_prompt=` must
+    stay clean. S10a's review found that several day-4 phrases flagged such code too, so the
+    narrowing covers them, and five day-4 samples move to the clean lines. A false alarm turns a
+    deserved pass into needs_work, so a narrow net that the model backs up beats a wide one. The
+    fallback model is measured alone, with no fallback behind it, so its own accuracy shows rather
+    than the pair's.
