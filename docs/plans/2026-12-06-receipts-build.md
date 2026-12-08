@@ -313,11 +313,11 @@ Specs: evidence §2 (the commit detectors, and how commit hits show) and §3 (th
 examiner §5 (`CitedLine`, `view_record`, `view_outcome`) and §7 (`view_question`, the commit hit's
 template question); architecture §6 and §7.
 
-- [ ] The commit detector framework (`CommitDetector`, `commit_detector`, `COMMIT_REGISTRY`,
+- [x] The commit detector framework (`CommitDetector`, `commit_detector`, `COMMIT_REGISTRY`,
   `run_commit`), `verify` running the commit detectors first (evidence §6, step 4), and commit
   hits shown as evidence §2 says in `verify`, `receipt`, `export`, the exam block's `Cited` line,
   and `defend`'s template and focus line, through `CitedLine.commit` and the views taking hits
-- [ ] The 19 detectors marked S7, each with a positive and a negative case, and the full coverage
+- [x] The 19 detectors marked S7, each with a positive and a negative case, and the full coverage
   test (architecture §7)
 - [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
   findings, and CI is green after the owner pushes
