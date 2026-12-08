@@ -319,7 +319,7 @@ template question); architecture §6 and §7.
   and `defend`'s template and focus line, through `CitedLine.commit` and the views taking hits
 - [x] The 19 detectors marked S7, each with a positive and a negative case, and the full coverage
   test (architecture §7)
-- [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
+- [x] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
   findings, and CI is green after the owner pushes
 
 #### Only if the day allows
