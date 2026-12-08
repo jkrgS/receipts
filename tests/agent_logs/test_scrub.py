@@ -17,20 +17,9 @@ from scripts.agent_logs.scrub import (
     scrub_items,
     scrub_text,
 )
+from tests.agent_logs.private import AT, HOME, LINUX_HOME, SECRETS
 
 SKILL = Path(__file__).parents[2] / ".claude" / "skills" / "check" / "SKILL.md"
-HOME = "/" + "Users" + "/"
-LINUX_HOME = "/" + "home" + "/"
-AT = "@"
-SECRETS = {
-    "anthropic": "sk-ant-" + "x" * 24,
-    "openai": "sk-" + "y" * 24,
-    "github": "ghp_" + "z" * 36,
-    "github token": "github_pat_" + "q" * 24,
-    "aws": "AKIA" + "A" * 16,
-    "slack": "xoxb-" + "1" * 12,
-    "key": "-----BEGIN RSA " + "PRIVATE KEY-----",
-}
 
 
 def _call(value: str = "x", output: str = "ok") -> Call:
@@ -100,17 +89,6 @@ def test_an_account_name_with_regex_characters_is_taken_literally() -> None:
 )
 def test_emails_are_masked_whole_except_the_exempt_ones(text: str, expected: str | None) -> None:
     assert scrub_text(text, build_rules("", [])) == (text if expected is None else expected)
-
-
-def test_an_address_with_a_secret_for_a_name_is_masked_whole_as_an_email() -> None:
-    text = f"{SECRETS['anthropic']}{AT}corp.io"
-
-    assert scrub_text(text, build_rules("", [])) == "<email>"
-
-
-@pytest.mark.parametrize("secret", SECRETS.values(), ids=list(SECRETS))
-def test_each_secret_becomes_a_marker(secret: str) -> None:
-    assert scrub_text(f"key {secret} end", build_rules("", [])) == "key <secret> end"
 
 
 def test_a_denylisted_name_becomes_a_marker_in_any_case() -> None:

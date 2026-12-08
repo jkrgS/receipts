@@ -19,6 +19,9 @@ SECRET = re.compile(
 EXEMPT_EMAILS = r"@example\.(com|org|net)|git@github\.com"
 
 _EXEMPT = re.compile(rf"[^@]*(?:{EXEMPT_EMAILS})")
+_PRIVATE_KEY = re.compile(
+    r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)", re.DOTALL
+)
 _HOME = re.compile(r"/(?:Users|home)/[A-Za-z0-9._-]+")
 
 
@@ -63,7 +66,8 @@ def _mask_email(match: re.Match[str]) -> str:
 
 def mask_patterns(text: str, rules: Rules) -> str:
     """Apply steps 1 to 4: home paths, emails, secrets, then the account name."""
-    text = SECRET.sub("<secret>", EMAIL.sub(_mask_email, _HOME.sub("~", text)))
+    text = EMAIL.sub(_mask_email, _HOME.sub("~", text))
+    text = SECRET.sub("<secret>", _PRIVATE_KEY.sub("<secret>", text))
     return rules.account.sub("<user>", text) if rules.account else text
 
 
