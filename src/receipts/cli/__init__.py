@@ -10,6 +10,7 @@ from receipts.cli import render
 from receipts.cli.context import Options
 from receipts.cli.defend import defend_step
 from receipts.cli.exam import exam_receipts
+from receipts.cli.export import export_receipts
 from receipts.cli.gap import list_goals, show_gap
 from receipts.cli.hook import hook_app
 from receipts.cli.link import link_repo
@@ -40,6 +41,7 @@ app.command("skip")(skip_step)
 app.command("exam")(exam_receipts)
 app.command("defend")(defend_step)
 app.add_typer(hook_app, name="hook")
+app.command("export")(export_receipts)
 
 
 def _show_version(requested: bool) -> None:

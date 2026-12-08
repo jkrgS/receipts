@@ -1,0 +1,42 @@
+# Proof portfolio: maya
+
+Goal: Python backend engineer · path revision 1 · exported 2026-12-07
+
+3 of 17 steps done. Proof: claimed 1 · evidenced 0 · examined 0 · defended 1 · rejected 1
+
+## 1. Typed functions and modules (Python 1) · defended
+
+- Commit: [`a1b2c3d`](https://github.com/maya/practice/commit/a1b2c3d000000000000000000000000000000000)
+- Evidence: [`app/util.py:1-2`](https://github.com/maya/practice/blob/a1b2c3d000000000000000000000000000000000/app/util.py#L1-L2) · a function with every parameter and its return annotated
+- Evidence: [`app/util.py:5-6`](https://github.com/maya/practice/blob/a1b2c3d000000000000000000000000000000000/app/util.py#L5-L6) · a function with every parameter and its return annotated
+- Exam: pass at level 1, by fake-examiner: Both parameters and the return type are annotated.
+- Defense: pass, graded by fake-grader
+
+## 2. First endpoints (FastAPI 1) · claimed
+
+## 3. Resource routes with the right verbs (REST API 1) · rejected
+
+- Commit: [`bbbbbbb`](https://github.com/maya/practice/commit/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb)
+- Evidence: [`app/util.py:1-2`](https://github.com/maya/practice/blob/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/app/util.py#L1-L2) · endpoints that use three or more HTTP verbs
+- Exam: not evidence at level 1, by fake-examiner: The code never routes a verb.
+
+## 4. Your first pytest tests (Automation Testing 1) · claimed
+
+- Skipped: I run pytest at work.
+
+## Still to do
+
+- 3. Resource routes with the right verbs (REST API 1)
+- 5. Run Postgres and connect (PostgreSQL 1)
+- 6. Model data: dataclasses, comprehensions, exceptions (Python 2)
+- 7. Validate input with Pydantic models (FastAPI 2)
+- 8. Status codes and error bodies (REST API 2)
+- 9. CI on every push (GitHub Actions 1)
+- 10. Issue and verify tokens (JWT 1)
+- 11. Cache with Redis (Redis 1)
+- 12. Fixtures and parametrize (Automation Testing 2)
+- 13. Slim, safe images and compose (Docker 2)
+- 14. Migrations and indexes (PostgreSQL 2)
+- 15. Generators, context managers, pattern matching (Python 3)
+- 16. Dependencies and routers (FastAPI 3)
+- 17. Pagination and filtering (REST API 3)
