@@ -633,3 +633,10 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     citation now cites the first excerpt whose line holds its quote, which also fixes two
     commits' hits on one file. The export, which shows no citation, passes no hits to
     `view_record`, and `describe_place` words a citation's place for the CLI.
+45. **S7e, day 5:** the second builder's readings of the S7 rows stand. `sql.transaction` counts a
+    `with` or `async with` whose items include a bare name, around an `execute` anywhere in its
+    block outside nested functions; `executemany` alone doesn't count. `rag.retrieval` matches
+    `retriev` and `embed` as written, nested calls included. `pytest.mock` counts test methods and
+    async tests, and `ai.failure_handling` follows names imported from the SDKs, not a module's
+    alias. The review added `conftest.py` to the test files, since pytest's shared fixtures, a
+    `TestClient` among them, usually live there.

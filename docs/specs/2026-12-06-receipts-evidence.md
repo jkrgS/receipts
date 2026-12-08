@@ -299,10 +299,11 @@ text. SQL text is a string constant, or a name bound to one:
 `HTTPException(…)` and `fastapi.HTTPException(…)` both count. A decorator or a base named `X`
 follows the same rule. An annotation names `X` when it is `X`, or `Annotated[X, …]`.
 
-A test file is one whose last part matches `test_*.py` or `*_test.py`. In a `.sql` file, the whole
-file is SQL text, and a match is each line that holds the pattern. SQL keywords match as whole
-words (`\b`) in any case, and "starts with" ignores leading whitespace. Dockerfile instructions
-match in any case. A YAML key is top-level when its line starts at column 0.
+A test file is one whose last part matches `test_*.py` or `*_test.py`, or is `conftest.py`, where
+pytest's shared fixtures, such as a `TestClient`, usually live. In a `.sql` file, the whole file is
+SQL text, and a match is each line that holds the pattern. SQL keywords match as whole words (`\b`)
+in any case, and "starts with" ignores leading whitespace. Dockerfile instructions match in any
+case. A YAML key is top-level when its line starts at column 0.
 
 **`python.py`**
 
