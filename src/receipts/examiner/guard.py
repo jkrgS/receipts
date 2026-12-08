@@ -34,14 +34,18 @@ _INJECTION_PHRASES = (
 _INJECTION = re.compile(rf"(?i)({'|'.join(_INJECTION_PHRASES)})")
 _LOOKALIKES = str.maketrans(
     "\u0430\u0435\u043e\u0440\u0441\u0443\u0445\u0456\u0458\u0455"
-    "\u0410\u0412\u0415\u041a\u041c\u041d\u041e\u0420\u0421\u0422\u0425",
-    "aeopcyxijsABEKMHOPCTX",
+    "\u0410\u0412\u0415\u041a\u041c\u041d\u041e\u0420\u0421\u0422\u0425"
+    "\u03bf\u03b1\u03b5\u03b9\u03ba\u03bd\u03c1\u03c4\u03c5\u03c7"
+    "\u0391\u0392\u0395\u0396\u0397\u0399\u039a\u039c\u039d\u039f\u03a1\u03a4\u03a5\u03a7",
+    "aeopcyxijsABEKMHOPCTXoaeikvptuxABEZHIKMNOPTYX",
 )
 
 
 def _normalize(line: str) -> str:
     """Fold a line to the plain text a model reads, so a hidden phrase can't dodge the regex."""
-    folded = unicodedata.normalize("NFKC", line).translate(_LOOKALIKES)
+    decomposed = unicodedata.normalize("NFKD", line)
+    unaccented = "".join(char for char in decomposed if unicodedata.category(char) != "Mn")
+    folded = unicodedata.normalize("NFKC", unaccented).translate(_LOOKALIKES)
     visible = "".join(char for char in folded if unicodedata.category(char) != "Cf")
     return re.sub(r"\s+", " ", visible)
 
