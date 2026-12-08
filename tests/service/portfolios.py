@@ -33,10 +33,10 @@ def link_remote(session: Session, profile: Profile, root: Path, remote: str | No
     return session.store.repos.link(profile.id, root, None, remote)
 
 
-def make_commit_hit(
+def make_hit_at(
     detector: str = "python.typed_functions", *, sha: str = SHA, line_start: int = 1
 ) -> Hit:
-    """Build a two-line hit of the commit `sha`, whose path is `app/util.py`."""
+    """Build a two-line hit in `app/util.py`, found in the commit `sha`."""
     return dataclasses.replace(make_hit(detector, line_start=line_start), commit_sha=sha)
 
 
@@ -112,7 +112,7 @@ def make_defense(*, graded: bool = True) -> Defense:
 
 def issue_every_kind(session: Session, profile: Profile, repo: RepoLink) -> None:
     """Save a defended step, a claimed one, a rejected one and a skipped one, in path order."""
-    hits = [make_commit_hit(), make_commit_hit(line_start=5)]
+    hits = [make_hit_at(), make_hit_at(line_start=5)]
     defended = issue_receipt(session, profile, PYTHON, Proof.DEFENDED, repo=repo, hits=hits)
     keep_exam(session, defended, make_record(), make_defense())
     issue_receipt(session, profile, FASTAPI, Proof.CLAIMED)
@@ -122,7 +122,7 @@ def issue_every_kind(session: Session, profile: Profile, repo: RepoLink) -> None
         REST,
         Proof.REJECTED,
         repo=repo,
-        hits=[make_commit_hit("rest.verbs", sha="b" * 40)],
+        hits=[make_hit_at("rest.verbs", sha="b" * 40)],
     )
     keep_exam(session, rejected, make_record("not_evidence", "The code never routes a verb."))
     issue_receipt(

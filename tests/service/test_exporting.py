@@ -16,8 +16,8 @@ from tests.service.portfolios import (
     issue_receipt,
     keep_exam,
     link_remote,
-    make_commit_hit,
     make_defense,
+    make_hit_at,
 )
 from tests.service.receipts import claim
 
@@ -114,7 +114,7 @@ def test_a_defense_that_waits_and_no_verdict_add_no_line(
 ) -> None:
     repo = link_remote(session, stored_maya, home / "p", GITHUB)
     receipt = issue_receipt(
-        session, stored_maya, PYTHON, Proof.EVIDENCED, repo=repo, hits=[make_commit_hit()]
+        session, stored_maya, PYTHON, Proof.EVIDENCED, repo=repo, hits=[make_hit_at()]
     )
     keep_exam(session, receipt, None, make_defense(graded=False))
 

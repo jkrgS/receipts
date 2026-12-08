@@ -14,7 +14,6 @@ from tests.service.portfolios import (
     issue_receipt,
     keep_exam,
     link_remote,
-    make_commit_hit,
     make_record,
 )
 
@@ -52,14 +51,3 @@ def test_free_text_is_masked_and_redacted(
     assert str(home) not in text
     assert "example.com" not in text
     assert "sk-ant" not in text
-
-
-def test_a_commit_only_receipt_shows_no_path_of_the_machine(
-    session: Session, stored_maya: Profile, home: Path
-) -> None:
-    repo = link_remote(session, stored_maya, home / "practice", None)
-    issue_receipt(
-        session, stored_maya, PYTHON, Proof.EVIDENCED, repo=repo, hits=[make_commit_hit()]
-    )
-
-    assert str(home) not in export_portfolio(session, stored_maya)

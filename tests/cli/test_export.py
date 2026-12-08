@@ -17,7 +17,7 @@ from tests.service.portfolios import (
     issue_every_kind,
     issue_receipt,
     link_remote,
-    make_commit_hit,
+    make_hit_at,
 )
 
 pytestmark = pytest.mark.usefixtures("fixed_today")
@@ -119,7 +119,7 @@ def test_markup_emoji_and_long_links_print_unchanged(
     session: Session, stored_maya: Profile, home: Path, tmp_path: Path
 ) -> None:
     repo = link_remote(session, stored_maya, home / "p", GITHUB)
-    long_hit = dataclasses.replace(make_commit_hit(), path="app/" + "nested/" * 8 + "util.py")
+    long_hit = dataclasses.replace(make_hit_at(), path="app/" + "nested/" * 8 + "util.py")
     issue_receipt(session, stored_maya, PYTHON, Proof.EVIDENCED, repo=repo, hits=[long_hit])
     issue_receipt(
         session, stored_maya, TESTING, Proof.CLAIMED, skipped_reason="[bold]ship[/bold] :smile:"

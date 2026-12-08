@@ -16,7 +16,7 @@ from tests.service.portfolios import (
     issue_every_kind,
     issue_receipt,
     link_remote,
-    make_commit_hit,
+    make_hit_at,
 )
 
 USE = REGISTRY["python.typed_functions"].description
@@ -48,16 +48,14 @@ def test_each_receipt_links_through_the_remote_of_its_own_repository(
 ) -> None:
     github = link_remote(session, stored_maya, home / "github", GITHUB)
     gitlab = link_remote(session, stored_maya, home / "gitlab", GITLAB)
-    issue_receipt(
-        session, stored_maya, PYTHON, Proof.EVIDENCED, repo=github, hits=[make_commit_hit()]
-    )
+    issue_receipt(session, stored_maya, PYTHON, Proof.EVIDENCED, repo=github, hits=[make_hit_at()])
     issue_receipt(
         session,
         stored_maya,
         FASTAPI,
         Proof.EVIDENCED,
         repo=gitlab,
-        hits=[make_commit_hit("fastapi.app", sha="c" * 40)],
+        hits=[make_hit_at("fastapi.app", sha="c" * 40)],
     )
 
     first, second = export_portfolio(session, stored_maya).split("\n## ")[1:3]
