@@ -7,7 +7,7 @@ from receipts.cli.render.defenses import print_defense_results
 from receipts.cli.render.hits import print_hit_lines
 from receipts.cli.render.plans import print_revision_panel
 from receipts.domain.exams import ExamView, VerdictView, describe_outcome, describe_place
-from receipts.domain.hits import StoredHit
+from receipts.domain.hits import SHORT_SHA, StoredHit
 from receipts.domain.path import Step, describe_step
 from receipts.domain.receipts import Receipt
 from receipts.domain.skills import SkillGraph
@@ -55,7 +55,7 @@ def print_receipt_summary(
     graph: SkillGraph,
 ) -> None:
     """Show a receipt's line, its hits, and its exam block when an exam ran."""
-    sha = (receipt.commit_sha or "")[:7]
+    sha = (receipt.commit_sha or "")[:SHORT_SHA]
     console.print(f"Receipt: {describe_step(step, graph)} · {receipt.proof} · {sha}")
     print_hit_lines(hits)
     if exam is not None:

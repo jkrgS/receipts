@@ -8,7 +8,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, replace
 
 from receipts.domain.exams import ExamView
-from receipts.domain.hits import StoredHit
+from receipts.domain.hits import SHORT_SHA, StoredHit
 from receipts.domain.path import Step, find_step
 from receipts.domain.profile import Profile
 from receipts.domain.progress import Proof
@@ -41,7 +41,7 @@ def build_context(session: Session, step: Step, hits: Sequence[StoredHit]) -> Ex
     evidence = tuple(
         Excerpt(
             hit.path,
-            hit.commit_sha[:7],
+            hit.commit_sha[:SHORT_SHA],
             hit.line_start,
             tuple(hit.excerpt.split("\n")),
             frozenset(hit.added),

@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from urllib.parse import quote, urlsplit
 
+SHORT_SHA = 7
 _SCP_GITHUB = re.compile(r"(?i)(?:[^@/:]+@)?github\.com:(.*)")
 
 

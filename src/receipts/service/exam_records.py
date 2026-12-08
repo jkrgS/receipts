@@ -13,7 +13,7 @@ from receipts.domain.exams import (
     VerdictOutcome,
     VerdictView,
 )
-from receipts.domain.hits import Hit
+from receipts.domain.hits import SHORT_SHA, Hit
 from receipts.domain.path import Step
 from receipts.domain.profile import Profile
 from receipts.domain.receipts import Receipt
@@ -37,7 +37,6 @@ _QUOTE_CAP = 160
 _TEXT_CAP = 300
 _PLACE_CAP = 120
 _MIN_QUOTE = 3
-_SHORT_SHA = 7
 _TEMPLATE_POINTS = ["what the line does", "what would break without it"]
 _TEMPLATE_ASK = " What does it do, and what would break without it?"
 
@@ -153,7 +152,7 @@ def _find_commit(quote: str, hits: Sequence[Hit]) -> str:
     chosen = next((hit for hit in subjects if wanted in norm(hit.excerpt)), None)
     if chosen is None and subjects:
         chosen = subjects[0]
-    return "" if chosen is None else chosen.commit_sha[:_SHORT_SHA]
+    return "" if chosen is None else chosen.commit_sha[:SHORT_SHA]
 
 
 def _write_template_text(excerpt: Excerpt, number: int, quote: str) -> str:

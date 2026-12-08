@@ -5,7 +5,7 @@ from receipts.cli.render.defenses import print_kept_defense
 from receipts.cli.render.exams import print_verdict
 from receipts.cli.render.hits import describe_hit
 from receipts.cli.render.plans import print_revision_panel
-from receipts.domain.hits import number_lines
+from receipts.domain.hits import SHORT_SHA, number_lines
 from receipts.domain.path import describe_step
 from receipts.domain.receipts import ExamStatus
 from receipts.domain.skills import SkillGraph
@@ -13,12 +13,12 @@ from receipts.service.receipts import ReceiptDetail, StepChange
 
 
 def print_receipt(detail: ReceiptDetail, graph: SkillGraph) -> None:
-    """Show a receipt, then each hit with its permalink and its excerpt, numbered."""
+    """Show a receipt, then its hits: a file's with a permalink and code, a commit's as a line."""
     print_revision_panel(detail.view, graph)
     receipt = detail.receipt
     head = f"{describe_step(detail.step, graph)} · {receipt.proof}"
     if receipt.commit_sha is not None:
-        head += f" · {receipt.commit_sha[:7]}"
+        head += f" · {receipt.commit_sha[:SHORT_SHA]}"
     console.print(head)
     if receipt.skipped_reason is not None:
         console.print(f"Skipped: {receipt.skipped_reason}")

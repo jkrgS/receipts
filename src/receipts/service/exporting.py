@@ -4,7 +4,7 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from receipts.domain.exams import describe_outcome
-from receipts.domain.hits import build_commit_link, build_permalink, describe_lines
+from receipts.domain.hits import SHORT_SHA, build_commit_link, build_permalink, describe_lines
 from receipts.domain.path import Step, describe_step
 from receipts.domain.profile import Profile
 from receipts.domain.progress import Proof, StepState, describe_proof_counts
@@ -86,7 +86,7 @@ def _format_commit(receipt: Receipt, remotes: _Remotes) -> list[str]:
     if receipt.commit_sha is None:
         return []
     link = build_commit_link(remotes.get(receipt.repo_id), receipt.commit_sha)
-    return [f"- Commit: {_link_code(receipt.commit_sha[:7], link)}"]
+    return [f"- Commit: {_link_code(receipt.commit_sha[:SHORT_SHA], link)}"]
 
 
 def _format_evidence(session: Session, receipt: Receipt, remotes: _Remotes) -> list[str]:
@@ -97,7 +97,9 @@ def _format_evidence(session: Session, receipt: Receipt, remotes: _Remotes) -> l
     for hit in session.store.receipts.list_hits(receipt.id):
         remote = remotes.get(hit.repo_id)
         if not hit.path:
-            commit = _link_code(hit.commit_sha[:7], build_commit_link(remote, hit.commit_sha))
+            commit = _link_code(
+                hit.commit_sha[:SHORT_SHA], build_commit_link(remote, hit.commit_sha)
+            )
             lines.append(f"- Evidence: commit {commit}: {_clean(hit.excerpt)}")
             continue
         place = _link_code(f"{hit.path}:{describe_lines(hit)}", build_permalink(remote, hit))

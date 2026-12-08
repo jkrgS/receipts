@@ -4,6 +4,7 @@ from collections.abc import Sequence
 
 from receipts.cli.render import console, make_table
 from receipts.domain.catalog import Catalog
+from receipts.domain.hits import SHORT_SHA
 from receipts.domain.profile import LEVEL_NAMES, Goal, Profile, RepoLink
 from receipts.domain.skills import Skill, SkillGraph
 from receipts.errors import format_path
@@ -15,7 +16,7 @@ def print_linked(link: RepoLink) -> None:
     if link.baseline_sha is None:
         console.print(f"Linked {root}; every commit counts.")
     else:
-        console.print(f"Linked {root} from {link.baseline_sha[:7]}.")
+        console.print(f"Linked {root} from {link.baseline_sha[:SHORT_SHA]}.")
 
 
 def print_created(profile: Profile, link: RepoLink | None) -> None:
