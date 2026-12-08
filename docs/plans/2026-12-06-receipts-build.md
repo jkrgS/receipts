@@ -386,6 +386,8 @@ own once its review approves.
 - [x] S10a: the guard's wider net (examiner §4), the 13th eval case and the evals workflow's
   `model` input (examiner §8), with the tests examiner §8 and §9 add; then a run of the default
   pair and one of the fallback model alone, and the README's Evals section from them
+- [ ] S10b: the coverage floor in `pyproject.toml` and CI's tests step (architecture §8 and §9),
+  the check skill's "tests as CI" gate and AGENTS.md's command table
 - [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
   findings, and CI is green after the push
 
@@ -741,3 +743,7 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     variable that way, and an address to the grader needs its colon for the same reason. The
     fallback model is measured alone, with no fallback behind it, so its own accuracy shows rather
     than the pair's.
+56. **S10b, day 5 night:** CI holds coverage at 98%, with branches counted. The suite measured 99%
+    when the floor went in, so the floor catches a real drop without failing on noise. Only CI's
+    tests step and the check skill's "tests as CI" gate measure it, so a plain `pytest` stays as
+    fast as before.

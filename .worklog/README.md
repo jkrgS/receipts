@@ -68,7 +68,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
   and mypy in strict mode.
 - **Choice:** uv (project, lock, scripts), ruff (format and lint), mypy `--strict`, pytest. The
   standard library covers ordering (`graphlib`), parsing (`ast`, `tomllib`) and storage (`sqlite3`).
-  From day 5, Hypothesis checks the planning rules as properties.
+  From day 5, Hypothesis checks the planning rules as properties; CI holds coverage at 98%.
 - **Why:** current Python defaults in one fast toolchain. Strict typing catches agent mistakes
   early, the way `tsc` does for me. Fewer dependencies, less to justify.
 - **Agent's role:** proposed by the agent; I accepted it as part of the spec.

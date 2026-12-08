@@ -17,7 +17,7 @@ report every result in one run. Never stop at the first failure.
 | lint | `uv run --locked ruff check .` | run `uv run --locked ruff check --fix .`, check again, and fix the rest by hand; never `--unsafe-fixes` |
 | types | `uv run --locked mypy` | fix the code; a `# type: ignore[code]` needs a reason |
 | tests | `uv run --locked pytest` | fix the code or the test, whichever the spec says is wrong |
-| tests as CI | `GITHUB_ACTIONS=true uv run --locked pytest` | Typer forces color in CI: compare output as plain text (`docs/conventions.md`) |
+| tests as CI | `GITHUB_ACTIONS=true uv run --locked pytest --cov` | Typer forces color in CI: compare output as plain text (`docs/conventions.md`); under 98% coverage, test what the report lists as missing |
 
 ## 2. Hackathon guards
 

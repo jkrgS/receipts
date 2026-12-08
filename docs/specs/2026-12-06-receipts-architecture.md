@@ -1172,6 +1172,15 @@ testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-q --strict-markers -m 'not eval'"
 markers = ["eval: examiner evals against the real model; opt in with -m eval"]
+
+[tool.coverage.run]                                     # from S10b
+source = ["receipts"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 98
+skip_covered = true
+show_missing = true
 ```
 
 - No `authors` field: the `check` skill flags email addresses.
@@ -1179,6 +1188,10 @@ markers = ["eval: examiner evals against the real model; opt in with -m eval"]
 - `scripts/` and `scripts/githooks/` are packages too, so mypy and the tests see
   `scripts.githooks.commit_msg` under one name; `pythonpath = ["."]` lets the tests import it.
 - `eval` tests run only with `-m eval`, which overrides the `-m` in `addopts`.
+- From S10b, `pytest --cov` measures the package's statements and branches, and pytest-cov fails
+  the run when the total falls under `fail_under` (ruling 56). Only CI's tests step, and the check
+  skill's "tests as CI" gate that mirrors it, pass `--cov`; a plain `pytest` stays as fast as
+  before. `.coverage` is already in `.gitignore`.
 
 ## 9. Git hooks and CI
 
@@ -1311,7 +1324,8 @@ A new remote ref (remote sha all zeros) passes. "All zeros" covers SHA-1 and SHA
    `astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2`. setup-uv publishes no
    floating major tag, so `@v10` doesn't resolve, and a SHA, unlike a tag, can't be moved.
 2. `uv sync --locked`, then one step each for `uv run --locked ruff format --check .`,
-   `uv run --locked ruff check .`, `uv run --locked mypy` and `uv run --locked pytest`.
+   `uv run --locked ruff check .`, `uv run --locked mypy` and `uv run --locked pytest`; from S10b
+   the tests step runs `uv run --locked pytest --cov`, with the coverage floor of §8.
 3. Commit rules: `uv run --quiet --script scripts/githooks/commit_msg.py --range "$RANGE"`. `RANGE`
    is `<base>..<head>` for a pull request, `<before>..<sha>` for a push, and `<sha>` alone when
    `before` is all zeros (a new branch). Pass the SHAs from the event through `env:` and build

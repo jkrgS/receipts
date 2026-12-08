@@ -18,7 +18,7 @@ in `docs/`.
 | `uv run ruff format . && uv run ruff check --fix .` | Format and lint |
 | `uv run mypy` | Type-check (strict) |
 | `uv run pytest` | Tests: no network, the LLM is faked |
-| `GITHUB_ACTIONS=true uv run pytest` | The tests as CI runs them, with the color Typer forces there |
+| `GITHUB_ACTIONS=true uv run pytest --cov` | The tests as CI runs them, with the color Typer forces there and the 98% coverage floor |
 | `/slice <n> [notes]` | Build slice S\<n\> of the plan on Sonnet 5.5. Start it in a new session (`.opencode/commands/slice.md`) |
 | `/review <base>..HEAD` | Read-only review of a range by the Opus reviewer (`.opencode/agents/reviewer.md`) |
 | `/check` | Every gate, auto-fixed where safe, then a report (`.claude/skills/check`) |
