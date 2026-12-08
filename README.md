@@ -1,24 +1,30 @@
 # receipts
 
-**A learning path that checks its own homework.** Tell receipts what you know and what you're
-aiming for: a role, a project or a new stack. It finds the gap in the skill graph, plans the steps,
-and ticks each step off from the code you commit. An LLM examiner reads that code, says whether it
-really shows the skill, and asks you to explain it.
+[![CI][ci-badge]][ci]
+
+**A learning path that checks its own homework.** Tell receipts what you know and what you're aiming
+for: a role, a project or a new stack, from a list or in your own words. It finds the gap in the
+skill graph, plans the steps, and ticks each step off from the code you commit. An LLM examiner
+reads that code, says whether it really shows the skill, and asks you to explain it.
 
 Built for the Proxify hackathon "Go beyond your stack" ([the brief](docs/challenge/README.md)).
 
-**The demo video** (2:59):
-[receipts-demo.mp4](https://github.com/jkrgS/receipts/releases/download/v0.1.0/receipts-demo.mp4), a
-terminal recording of a real run with the real examiner: Maya's week, a simulated timeout
-(`RECEIPTS_LLM_FAULT`) whose receipt still counts and whose exam is retried, the hook, `defend`, and
-the evals. A badge in the corner names each capability as it appears.
+**The demo video** (2:59) is a terminal recording of a real run with the real examiner: Maya's
+week, a simulated timeout (`RECEIPTS_LLM_FAULT`) whose receipt still counts and whose exam is
+retried, the hook, `defend`, and the evals. A badge in the corner names each capability as it
+appears.
+
+https://github.com/user-attachments/assets/630a6eb1-bf54-449c-9da0-22f77cc1d12f
+
+The same file is on the
+[v0.1.0 release](https://github.com/jkrgS/receipts/releases/download/v0.1.0/receipts-demo.mp4).
 
 | | |
 |---|---|
 | Stack | **Python 3.13**: uv, Typer + Rich, SQLite through `sqlite3`, pydantic-ai |
 | Interface | A CLI you run inside your practice repo, plus a git post-commit hook |
 | LLM | Claude Sonnet 5.5, falling back to Claude Haiku 5.5; every command works without a key |
-| Checks | ruff, mypy `--strict`, 3,599 tests with no network, property tests, a 98% coverage floor, and CI on every push |
+| Checks | ruff, mypy `--strict`, 3,811 test cases with no network, property tests, a 98% coverage floor, and CI on every push |
 
 **The examiner's verdict on a commit**, citing the lines it judged:
 
@@ -67,18 +73,19 @@ receipts hook install    # from now on, each commit runs verify
 ```
 
 `receipts goals` lists the roles and projects; `stack:<skill>` aims at a new stack, as in
-`stack:fastapi`. receipts keeps its data in your user data folder, or in `--home` or
-`RECEIPTS_HOME`.
+`stack:fastapi`; and `receipts profile goal describe "a Slack bot that summarizes threads"` takes a
+goal in your own words, which the examiner reads onto the skill graph. receipts keeps its data in
+your user data folder, or in `--home` or `RECEIPTS_HOME`.
 
 ## The five capabilities
 
-| Capability | Commands | What you get |
-|---|---|---|
-| Skill profile | `init`, `profile show`, `profile skill set`, `profile goal set` | Your skills with their levels and years, and a goal: a role, a project or a new stack |
-| Gap analysis | `gap`, `gap --add Kubernetes --remove "GitHub Actions"` | What the goal needs that you lack, from the skill graph, with what carries over from what you know; your additions and removals are kept |
-| Learning path | `path` | Steps in waves, core skills first, each with its minutes (fewer where your skills carry over), the proof it needs, and an ETA at your daily minutes |
-| Progress check | `verify`, `next`, `status`, `receipt STEP`, `claim`, `skip` | Receipts from your commits, the next step, proof by level, and, when the goal or your skills change, a new revision that keeps your progress |
-| Agent feature | `verify`, `exam`, `defend` | An examiner reads the code behind each receipt, cites its lines, and raises or rejects the proof; `defend` asks you about a line you wrote and grades your answer |
+| Capability | Commands | What you get | Code |
+|---|---|---|---|
+| Skill profile | `init`, `profile show`, `profile skill set`, `profile goal set`, `profile goal describe` | Your skills with their levels and years, and a goal: a role, a project or a new stack, from a template or in your own words | [`domain/profile.py`](src/receipts/domain/profile.py), [`domain/own_goals.py`](src/receipts/domain/own_goals.py), [`service/profiles.py`](src/receipts/service/profiles.py) |
+| Gap analysis | `gap`, `gap --add Kubernetes --remove "GitHub Actions"` | What the goal needs that you lack, from the skill graph, with what carries over from what you know; your additions and removals are kept | [`domain/gap.py`](src/receipts/domain/gap.py) |
+| Learning path | `path` | Steps in waves, core skills first, each with its minutes (fewer where your skills carry over), the proof it needs, and an ETA at your daily minutes | [`domain/path.py`](src/receipts/domain/path.py) |
+| Progress check | `verify`, `next`, `status`, `receipt STEP`, `claim`, `skip` | Receipts from your commits, the next step, proof by level, and, when the goal or your skills change, a new revision that keeps your progress | [`domain/progress.py`](src/receipts/domain/progress.py), [`domain/replan.py`](src/receipts/domain/replan.py), [`evidence/detectors/`](src/receipts/evidence/detectors/) |
+| Agent feature | `verify`, `exam`, `defend`, `profile goal describe` | An examiner reads the code behind each receipt, cites its lines, and raises or rejects the proof; `defend` asks you about a line you wrote and grades your answer; and it reads a goal in your own words onto the skill graph | [`examiner/service.py`](src/receipts/examiner/service.py), [`examiner/grounding.py`](src/receipts/examiner/grounding.py), [`examiner/limits.py`](src/receipts/examiner/limits.py) |
 
 ## The examiner, and when it fails
 
@@ -94,6 +101,11 @@ Each receipt climbs a ladder: claimed, evidenced (a detector found the code in a
   `receipts exam --pending` retries it later.
 - **Faults on demand.** `RECEIPTS_LLM_FAULT` swaps the models for fakes, so every failure can be
   shown on screen: `timeout`, `api_error`, `primary_down`, `ungrounded`, `invalid` or `refusal`.
+- **Goals in your own words.**
+  `receipts profile goal describe "a Slack bot that summarizes threads"` asks the examiner which of
+  the graph's skills the goal needs, up to eight, each with a level and a reason. A name the graph
+  doesn't have goes back to it, three tries at most. When it can't answer, the skills your words
+  name stand in, as FastAPI and Redis do in `"a FastAPI service with Redis"`, and receipts says why.
 - **Breaker and budget.** Three failed calls in a row pause the examiner for five minutes, so a dead
   provider isn't called on every commit; then one trial call goes through. No pause lasts longer
   than five minutes, even after the clock is set back. A day's successful calls stop at a token
@@ -185,3 +197,6 @@ uv run pytest
 
 CI runs the same four checks on every push, then applies the commit rules to each commit of the
 push, with the script that the `commit-msg` hook runs locally.
+
+[ci-badge]: https://github.com/jkrgS/receipts/actions/workflows/ci.yml/badge.svg
+[ci]: https://github.com/jkrgS/receipts/actions/workflows/ci.yml

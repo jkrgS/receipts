@@ -326,7 +326,7 @@ template question); architecture §6 and §7.
 #### Only if the day allows
 
 - [ ] E6 `receipts scan`
-- [ ] E7 free-text goals
+- [x] E7 free-text goals (S11d)
 
 ### S8a Agent logs. `Decision: D11`
 
@@ -393,17 +393,17 @@ own once its review approves.
 - [x] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
   findings, and CI is green after the push
 
-### S11 Before submitting (day 5 night). `Decision: D5`, `Decision: D7`, `Decision: D11`
+### S11 Before submitting (day 5 night). `Decision: D5`, `Decision: D6`, `Decision: D7`, `Decision: D10`, `Decision: D11`
 
 A third read of the public entries, which the owner asked for, named what still stands between this
 entry and the top two without a new video (ruling 58). Each part is pushed on its own once its
 review approves, so a part that runs out of time is left out whole.
 
-- [ ] S11a: the README: the video plays on the page, a CI badge, a "Code" column in the
-  capabilities table, and the test count explained
+- [x] S11a: the README: the video plays on the page, a CI badge, a "Code" column in the
+  capabilities table, and the test count explained (ruling 62)
 - [x] S11b: five more project goals, each checkable from code at every step (planning §2, ruling 59)
 - [x] S11c: the guard normalizes text before it matches (examiner §4 and §9, ruling 60)
-- [ ] S11d: E7, a goal in the learner's own words, read by the LLM, with a keyword match as the
+- [x] S11d: E7, a goal in the learner's own words, read by the LLM, with a keyword match as the
   fallback (planning §1, §3, §3a and §7, architecture §5 and §6, examiner §5 and §10; ruling 61);
   the README names `profile goal describe` in its capabilities table, in "Use it on your own code"
   and in the examiner's section
@@ -804,3 +804,6 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     replans with its own reason. An own goal is a project, since roles and stacks already have their
     templates and `stack:`. It shares the examiner's limits, so a dead provider pauses goal reading
     too.
+62. **S11a, day 5 night:** the README plays the video from GitHub's own upload of the release's
+    file, because a release asset only downloads. The YouTube link stays in the submission form
+    alone, as it always has, and the release link stays under the player.

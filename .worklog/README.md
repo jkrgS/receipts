@@ -90,7 +90,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
 - **Agent's role:** the agent found the two meanings of the parent links while reading the graph
   and proposed the overlay.
 - **Commits:** `795b321`, `1678d65`, `253a1db`, `9464190`, `9f50b51`, `7cf7bbb`, `3d59b78`, `09988d7`, `cb7cbfc`, `6daeda4`, `14f2560`, `a22a0bc`, `75f77d9`, `75c3b03`, `7209292`, `d6994da`, `efb2b13`, `cb9e366`, `9882877`, `dea9097`, `739aab0`, `46fbfdb`, `cb796cf`, `08a38cb`, `dbb39e4`, `9aa3282`, `0d9cf9e`, `faded47`, `8f54bd6`, `c4c445a`, `759cbe7`, `52f0174`, `b7f3fcb`, `921ba44`, `93fe0cf`, `ff0159f`, `edfb0de`, `1585780`, `8ceafb0`, `df85233`, `73bd473`, `9a9dc4e`, `c4e9357`, `d5f4755`, `6eef380`, `ea9bd06`, `9dc1bdc`
-- **Looking back:** Right call: skills.json never changed, and the overlay was easy to review.
+- **Looking back:** Right call: skills.json never changed; 12 goal templates, and E7 for the rest.
 
 ### D6. SQLite through the standard library
 
