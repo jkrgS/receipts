@@ -18,7 +18,7 @@ the evals. A badge in the corner names each capability as it appears.
 | Stack | **Python 3.13**: uv, Typer + Rich, SQLite through `sqlite3`, pydantic-ai |
 | Interface | A CLI you run inside your practice repo, plus a git post-commit hook |
 | LLM | Claude Sonnet 5.5, falling back to Claude Haiku 5.5; every command works without a key |
-| Checks | ruff, mypy `--strict`, 3,497 tests with no network, property tests, and CI on every push |
+| Checks | ruff, mypy `--strict`, 3,506 tests with no network, property tests, and CI on every push |
 
 **The examiner's verdict on a commit**, citing the lines it judged:
 
