@@ -27,7 +27,7 @@ src/receipts/
     profile.py             Profile, SkillLevel, Goal, GoalKind, LEVEL_NAMES, RepoLink
     catalog.py             Catalog, GoalTemplate, Analogue, StepTemplate, Requirement, generic_step(), UnknownGoalError
     gap.py                 GapOverrides, Transfer, GapItem, Gap, compute_gap()
-    path.py                Step, LearningPath, plan_path(); find_step() from S5b; describe_step() from E5
+    path.py                Step, LearningPath, plan_path(); find_step() from S5b; describe_skill(), describe_step() from E5
     progress.py            Proof, StepState, ReceiptView, StepProgress, Progress, PathDiff, progress(), path_diff(), eta(), sessions(); describe_proof_counts() from E5
     replan.py              PlanInputs, plan_inputs(), describe_change() (planning spec §7)
     hits.py                Hit, StoredHit: what detectors find and what the store keeps; build_permalink(), number_lines() from S5b; parse_github_repo(), build_commit_link(), describe_lines() from E5
