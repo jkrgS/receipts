@@ -19,7 +19,7 @@ pytestmark = pytest.mark.usefixtures("fixed_today")
 def test_status_prints_nothing_about_the_examiner_while_no_limit_holds(tmp_path: Path) -> None:
     result = run_cli(tmp_path, "status")
 
-    assert "xaminer" not in result.stdout
+    assert "examiner" not in result.stdout.casefold()
 
 
 @pytest.mark.usefixtures("stored_maya")
@@ -57,7 +57,7 @@ def test_status_names_a_used_up_budget_as_a_sentence_after_the_pending_exams(
 def test_status_ignores_a_pause_too_far_ahead_east_of_utc(
     tmp_path: Path, set_timezone: Callable[[str], None], kind: str
 ) -> None:
-    set_timezone("Asia/Tokyo")
+    set_timezone("JST-9")
     write_ledger(tmp_path, failures=3, paused_until=far_pause(kind, datetime.now(UTC)))
 
     result = run_cli(tmp_path, "status")

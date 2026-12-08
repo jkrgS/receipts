@@ -162,7 +162,7 @@ def test_ask_and_grade_are_held_back_too(tmp_path: Path) -> None:
 def test_a_pause_too_far_ahead_does_not_hold_an_exam_east_of_utc(
     tmp_path: Path, set_timezone: Callable[[str], None], kind: str
 ) -> None:
-    set_timezone("Asia/Tokyo")
+    set_timezone("JST-9")
     write_ledger(tmp_path, failures=3, paused_until=far_pause(kind, _now()))
     script = Script([GOOD])
 

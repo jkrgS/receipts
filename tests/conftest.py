@@ -17,12 +17,12 @@ from receipts.evidence.detectors import COMMIT_REGISTRY, REGISTRY, CommitDetecto
 from receipts.service.session import Session
 from receipts.settings import Settings
 from receipts.store.store import Store
-from tests.examiner.limits import key, set_timezone  # noqa: F401  shared fixtures
 from tests.personas import MAYA_SKILLS
 from tests.repos import TempRepo
 from tests.service.maya import add_maya, create_maya
 from tests.service.repos import link_practice
 
+pytest_plugins = ["pytester", "tests.examiner.limits"]  # shared fixtures: key, set_timezone
 models.ALLOW_MODEL_REQUESTS = False
 # The render consoles read these once, when `receipts.cli` is imported, so they go first.
 for variable in ("COLUMNS", "TERM"):

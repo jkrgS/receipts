@@ -23,15 +23,15 @@ def key(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture
-def set_timezone(monkeypatch: pytest.MonkeyPatch) -> Iterator[Callable[[str], None]]:
+def set_timezone() -> Iterator[Callable[[str], None]]:
     """Return a function that moves the process's time zone, and put it back afterwards."""
+    with pytest.MonkeyPatch.context() as patch:
 
-    def apply(name: str) -> None:
-        monkeypatch.setenv("TZ", name)
-        time.tzset()
+        def apply(name: str) -> None:
+            patch.setenv("TZ", name)
+            time.tzset()
 
-    yield apply
-    monkeypatch.undo()
+        yield apply
     time.tzset()
 
 

@@ -46,7 +46,7 @@ def test_a_pause_too_far_ahead_is_not_named_east_of_utc(
     set_timezone: Callable[[str], None],
     kind: str,
 ) -> None:
-    set_timezone("Asia/Tokyo")
+    set_timezone("JST-9")
     write_ledger(tmp_path, failures=3, paused_until=far_pause(kind, datetime.now().astimezone()))
 
     assert show_status(session, stored_maya).examiner is None

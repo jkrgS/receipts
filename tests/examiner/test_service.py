@@ -15,13 +15,6 @@ from receipts.examiner.service import examine, run_agent
 from tests.examiner.fakes import GOOD, Script, make_agent, make_settings
 from tests.examiner.samples import make_citation, make_context, make_verdict
 
-_FAKE_KEY = "sk-ant-" + "x" * 24
-
-
-@pytest.fixture
-def key(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("ANTHROPIC_API_KEY", _FAKE_KEY)
-
 
 @pytest.mark.usefixtures("key")
 def test_a_good_verdict_comes_back_with_the_model_that_gave_it(tmp_path: Path) -> None:

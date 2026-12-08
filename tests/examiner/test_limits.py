@@ -76,7 +76,7 @@ def test_a_pause_holds_for_at_most_the_pause_after_now() -> None:
 def test_a_pause_too_far_ahead_reads_as_no_pause_east_of_utc(
     set_timezone: Callable[[str], None], kind: str
 ) -> None:
-    set_timezone("Asia/Tokyo")
+    set_timezone("JST-9")
     ledger = Ledger(failures=3, paused_until=far_pause(kind, NOW))
 
     assert check_limits(ledger, BUDGET, NOW) is None
