@@ -8,6 +8,7 @@ from collections import deque
 from collections.abc import Callable, Iterable, Mapping
 from contextlib import suppress
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 
 type Exporter = Callable[[str], str]
@@ -90,19 +91,26 @@ def model_name(reference: object) -> str:
     return "/".join(str(part) for part in (reference.get("providerID"), reference["id"]) if part)
 
 
+def _read_time(value: object) -> float:
+    """Read a count of milliseconds that is a time of day, as the transcript will show it."""
+    if isinstance(value, int | float) and not isinstance(value, bool):
+        with suppress(OverflowError, ValueError, OSError):
+            datetime.fromtimestamp(value / 1000, UTC)
+            return float(value)
+    raise ShapeError("time.created", "a time")
+
+
 def _read_info(info: Json, messages: list[Json]) -> Session:
     """Read the session's own fields; the first answer fills the agent and model `info` lacks."""
     first = next((m for m in messages if m.get("type") == "assistant"), {})
     session_id = need_str(info, "id")
-    created = get_map(info, "time", required=True).get("created")
-    if isinstance(created, bool) or not isinstance(created, int | float):
-        raise ShapeError("time.created", "a time")
+    created = _read_time(get_map(info, "time", required=True).get("created"))
     first_agent = first.get("agent")
     return Session(
         id=session_id,
         parent_id=get_str(info, "parentID") or None,
         title=get_str(info, "title"),
-        created_ms=float(created),
+        created_ms=created,
         agent=get_str(info, "agent")
         or (first_agent if isinstance(first_agent, str) else "unknown"),
         model=model_name(info.get("model") or first.get("model")),
@@ -174,10 +182,8 @@ def _load(session_id: str, exporter: Exporter) -> tuple[Session, str]:
 
 def find_sessions(ids: Iterable[str], exporter: Exporter) -> list[Session]:
     """Return the given sessions and every subagent session below them, in start order."""
-    found: dict[str, tuple[Session, str]] = {}
-    for session_id in dict.fromkeys(ids):
-        session, text = _load(session_id, exporter)
-        found[session.id] = (session, text)
+    loaded = [_load(session_id, exporter) for session_id in dict.fromkeys(ids)]
+    found = {session.id: (session, text) for session, text in loaded}
     tried: dict[str, tuple[Session, str] | None] = dict(found)
     queue = deque(found.values())
     while queue:

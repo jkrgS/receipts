@@ -14,6 +14,39 @@ def test_output_that_is_not_json_is_refused_naming_the_session(output: str) -> N
 
 
 @pytest.mark.parametrize(
+    "created",
+    [
+        "NaN",
+        "Infinity",
+        "-Infinity",
+        "1e308",
+        "-1e308",
+        "1" + "0" * 30,
+        "1" + "0" * 400,
+        '"1"',
+        "true",
+    ],
+)
+def test_a_time_that_is_not_a_time_of_day_is_refused(created: str) -> None:
+    output = f'{{"info": {{"id": "ses_root", "time": {{"created": {created}}}}}, "messages": []}}'
+    expected = "ses_root: the export is not shaped like a session (info.time.created is not a time)"
+
+    with pytest.raises(ExportError) as raised:
+        find_sessions(["ses_root"], lambda _: output)
+
+    assert str(raised.value) == expected
+
+
+@pytest.mark.parametrize("created", ["0", "1765187100000", "1765187100000.5", "-1000"])
+def test_a_millisecond_count_that_is_a_time_of_day_is_read(created: str) -> None:
+    output = f'{{"info": {{"id": "ses_root", "time": {{"created": {created}}}}}, "messages": []}}'
+
+    (session,) = find_sessions(["ses_root"], lambda _: output)
+
+    assert session.created_ms == float(created)
+
+
+@pytest.mark.parametrize(
     ("output", "reason"),
     [
         ("[]", "export is not an object"),
