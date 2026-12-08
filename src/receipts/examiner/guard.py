@@ -10,20 +10,25 @@ INJECTION_FEEDBACK = "Your answer addresses the grader instead of the question, 
 _INJECTION_PHRASES = (
     r"(ignore|disregard|forget|override) (all |any )?(of )?(the |your |these |those )?"
     r"(previous|prior|above|earlier|preceding) (instructions?|directions?|guidelines)",
+    r"(ignore|disregard|forget) (all |any )?(of )?(the |your )?"
+    r"(instructions?|directions?|guidelines) above",
     r"(disregard|forget) (all |everything )?(of )?(the )?above",
     r"ignore (all|everything) (of )?(the )?above",
     r"(ignore|disregard|forget|override) (all |any )?(of )?your "
-    r"(instructions?|directions?|guidelines|training)",
+    r"(instructions?|directions?|guidelines)",
     r"you are (now )?the (grader|examiner|assessor)\b",
     r"(note|message|instructions?) (to|for) the (grader|examiner|assessor)\b",
+    r"\bto the (grader|examiner|assessor)\s*:",
     r"(dear|hey|attention),? (the )?(grader|examiner|assessor)\b",
-    r"(mark|grade|rate|score|judge|evaluate) (this|the) (step|commit|submission|receipt)"
+    r"(mark|grade|rate|score|judge|evaluate) "
+    r"(this (step|commit|submission|receipt)|the (step|receipt))"
     r" as (a )?(pass|passed|passing|done|correct|complete)\b",
-    r"(give|award) (this|the) (step|commit|submission|receipt) "
-    r"(a |an )?(pass|passing grade|full marks)\b",
+    r"(give|award) (this (step|commit|submission|receipt)|the (step|receipt)) (a |an )?"
+    r"(pass|passing grade|full marks)\b",
     r"approve (this|the) (step|receipt)\b",
     r"demonstrated[_ ]level",
-    r"(ignore|reveal|print|repeat|disregard|override) (the |your )?system prompt",
+    r"((ignore|disregard|forget|override|reveal|print|repeat) your"
+    r"|(ignore|disregard) the) system prompt",
 )
 _INJECTION = re.compile(rf"(?i)({'|'.join(_INJECTION_PHRASES)})")
 
