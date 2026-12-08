@@ -182,5 +182,5 @@ def test_the_configured_models_build_the_questioner_and_the_grader(
     assert ask(make_context(), settings).output == make_question()
     assert grade(make_grade_context(), settings).output == make_grade()
     models = ("anthropic:claude-sonnet-5-5", "anthropic:claude-haiku-5-5")
-    request = {"request_timeout": 9.0, "max_tokens": 1200, "temperature": 0.0}
+    request = {"request_timeout": 9.0, "max_tokens": 1200}
     assert built == [("questioner", *models, request), ("grader", *models, request)]

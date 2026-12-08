@@ -158,6 +158,6 @@ def test_without_make_agent_the_configured_models_build_the_examiner(
         (
             "openai:some-model",
             "anthropic:claude-haiku-5-5",
-            ModelSettings(request_timeout=7.0, max_tokens=1200, temperature=0.0),
+            ModelSettings(request_timeout=7.0, max_tokens=1200),
         )
     ]

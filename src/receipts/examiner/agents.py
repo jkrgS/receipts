@@ -21,7 +21,7 @@ pydantic_ai.BANNER_ENABLED = False
 
 def model_settings(settings: Settings) -> ModelSettings:
     """Return the request settings every agent runs with."""
-    return ModelSettings(request_timeout=settings.llm_timeout_s, max_tokens=1200, temperature=0.0)
+    return ModelSettings(request_timeout=settings.llm_timeout_s, max_tokens=1200)
 
 
 def _build_agent[D, O](

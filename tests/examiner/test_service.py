@@ -109,7 +109,7 @@ def test_the_configured_models_build_the_examiner(
         (
             "anthropic:claude-sonnet-5-5",
             "anthropic:claude-haiku-5-5",
-            {"request_timeout": 9.0, "max_tokens": 1200, "temperature": 0.0},
+            {"request_timeout": 9.0, "max_tokens": 1200},
         )
     ]
 

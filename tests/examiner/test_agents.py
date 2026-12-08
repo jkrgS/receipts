@@ -19,11 +19,14 @@ _TEXT = ModelResponse(parts=[TextPart("I can't judge this code.")])
 def test_the_request_settings_follow_the_timeout(tmp_path: Path) -> None:
     settings = make_settings(tmp_path, RECEIPTS_LLM_TIMEOUT="7")
 
-    assert model_settings(settings) == {
-        "request_timeout": 7.0,
-        "max_tokens": 1200,
-        "temperature": 0.0,
-    }
+    assert model_settings(settings) == {"request_timeout": 7.0, "max_tokens": 1200}
+
+
+def test_the_request_settings_hold_no_sampling_parameter(tmp_path: Path) -> None:
+    # The default models reject them, so pydantic-ai drops them and warns on every request.
+    settings = model_settings(make_settings(tmp_path))
+
+    assert {"temperature", "top_p", "top_k"}.isdisjoint(settings)
 
 
 def test_importing_the_agents_turns_the_banner_off(monkeypatch: pytest.MonkeyPatch) -> None:
