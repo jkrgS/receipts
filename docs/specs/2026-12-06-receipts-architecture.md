@@ -1510,10 +1510,10 @@ It fails closed: whatever it can't place, read or check is left out, or stops th
   return their text with each C0 control character other than tab and newline, U+0000 to U+001F,
   shown as its Unicode control picture, U+2400 to U+241F, and DEL, U+007F, as U+2421, through one
   `str.translate` table, `CONTROL_PICTURES`. So the output of `git ls-files -z` reads
-  `README.md␀src/receipts/cli.py␀`, and no file has a NUL byte that would make git, GitHub or an
-  editor treat it as binary. Trimming splits a field on line breaks first (`str.splitlines`), so a
-  carriage return in a call's input or output still ends a line there; in a message's text, which
-  isn't trimmed, it shows as `␍`.
+  `README.md␀pyproject.toml␀`, and no file has a NUL byte that would make git, GitHub or an editor
+  treat it as binary. Trimming splits a field on line breaks first (`str.splitlines`), so a carriage
+  return in a call's input or output still ends a line there; in a message's text, which isn't
+  trimmed, it shows as `␍`.
 - **Index.** `sessions.md`, a table of the sessions in order (number, title linked to its
   transcript, agent, model, parent's number), with `[`, `]` and `|` escaped. `README.md` beside it
   is written by hand in S8, and the script never touches it. A run first removes the files an
