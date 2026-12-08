@@ -1,8 +1,17 @@
 """The Pydantic models that validate the packaged files; private to the `catalog` package."""
 
-from typing import Annotated, Literal
+from pathlib import PurePosixPath
+from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, TypeAdapter
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    TypeAdapter,
+    field_validator,
+    model_validator,
+)
 
 type Level = Annotated[int, Field(ge=1, le=5)]
 type Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
@@ -95,8 +104,49 @@ class StepsFile(_Model):
     step: tuple[StepEntry, ...] = Field(min_length=1)
 
 
+class DemoFileEntry(_Model):
+    """One `[[step.file]]` of the demo script: a file inside the practice repository."""
+
+    path: str = Field(min_length=1)
+    text: str = Field(min_length=1)
+
+    @field_validator("path")
+    @classmethod
+    def _stay_inside(cls, path: str) -> str:
+        parts = PurePosixPath(path).parts
+        if PurePosixPath(path).is_absolute() or ".." in parts:
+            raise ValueError("a file's path must be relative and stay inside the repository")
+        return path
+
+
+class DemoStepEntry(_Model):
+    """One `[[step]]` of the demo script: a receipts command to run, or a commit to make."""
+
+    say: Text | None = None
+    env: dict[str, str] = {}
+    llm: bool = False
+    run: tuple[str, ...] | None = Field(default=None, min_length=1)
+    commit: Text | None = None
+    file: tuple[DemoFileEntry, ...] = ()
+
+    @model_validator(mode="after")
+    def _choose_one_action(self) -> Self:
+        if (self.run is None) == (self.commit is None):
+            raise ValueError("a step has exactly one of run and commit")
+        if (self.commit is None) == bool(self.file):
+            raise ValueError("only a commit step has files, and it has at least one")
+        return self
+
+
+class DemoScriptFile(_Model):
+    """demo/script.toml."""
+
+    step: tuple[DemoStepEntry, ...] = Field(min_length=1)
+
+
 SKILL_ROWS = TypeAdapter(tuple[SkillRow, ...])
 EDGES = TypeAdapter(EdgesFile)
 ROLES = TypeAdapter(RolesFile)
 TRANSFER = TypeAdapter(TransferFile)
 STEPS = TypeAdapter(StepsFile)
+DEMO_SCRIPT = TypeAdapter(DemoScriptFile)

@@ -1,0 +1,145 @@
+# Maya's week, as `receipts demo` replays it in a sandbox (architecture spec §6, E3).
+
+[[step]]
+say = "Maya, a TypeScript developer, starts a profile aiming at Python backend work."
+run = ["init", "--handle", "maya", "--goal", "python-backend", "--daily-minutes", "20", "--years", "5"]
+
+[[step]]
+say = "She tells receipts what she already knows, skill by skill."
+run = ["profile", "skill", "set", "TypeScript", "4", "--years", "4"]
+
+[[step]]
+run = ["profile", "skill", "set", "JavaScript", "4", "--years", "5"]
+
+[[step]]
+run = ["profile", "skill", "set", "Node.js", "4", "--years", "4"]
+
+[[step]]
+run = ["profile", "skill", "set", "Express.js", "4", "--years", "4"]
+
+[[step]]
+run = ["profile", "skill", "set", "Jest", "3", "--years", "3"]
+
+[[step]]
+run = ["profile", "skill", "set", "React.js", "3", "--years", "3"]
+
+[[step]]
+run = ["profile", "skill", "set", "MySQL", "3", "--years", "3"]
+
+[[step]]
+run = ["profile", "skill", "set", "SQL", "2", "--years", "3"]
+
+[[step]]
+run = ["profile", "skill", "set", "Git", "3", "--years", "5"]
+
+[[step]]
+run = ["profile", "skill", "set", "Docker", "1", "--years", "1"]
+
+[[step]]
+say = "She wants Kubernetes too, and drops GitHub Actions, which she doesn't need."
+run = ["gap", "--add", "Kubernetes", "--remove", "GitHub Actions"]
+
+[[step]]
+say = "Her path skips what her TypeScript already covers."
+run = ["path"]
+
+[[step]]
+say = "She writes her first typed Python functions and commits them."
+commit = "Add typed utilities"
+
+[[step.file]]
+path = "app/util.py"
+text = '''
+def add(a: int, b: int) -> int:
+    return a + b
+
+
+def greet(name: str) -> str:
+    return f"Hello, {name}!"
+
+
+def is_even(number: int) -> bool:
+    return number % 2 == 0
+'''
+
+[[step]]
+say = "Verify finds three typed functions and issues her first receipt."
+run = ["verify"]
+
+[[step]]
+say = "Next, she builds a small FastAPI app and commits it."
+commit = "Add the items API"
+
+[[step.file]]
+path = "app/main.py"
+text = '''
+from fastapi import FastAPI
+
+app = FastAPI()
+
+
+@app.get("/items")
+def list_items() -> list[str]:
+    return ["a", "b"]
+
+
+@app.post("/items")
+def create_item(name: str) -> str:
+    return name
+'''
+
+[[step]]
+say = "The app and its two routes earn a second receipt."
+run = ["verify"]
+
+[[step]]
+say = "She asks what comes next."
+run = ["next"]
+
+[[step]]
+say = "She tests her utilities with pytest and commits the tests."
+commit = "Test the utilities"
+
+[[step.file]]
+path = "tests/test_util.py"
+text = '''
+from app.util import add, greet, is_even
+
+
+def test_add() -> None:
+    assert add(2, 3) == 5
+
+
+def test_greet() -> None:
+    assert greet("Maya") == "Hello, Maya!"
+
+
+def test_is_even() -> None:
+    assert is_even(4)
+'''
+
+[[step]]
+say = "This time the examiner times out, and her receipt still counts as evidenced."
+env = { RECEIPTS_LLM_FAULT = "timeout", RECEIPTS_LLM_TIMEOUT = "3" }
+run = ["verify"]
+
+[[step]]
+say = "Status shows three receipts and the exams still waiting."
+run = ["status"]
+
+[[step]]
+say = "The examiner is back, so she retries the pending exams."
+llm = true
+run = ["exam", "--pending"]
+
+[[step]]
+say = "She exports her proof portfolio: titles, links and verdicts, no code."
+run = ["export"]
+
+[[step]]
+say = "Her goal shifts to AI engineering."
+run = ["profile", "goal", "set", "ai-engineer-python"]
+
+[[step]]
+say = "Her path is replanned, and the progress she made carries over."
+run = ["path"]
