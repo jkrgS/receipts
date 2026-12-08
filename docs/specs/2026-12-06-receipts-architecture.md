@@ -94,7 +94,7 @@ src/receipts/
 tests/                     mirrors src/receipts/; conftest.py holds the shared fixtures
 evals/                     examiner eval cases (E4), opt-in: cases/*.toml, cases.py, examiner.py
 scripts/githooks/          commit_msg.py, pre_push.py: the logic behind .githooks/ (standard library only)
-scripts/agent_logs/        export.py, curate.py, scrub.py, render.py, __main__.py: the sessions as curated, scrubbed transcripts (§10)
+scripts/agent_logs/        export.py, lists.py, curate.py, scrub.py, render.py, __main__.py: the sessions as curated, scrubbed transcripts (§10)
 agent-logs/                the transcripts, their sessions.md index and a README.md written by hand (S8)
 .githooks/                 commit-msg, pre-push: two-line shims that run scripts/githooks (§9)
 .github/workflows/ci.yml   the gates and the commit rules on every push and pull request (§9)
@@ -1243,13 +1243,12 @@ The hook tests set their own git identity, so CI needs none.
 
 ## 10. Agent logs (`scripts/agent_logs/`, S8)
 
-The hackathon reviews the agent sessions, and asks for paths, emails and account ids to be taken
-out first. opencode's `session export --sanitize` replaces every message's text and every tool call
-with a marker, which would leave nothing to review. So `scripts/agent_logs/` exports the sessions
-as they are, curates and scrubs them itself, and renders a readable transcript of each. It is a
-package of the standard library only, split by concern so no module passes 200 lines
-(`export.py`, `curate.py`, `scrub.py`, `render.py`, `__main__.py`), and runs from the repository
-root:
+The hackathon reviews the agent sessions, and asks for paths, emails and account ids to be taken out
+first. opencode's `session export --sanitize` replaces every message's text and every tool call with
+a marker, which would leave nothing to review. So `scripts/agent_logs/` exports the sessions as they
+are, curates and scrubs them itself, and renders a readable transcript of each. It is a package of
+the standard library only, split by concern so no module passes 200 lines (`export.py`, `lists.py`,
+`curate.py`, `scrub.py`, `render.py`, `__main__.py`), and runs from the repository root:
 
 ```sh
 uv run python -m scripts.agent_logs --out agent-logs SESSION_ID...
@@ -1266,9 +1265,10 @@ It fails closed: whatever it can't place, read or check is left out, or stops th
   (`git rev-parse --git-common-dir`), where git never commits them: `denylist`, `agent-logs-keep`
   and `agent-logs-cut`. Each must exist, empty allowed, and a missing one stops the run, so a
   forgotten cut list can't publish what it was meant to hold back. The denylist holds one name per
-  line, as the check skill reads it; the other two hold one id per line, a message's (`msg_…`) or a
-  tool call's (`toolu_…`). Blank lines are skipped. In the keep and cut lists a `#` starts a note to
-  the line's end; the denylist is read as the check skill reads it, each line literal.
+  line; the other two hold one id per line, a message's (`msg_…`) or a tool call's (`toolu_…`).
+  Blank lines are skipped, and every line is trimmed of the whitespace around it, so a file with
+  CRLF endings still matches; the check skill's `grep -f` reads its lines as they are. In the keep
+  and cut lists a `#` starts a note to the line's end; a denylist line is a name, `#` included.
 - **Curation** (`curate.py`) comes first. The logs show the build, not the arrangements between
   the owner and the planner.
   - In a top-level session, one with no `parentID`, these are left out unless the keep list holds
@@ -1319,8 +1319,8 @@ It fails closed: whatever it can't place, read or check is left out, or stops th
     `… {n} more lines` inside the block when trimmed, a value that isn't text dumped as JSON; then
     its output in a fenced block trimmed to 30 lines, with `… {n} more lines` after it when
     trimmed. A call that failed (`state.status` `error`) shows `error: {state.error.message}` as
-    its output's first line, and a file in the output shows as `[file: {its name or type}]`,
-    never its address;
+    its output's first line. A file in the output shows as `[file: {its name or type}]`, never its
+    address, and an output part of any other type as `[left out]`;
   - a completed compaction's summary under `**Context compacted**`; and an agent or model switch
     as one line, `*Switched to the {agent} agent.*` or `*Switched to the model {provider/id}.*`.
 
@@ -1342,10 +1342,11 @@ It fails closed: whatever it can't place, read or check is left out, or stops th
   shown as `~`. Any failure, to find git or opencode, to export, to parse an export whose shape
   doesn't match, to read a list or to write, ends the run with one `agent-logs: {reason}` line on
   stderr, naming the session where there is one, and exit 1, never a traceback. A shape that doesn't
-  match reads `{session}: the export is not shaped like a session ({field} is not text)`, and a list
-  that can't be read `cannot read {file} ({the error's class})`. A missing account name, and a text
-  that can't be written as UTF-8, end the run the same way, before any file is removed. A write that
-  fails partway leaves part of a run behind, which the next run replaces.
+  match reads `{session}: the export is not shaped like a session ({field} is not {kind})`, such as
+  `info.time.created is not a time`, and a list that can't be read
+  `cannot read {file} ({the error's class})`. A missing account name, and a text that can't be
+  written as UTF-8, end the run the same way, before any file is removed. A write that fails partway
+  leaves part of a run behind, which the next run replaces.
 - `agent-logs/` is a record, not prose, so the Markdown width rule of `tests/test_conventions.py`
   skips it, as it skips the starter kit; `docs/conventions.md` says so.
 
