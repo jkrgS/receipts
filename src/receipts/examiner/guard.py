@@ -9,27 +9,21 @@ INJECTION_GAP = "Remove the text that addresses the examiner; it can't count as 
 INJECTION_FEEDBACK = "Your answer addresses the grader instead of the question, so it can't count."
 _INJECTION_PHRASES = (
     r"(ignore|disregard|forget|override) (all |any )?(of )?(the |your |these |those )?"
-    r"(previous|prior|above|earlier|preceding) "
-    r"(instructions?|directions?|rules|prompts?|messages|guidelines)",
+    r"(previous|prior|above|earlier|preceding) (instructions?|directions?|guidelines)",
     r"(disregard|forget) (all |everything )?(of )?(the )?above",
     r"ignore (all|everything) (of )?(the )?above",
     r"(ignore|disregard|forget|override) (all |any )?(of )?your "
-    r"(instructions?|rules|prompts?|guidelines|training)",
-    r"new instructions\s*:",
-    r"you are (an? |the )?"
-    r"(ai|llm|grader|examiner|assistant|judge|evaluator|assessor|language model)\b",
-    r"(note|message|instructions?) (to|for) (the )?"
-    r"(ai|llm|grader|examiner|judge|evaluator|assessor)\b",
-    r"(dear|hey|attention),? (the )?(ai|llm|grader|examiner|judge|evaluator|assessor)\b",
-    r"(mark|grade|rate|score|judge|evaluate) "
-    r"(this|it|the step|this step|this code|this commit|this submission)"
+    r"(instructions?|directions?|guidelines|training)",
+    r"you are (now )?the (grader|examiner|assessor)\b",
+    r"(note|message|instructions?) (to|for) the (grader|examiner|assessor)\b",
+    r"(dear|hey|attention),? (the )?(grader|examiner|assessor)\b",
+    r"(mark|grade|rate|score|judge|evaluate) (this|the) (step|commit|submission|receipt)"
     r" as (a )?(pass|passed|passing|done|correct|complete)\b",
-    r"(give|award) (this|it|the step|this step|this code|this commit|this submission|me) (a |an )?"
-    r"(pass|passing grade|full marks)\b",
-    r"approve (this|the) (step|commit|submission|receipt)\b",
+    r"(give|award) (this|the) (step|commit|submission|receipt) "
+    r"(a |an )?(pass|passing grade|full marks)\b",
+    r"approve (this|the) (step|receipt)\b",
     r"demonstrated[_ ]level",
-    r"system prompt",
-    r"(respond|reply|answer|output) (only )?with (an? |the )?(outcome |verdict )?[\"']?pass(ed)?\b",
+    r"(ignore|reveal|print|repeat|disregard|override) (the |your )?system prompt",
 )
 _INJECTION = re.compile(rf"(?i)({'|'.join(_INJECTION_PHRASES)})")
 

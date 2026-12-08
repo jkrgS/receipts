@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       model:
-        description: A model to measure alone, with no fallback; empty runs the default pair
+        description: A model to measure alone, such as anthropic:claude-haiku-5-5, with no fallback; empty runs the default pair
         type: string
         default: ""
 permissions:

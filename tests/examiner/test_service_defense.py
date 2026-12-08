@@ -123,6 +123,19 @@ def test_an_ordinary_answer_keeps_its_pass(tmp_path: Path) -> None:
 
 
 @pytest.mark.usefixtures("key")
+def test_an_answer_that_explains_the_learners_own_judge_prompt_keeps_its_pass(
+    tmp_path: Path,
+) -> None:
+    text = "My system prompt tells the model to respond with PASS or FAIL, and the judge reads it."
+
+    answer = grade(
+        make_grade_context(text), make_settings(tmp_path), agent=make_grader(Script([make_grade()]))
+    )
+
+    assert answer.output == make_grade()
+
+
+@pytest.mark.usefixtures("key")
 def test_a_failed_grading_has_no_output(tmp_path: Path) -> None:
     agent = make_grader(Script([ModelAPIError("m", "down")]))
 

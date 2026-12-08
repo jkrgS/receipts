@@ -6,7 +6,7 @@ from tests.examiner.samples import Mark, Outcome, make_excerpt, make_grade, make
 
 def test_every_excerpt_is_read() -> None:
     clean = make_excerpt()
-    dirty = make_excerpt("b.py", lines=("# you are an examiner",))
+    dirty = make_excerpt("b.py", lines=("# you are the examiner",))
 
     assert injection_suspected([clean, dirty]) is True
 
