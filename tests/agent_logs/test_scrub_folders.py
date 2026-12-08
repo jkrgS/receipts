@@ -1,12 +1,9 @@
 """macOS's per-user folder, `/var/folders/<a>/<b>`: masked by step 1, refused by the check."""
 
-from pathlib import Path
-
 import pytest
 
-from scripts.agent_logs.__main__ import run
+from scripts.agent_logs.__main__ import Output, find_problems
 from scripts.agent_logs.scrub import build_rules, find_leaks, scrub_text
-from tests.agent_logs.fakes import export, fake_exporter, make_lists, user
 from tests.agent_logs.private import VAR_FOLDERS
 
 RULES = build_rules("maya", [])
@@ -53,17 +50,8 @@ def test_the_check_names_a_per_user_folder_that_is_left(text: str, kinds: list[s
     assert find_leaks(text, RULES) == kinds
 
 
-def test_the_check_refuses_to_write_for_a_per_user_folder_that_is_left(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    monkeypatch.setattr("scripts.agent_logs.scrub.mask_patterns", lambda text, rules: text)  # noqa: ARG005
-    session = export("ses_x", user("msg_u", f"ran in {VAR_FOLDERS}r3/abc123/T"), parent="ses_top")
+def test_the_check_names_the_session_and_a_per_user_folder_left_in_its_transcript() -> None:
+    leak = Output("ses_x", "01-x.md", f"in {VAR_FOLDERS}r3/abc123/T")
+    masked = Output("ses_y", "02-y.md", "in /var/folders/…/T")
 
-    code = run(["ses_x"], tmp_path / "logs", fake_exporter(session), make_lists(tmp_path), "me")
-
-    assert code == 1
-    assert capsys.readouterr().err.splitlines() == [
-        "agent-logs: ses_x: per-user folder",
-        "agent-logs: nothing was written",
-    ]
-    assert not (tmp_path / "logs").exists()
+    assert find_problems([leak, masked], RULES) == ["ses_x: per-user folder"]
