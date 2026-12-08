@@ -73,9 +73,10 @@ receipts hook install    # from now on, each commit runs verify
 ```
 
 `receipts goals` lists the roles and projects; `stack:<skill>` aims at a new stack, as in
-`stack:fastapi`; and `receipts profile goal describe "a Slack bot that summarizes threads"` takes a
-goal in your own words, which the examiner reads onto the skill graph. receipts keeps its data in
-your user data folder, or in `--home` or `RECEIPTS_HOME`.
+`stack:fastapi`; and `receipts profile goal describe "a FastAPI service with Redis"` takes a goal in
+your own words: the examiner reads it onto the skill graph, and when it can't, as without a key, the
+skills it names stand in. receipts keeps its data in your user data folder, or in `--home` or
+`RECEIPTS_HOME`.
 
 ## The five capabilities
 
