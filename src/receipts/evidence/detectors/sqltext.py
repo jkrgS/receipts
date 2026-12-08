@@ -2,7 +2,7 @@
 
 import ast
 import re
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 
 from receipts.evidence.detectors.bindings import Resolver, walk_bound
 from receipts.evidence.detectors.files import match_lines
@@ -25,17 +25,22 @@ def find_sql_texts(tree: ast.Module) -> Iterator[tuple[ast.Call, str]]:
             yield node, text
 
 
+def match_sql_calls(tree: ast.Module, accept: Callable[[ast.Call, str], bool]) -> Iterator[Match]:
+    """Yield a match for each call running SQL text that `accept` takes, given call and text."""
+    scopes = {id(node): scope for node, scope in walk_scoped(tree)}
+    yield from order_matches(
+        match_statement(call, scopes[id(call)])
+        for call, text in find_sql_texts(tree)
+        if accept(call, text)
+    )
+
+
 def match_sql_texts(context: FileContext, pattern: re.Pattern[str]) -> Iterator[Match]:
     """Yield a match for each `.sql` line, or call running SQL text, that holds the pattern."""
     if context.path.endswith(".sql"):
         yield from match_lines(context, pattern)
     elif context.tree is not None:
-        scopes = {id(node): scope for node, scope in walk_scoped(context.tree)}
-        yield from order_matches(
-            match_statement(call, scopes[id(call)])
-            for call, text in find_sql_texts(context.tree)
-            if pattern.search(text)
-        )
+        yield from match_sql_calls(context.tree, lambda _, text: pattern.search(text) is not None)
 
 
 def _read_text(argument: ast.expr, resolve: Resolver[str]) -> str | None:

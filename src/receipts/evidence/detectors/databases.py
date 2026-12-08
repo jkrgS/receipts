@@ -8,6 +8,7 @@ from receipts.evidence.detectors.files import COMPOSE_FILES, match_lines, match_
 from receipts.evidence.detectors.framework import FileContext, Match, detector, get_file_name
 from receipts.evidence.detectors.syntax import (
     find_import_nodes,
+    match_calls,
     match_statement,
     order_matches,
     walk_scoped,
@@ -56,3 +57,10 @@ def find_migrations(context: FileContext) -> Iterator[Match]:
     """Match the whole of a migration file other than `__init__.py`."""
     if get_file_name(context.path) != "__init__.py":
         yield from match_whole_file(context)
+
+
+@detector("sqlite.connect", description="a connection to a SQLite database")
+def find_sqlite_connections(context: FileContext) -> Iterator[Match]:
+    """Match a call of `sqlite3.connect(…)`."""
+    if context.tree is not None:
+        yield from match_calls(context.tree, "sqlite3.connect")
