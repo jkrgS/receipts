@@ -240,8 +240,9 @@ commands" and its flow test), §7 and §8.
 - [x] S5b's flow test, CliRunner tests, goldens and service tests updated for the offline exam that
   `verify` now runs (architecture §6)
 - [x] The flow test of architecture §6 (`tests/cli/test_flow_exam.py`), with its outputs
-- [ ] A run against the real API: the owner's, locally with their key, or `evals.yml` once S7d is
-  pushed (ruling 27); adjust the prompt if verdicts are off, and log the change as a ruling
+- [x] A run against the real API: the owner's, locally with their key, or `evals.yml` once S7d is
+  pushed (ruling 27); adjust the prompt if verdicts are off, and log the change as a ruling. The
+  first `evals.yml` run, 47958232855 on `67cf0c2`, judged all 12 cases right, so the prompt stays
 - [x] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
   findings, and CI is green after the owner pushes
 - [ ] **Checkpoint:** all five capabilities work, ready for the owner to try. Push.
@@ -302,8 +303,8 @@ Specs: examiner §1 (`make_context`), §5 (`run_agent`), §8 and §9; architectu
 - [x] E4: `evals/` with its 12 cases, `load_cases`, `run_cases`, `render_table`,
   `python -m evals.examiner`, the `eval_keys` fixture and `tests/evals/`; `evals` in mypy's
   `files`; `.github/workflows/evals.yml` (examiner §8)
-- [ ] One `evals.yml` run on GitHub once S7d is pushed, with its table in the README
-- [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
+- [x] One `evals.yml` run on GitHub once S7d is pushed, with its table in the README
+- [x] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
   findings, and CI is green after the owner pushes
 
 #### S7e The other 19 detectors. `Decision: D1`

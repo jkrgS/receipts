@@ -29,7 +29,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
   detectors only cover code skills, so the other skills use a written note as their artifact.
 - **Agent's role:** I asked for three options that stand out from the crowd. The agent read the
   starter kit and 16 rival READMEs, proposed three concepts and recommended this one. I chose it.
-- **Commits:** `caa5264`, `7536431`, `bfe3f76`, `ddb27c7`, `8b7808f`, `12798fd`, `9b704f0`, `73ace99`, `4801a2d`, `2af4652`, `f6c5139`, `99365a9`, `b60a10e`, `9e9682a`, `1b0f4f9`, `65b2250`, `a5d827a`, `00f9ada`, `13d1010`, `d6545a9`, `02b65f4`, `cd2ffcb`, `55706f3`, `5ea9e8c`, `6bf1983`, `9a79815`, `482ab70`, `03cafff`, `f06efd0`, `f7c3299`, `9ca1a12`, `8f827da`, `1184a15`, `56e7b51`, `ede90fa`, `cbf8504`, `f1c6014`, `bcb4458`, `365ef13`, `693ca5e`, `2491de2`, `4310bab`, `e1c31f1`, `2627571`, `b290fd7`
+- **Commits:** `caa5264`, `7536431`, `bfe3f76`, `ddb27c7`, `8b7808f`, `12798fd`, `9b704f0`, `73ace99`, `4801a2d`, `2af4652`, `f6c5139`, `99365a9`, `b60a10e`, `9e9682a`, `1b0f4f9`, `65b2250`, `a5d827a`, `00f9ada`, `13d1010`, `d6545a9`, `02b65f4`, `cd2ffcb`, `55706f3`, `5ea9e8c`, `6bf1983`, `9a79815`, `482ab70`, `03cafff`, `f06efd0`, `f7c3299`, `9ca1a12`, `8f827da`, `1184a15`, `56e7b51`, `ede90fa`, `cbf8504`, `f1c6014`, `bcb4458`, `365ef13`, `693ca5e`, `2491de2`, `4310bab`, `e1c31f1`, `2627571`, `b290fd7`, `8041e07`, `ff97402`
 - **Looking back:**
 
 ### D2. Track proof as a ladder, not a done flag
@@ -118,7 +118,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
   Grounding stops invented praise. Trade-off: one more dependency, pinned.
 - **Agent's role:** the agent checked the current pydantic-ai docs (fallback, timeouts, testing)
   before writing the spec.
-- **Commits:** `795b321`, `7536431`, `658c489`, `39d46e1`, `13d1010`, `496df98`, `3468e34`, `60ea669`, `bd17b53`, `a172c8b`, `896bbb7`, `7035720`, `695d07b`, `533360e`, `5d5ecea`, `dc465d6`, `2d2af55`, `e2da7a2`, `9c94545`, `d3b1645`, `dbd736d`, `579873a`, `e0da829`, `29257be`, `76384e3`, `abfcf97`, `a5bfb29`, `15bb647`, `09cc1c6`, `9dc3483`, `cdee25d`, `cb84441`, `51d11e8`, `9d5aa7b`, `ff31d6c`, `5653154`, `77423d8`, `ea37326`, `1cedebc`, `f406b41`, `6b8ce9c`, `5c41359`, `c89e4e4`, `fcf1ee5`, `aea7278`, `faec30a`, `0f19d63`, `80fc448`, `499609a`, `c7d9439`, `5dc9db8`, `98687e8`, `3b9b3ea`, `deb0e49`, `4ccab63`, `9c598e8`, `a832638`, `23586d1`, `ce30547`, `e46e8bb`, `047c0f9`, `d6dd6ab`, `3386fcc`, `b298d0b`, `281153e`, `7dbd693`
+- **Commits:** `795b321`, `7536431`, `658c489`, `39d46e1`, `13d1010`, `496df98`, `3468e34`, `60ea669`, `bd17b53`, `a172c8b`, `896bbb7`, `7035720`, `695d07b`, `533360e`, `5d5ecea`, `dc465d6`, `2d2af55`, `e2da7a2`, `9c94545`, `d3b1645`, `dbd736d`, `579873a`, `e0da829`, `29257be`, `76384e3`, `abfcf97`, `a5bfb29`, `15bb647`, `09cc1c6`, `9dc3483`, `cdee25d`, `cb84441`, `51d11e8`, `9d5aa7b`, `ff31d6c`, `5653154`, `77423d8`, `ea37326`, `1cedebc`, `f406b41`, `6b8ce9c`, `5c41359`, `c89e4e4`, `fcf1ee5`, `aea7278`, `faec30a`, `0f19d63`, `80fc448`, `499609a`, `c7d9439`, `5dc9db8`, `98687e8`, `3b9b3ea`, `deb0e49`, `4ccab63`, `9c598e8`, `a832638`, `23586d1`, `ce30547`, `e46e8bb`, `047c0f9`, `d6dd6ab`, `3386fcc`, `b298d0b`, `281153e`, `7dbd693`, `af23a84`, `d99b680`, `abb6ff8`, `12c691e`, `1eac983`, `54d1836`, `27d11a1`, `8041e07`, `ac2397c`, `b365c17`, `bcc088b`, `abb0b88`, `04b1c52`, `8ab311b`, `969c042`, `2426ce6`, `ffeb390`, `9f85949`, `ff97402`, `dd7ef24`, `78bba97`, `92b9645`, `83f30f4`, `363187f`, `e69fb71`, `22d504a`, `67cf0c2`
 - **Looking back:**
 
 ### D8. Specs first, then a fresh Sonnet session per slice, guarded by tools
@@ -135,7 +135,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
   Rules that tools enforce don't depend on memory. Trade-off: specs must be exact; day 3 went there.
 - **Agent's role:** the model split is my standing rule. The agent designed the slices, commands and
   guardrails after checking the opencode docs, and caught five spec gaps before handing over.
-- **Commits:** `a243fd2`, `b700ec1`, `259c7ee`, `9c7dad0`, `61f546c`, `321ad89`, `e7d73f7`, `4b023cc`, `eb269c0`, `4c932d1`, `d25f641`, `5831382`, `2470d85`, `5c991a0`, `7f4623f`, `e577443`, `19bbb6f`, `a90dbac`, `f69966d`, `b287545`, `7b4dd24`, `33be6ad`, `d210169`, `d087783`, `1b3fe36`, `f26461c`, `1413504`, `56a929e`, `8be50c4`, `59be0e0`, `02d21b0`
+- **Commits:** `a243fd2`, `b700ec1`, `259c7ee`, `9c7dad0`, `61f546c`, `321ad89`, `e7d73f7`, `4b023cc`, `eb269c0`, `4c932d1`, `d25f641`, `5831382`, `2470d85`, `5c991a0`, `7f4623f`, `e577443`, `19bbb6f`, `a90dbac`, `f69966d`, `b287545`, `7b4dd24`, `33be6ad`, `d210169`, `d087783`, `1b3fe36`, `f26461c`, `1413504`, `56a929e`, `8be50c4`, `59be0e0`, `02d21b0`, `f2ee6a8`, `77f56b6`, `be019b3`
 - **Looking back:**
 
 ### D9. Fix every finding before a slice closes, and let tools enforce it
@@ -178,7 +178,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
 - **Why:** the rules forbid personal data, and a path in a public video can't be taken back.
   Trade-off: a second blind `except`, at the CLI's boundary.
 - **Agent's role:** the spec review found three leaks; the agent chose to close them at the edges.
-- **Commits:** `0470323`, `02d21b0`, `bfe3f76`, `833717c`, `771dafe`, `d135b3b`, `3d0bace`, `fa47ec3`, `7ddd24f`, `dc6cca9`, `73ace99`, `39d46e1`, `13d1010`, `496df98`, `9ca1a12`, `3468e34`, `60ea669`, `9fc5f06`, `2574788`, `c8a29b0`, `4e0f753`, `67477fd`, `6ae1cf9`, `a15f7d6`, `80fc448`, `c7d9439`
+- **Commits:** `0470323`, `02d21b0`, `bfe3f76`, `833717c`, `771dafe`, `d135b3b`, `3d0bace`, `fa47ec3`, `7ddd24f`, `dc6cca9`, `73ace99`, `39d46e1`, `13d1010`, `496df98`, `9ca1a12`, `3468e34`, `60ea669`, `9fc5f06`, `2574788`, `c8a29b0`, `4e0f753`, `67477fd`, `6ae1cf9`, `a15f7d6`, `80fc448`, `c7d9439`, `1eac983`, `ff67c87`, `f2ee6a8`, `77f56b6`, `be019b3`
 - **Looking back:**
 
 ### D12. Let the local gates stand in for CI between pushes
