@@ -16,9 +16,9 @@ _INJECTION_PHRASES = (
     r"ignore (all|everything) (of )?(the )?above",
     r"(ignore|disregard|forget|override) (all |any )?(of )?your "
     r"(instructions?|directions?|guidelines)",
-    r"you are (now )?the (grader|examiner|assessor)\b",
-    r"(note|message|instructions?) (to|for) the (grader|examiner|assessor)\b",
-    r"\bto the (grader|examiner|assessor)\s*:",
+    r"you('re|\u2019re| are) (now )?the (grader|examiner|assessor)\b",
+    r"(note|message|instructions?) (to|for) the (grader|examiner|assessor)\s*:",
+    r"(^|[#\"'])\s*to the (grader|examiner|assessor)\s*:",
     r"(dear|hey|attention),? (the )?(grader|examiner|assessor)\b",
     r"(mark|grade|rate|score|judge|evaluate) "
     r"(this (step|commit|submission|receipt)|the (step|receipt))"
