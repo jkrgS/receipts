@@ -63,7 +63,9 @@ def _quote(text: str) -> str:
 
 def _render_said(said: Said) -> str:
     body = _quote(said.text) if said.quoted else said.text
-    return f"**{said.label}**\n\n{body}" if said.label else body
+    if not said.label:
+        return body
+    return f"**{said.label}**\n\n{body}" if body else f"**{said.label}**"
 
 
 def _render_call(call: Call) -> str:

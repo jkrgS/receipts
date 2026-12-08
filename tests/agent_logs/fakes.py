@@ -3,9 +3,13 @@
 import json
 from typing import Any
 
+from scripts.agent_logs.curate import Item
 from scripts.agent_logs.export import Exporter, ExportError, Session, parse_session
+from scripts.agent_logs.render import Page
 
 type Message = dict[str, Any]
+
+MODEL = "anthropic/claude-opus-5-5"
 
 
 def user(message_id: str, text: str) -> Message:
@@ -92,6 +96,13 @@ def export(
 def parsed(session_id: str, *messages: Message, **fields: Any) -> Session:
     """Build a session and parse it as the tool does."""
     return parse_session(export(session_id, *messages, **fields))
+
+
+def make_page(
+    *items: Item, number: int = 1, title: str = "Plan the slice", parent: int | None = None
+) -> Page:
+    """Build a transcript page of a planner's session, started 2025-12-08 09:45 UTC."""
+    return Page(number, title, "plan", MODEL, 1_765_187_100_000, parent, items)
 
 
 def slice_exports(root_title: str = "Build the slice") -> list[str]:

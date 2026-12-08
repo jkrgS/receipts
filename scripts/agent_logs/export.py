@@ -165,7 +165,7 @@ def _try_load(session_id: str, exporter: Exporter) -> tuple[Session, str] | None
 def find_sessions(ids: Iterable[str], exporter: Exporter) -> list[Session]:
     """Return the given sessions and every subagent session below them, in start order."""
     found: dict[str, tuple[Session, str]] = {}
-    for session_id in ids:
+    for session_id in dict.fromkeys(ids):
         session, text = _load(session_id, exporter)
         found[session.id] = (session, text)
     tried: dict[str, tuple[Session, str] | None] = dict(found)

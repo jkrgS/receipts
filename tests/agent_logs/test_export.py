@@ -50,6 +50,23 @@ def test_a_child_named_first_by_another_session_is_still_found_under_its_parent(
     assert _ids([root, late, early], "ses_root") == ["ses_root", "ses_early", "ses_late"]
 
 
+def test_each_export_is_asked_for_once() -> None:
+    root = export("ses_root", user("msg_1", "ses_a ses_b ses_loner ses_gone ses_root"), created=1)
+    a = export("ses_a", user("msg_2", "ses_b ses_loner ses_gone"), parent="ses_root", created=2)
+    b = export("ses_b", user("msg_3", "ses_a ses_loner"), parent="ses_a", created=3)
+    asked: list[str] = []
+    serve = fake_exporter(root, a, b, export("ses_loner"))
+
+    def counting(session_id: str) -> str:
+        asked.append(session_id)
+        return serve(session_id)
+
+    found = find_sessions(["ses_root", "ses_root"], counting)
+
+    assert [session.id for session in found] == ["ses_root", "ses_a", "ses_b"]
+    assert sorted(asked) == ["ses_a", "ses_b", "ses_gone", "ses_loner", "ses_root"]
+
+
 def test_a_session_given_twice_comes_once() -> None:
     assert _ids([export("ses_root")], "ses_root", "ses_root") == ["ses_root"]
 
@@ -100,6 +117,14 @@ def test_a_missing_git_is_a_git_error(tmp_path: Path, monkeypatch: pytest.Monkey
 
 def test_a_git_error_is_not_an_export_error() -> None:
     assert not issubclass(GitError, ExportError)
+
+
+def test_the_agent_and_the_model_fall_back_to_unknown() -> None:
+    root = export("ses_root", user("msg_1", "no answer yet"))
+
+    (session,) = find_sessions(["ses_root"], fake_exporter(root))
+
+    assert (session.agent, session.model) == ("unknown", "unknown")
 
 
 def test_the_session_takes_its_agent_and_model_from_the_first_answer_when_info_lacks_them() -> None:

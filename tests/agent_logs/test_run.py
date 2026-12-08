@@ -135,6 +135,22 @@ def test_a_title_is_scrubbed_before_it_names_the_file(paths: ListPaths, tmp_path
     )
 
 
+def test_a_session_with_no_title_is_untitled_and_with_no_answer_has_an_unknown_agent(
+    paths: ListPaths, tmp_path: Path
+) -> None:
+    exports = [export("ses_root", title="", created=1_765_187_100_000)]
+
+    assert _run(paths, tmp_path / "logs", exports) == 0
+
+    files = _files(tmp_path / "logs")
+    assert list(files) == ["01-untitled-session.md", "sessions.md"]
+    assert files["01-untitled-session.md"].splitlines()[:3] == [
+        "# Untitled session",
+        "",
+        "unknown · unknown · 2025-12-08 09:45 UTC · parent: none",
+    ]
+
+
 def test_the_check_refuses_the_account_name_in_another_case_than_the_marker(
     paths: ListPaths, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

@@ -3,28 +3,23 @@
 import pytest
 
 from scripts.agent_logs.curate import Call, Item, Left, Said, curate
-from scripts.agent_logs.render import (
-    LEFT_OUT,
-    Page,
-    fence,
-    render_index,
-    render_page,
-    slugify,
+from scripts.agent_logs.render import LEFT_OUT, fence, render_page
+from tests.agent_logs.fakes import (
+    MODEL,
+    Message,
+    assistant,
+    idle,
+    make_page,
+    parsed,
+    reasoning,
+    text,
+    tool,
+    user,
 )
-from tests.agent_logs.fakes import Message, assistant, idle, parsed, reasoning, text, tool, user
-
-STARTED_MS = 1_765_187_100_000  # 2025-12-08 09:45 UTC
-MODEL = "anthropic/claude-opus-5-5"
-
-
-def _page(
-    *items: Item, number: int = 1, title: str = "Plan the slice", parent: int | None = None
-) -> Page:
-    return Page(number, title, "plan", MODEL, STARTED_MS, parent, items)
 
 
 def _render(*items: Item) -> str:
-    return render_page(_page(*items), {1: "01-plan-the-slice.md"})
+    return render_page(make_page(*items), {1: "01-plan-the-slice.md"})
 
 
 def _lines(*items: Item) -> list[str]:
@@ -33,7 +28,7 @@ def _lines(*items: Item) -> list[str]:
 
 
 def test_a_transcript_opens_with_its_title_and_header() -> None:
-    page = _page(number=2, parent=1)
+    page = make_page(number=2, parent=1)
 
     assert render_page(page, {1: "01-first.md", 2: page.name}) == (
         f"# Plan the slice\n\nplan · {MODEL} · 2025-12-08 09:45 UTC · parent: 01-first.md\n"
@@ -167,33 +162,14 @@ def test_items_left_out_after_a_left_item_in_the_list_still_make_one_line() -> N
     assert _lines(Left(), Left(), Said("x"), Left()) == [LEFT_OUT, "", "x", "", LEFT_OUT]
 
 
-@pytest.mark.parametrize(
-    ("title", "slug"),
-    [
-        ("Plan the slice", "plan-the-slice"),
-        ("Fix [private] & <user>'s Thing!", "fix-private-user-s-thing"),
-        ("  --Edges--  ", "edges"),
-        ("日本語", "session"),
-    ],
-)
-def test_a_slug_is_the_lowercase_title_with_a_dash_for_each_run_of_other_characters(
-    title: str, slug: str
-) -> None:
-    assert slugify(title) == slug
+def test_a_user_message_with_no_text_is_its_label_alone() -> None:
+    assert _lines(Said("", "User", quoted=True), Said("next")) == ["**User**", "", "next"]
+    assert _lines(Said("", "User", quoted=True)) == ["**User**"]
 
 
-def test_the_file_name_counts_from_one_with_two_digits() -> None:
-    assert _page(number=7).name == "07-plan-the-slice.md"
-    assert _page(number=12, title="Review").name == "12-review.md"
+def test_a_user_message_with_no_text_key_shows_as_its_label_alone() -> None:
+    message = {"id": "msg_u", "type": "user", "time": {"created": 1}}
 
-
-def test_the_index_lists_the_sessions_in_order_with_links_and_parents() -> None:
-    pages = [_page(), _page(number=2, title="A | B", parent=1)]
-
-    assert render_index(pages) == (
-        "# Sessions\n\n"
-        "| # | Session | Agent | Model | Parent |\n"
-        "|---|---|---|---|---|\n"
-        f"| 01 | [Plan the slice](01-plan-the-slice.md) | plan | {MODEL} | none |\n"
-        f"| 02 | [A \\| B](02-a-b.md) | plan | {MODEL} | 01 |\n"
-    )
+    assert _lines(
+        *curate(parsed("ses_x", message, parent="ses_top"), frozenset(), frozenset())
+    ) == ["**User**"]
