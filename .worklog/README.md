@@ -68,6 +68,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
   and mypy in strict mode.
 - **Choice:** uv (project, lock, scripts), ruff (format and lint), mypy `--strict`, pytest. The
   standard library covers ordering (`graphlib`), parsing (`ast`, `tomllib`) and storage (`sqlite3`).
+  From day 5, Hypothesis checks the planning rules as properties.
 - **Why:** current Python defaults in one fast toolchain. Strict typing catches agent mistakes
   early, the way `tsc` does for me. Fewer dependencies, less to justify.
 - **Agent's role:** proposed by the agent; I accepted it as part of the spec.
@@ -85,8 +86,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
 - **Choice:** the overlay: which parent links are prerequisites, eight extra edges, goal templates,
   transfer pairs and step templates. A test keeps skills.json byte-identical.
 - **Why:** the graph stays the source of truth, as the brief asks. The overlay is reviewable data,
-  deterministic and testable, and planning needs no LLM. Trade-off: curated steps for 16 skills;
-  the rest get generic steps.
+  deterministic and testable; planning needs no LLM. Trade-off: only 16 skills get curated steps.
 - **Agent's role:** the agent found the two meanings of the parent links while reading the graph
   and proposed the overlay.
 - **Commits:** `795b321`, `1678d65`, `253a1db`, `9464190`, `9f50b51`, `7cf7bbb`, `3d59b78`, `09988d7`, `cb7cbfc`, `6daeda4`, `14f2560`, `a22a0bc`, `75f77d9`, `75c3b03`, `7209292`, `d6994da`, `efb2b13`, `cb9e366`, `9882877`, `dea9097`, `739aab0`, `46fbfdb`, `cb796cf`, `08a38cb`, `dbb39e4`, `9aa3282`, `0d9cf9e`, `faded47`, `8f54bd6`, `c4c445a`, `759cbe7`, `52f0174`, `b7f3fcb`, `921ba44`, `93fe0cf`, `ff0159f`, `edfb0de`, `1585780`, `8ceafb0`, `df85233`, `73bd473`, `9a9dc4e`, `c4e9357`, `d5f4755`, `6eef380`, `ea9bd06`, `9dc1bdc`

@@ -1041,13 +1041,45 @@ overwriting the file, and a missing folder; no goal; and an empty path.
   `COMMIT_REGISTRY`.
 - `tests/test_conventions.py` checks the two rules of `docs/conventions.md` that a tool can: the
   Markdown line width, and that every Python module is 200 lines or fewer.
+- **Property tests** (S9c, Hypothesis). The golden gaps, paths and progress pin examples; these
+  check the planning spec's rules on generated inputs, over the packaged `graph` and `catalog`:
+  - **Strategies** (`tests/domain/strategies.py`): a profile with up to 12 of the graph's skills,
+    each at a level from 1 to 5 (a skill it lacks is at 0), and 20 to 120 minutes a day; one of the
+    catalog's goals; overrides whose added skills (levels 1 to 5) and removed skills never share a
+    skill (planning §4); and, for a path, a receipt for each of some of its steps, with any proof,
+    an exam pending or not, and a skip or not.
+  - **Gap** (planning §4): each item's `current` is the profile's level and its `target` is above
+    it; no skill is in two items, nor in both the items and `covered`; a removed skill is in
+    neither; each goal target above the profile's level, unless removed, is an item whose target
+    is at least the goal's; for each item `s` and each prerequisite `p` of it that wasn't removed,
+    either `p` is an item whose target is at least `min(2, s.target)`, or `p` is covered and the
+    profile's level of `p` is at least that; the items are in §4's order; and a transfer's
+    discount is above 0 and at most 0.6, from a skill the profile holds at level 3 or more.
+  - **Path** (planning §5): step keys are unique; every key in a step's `depends_on` is an earlier
+    step's; each item has steps at every level from `current + 1` to its `target`, and no other
+    skill has a step; a step with a transfer is at level 1 or 2 and has
+    `max(10, round(template.minutes * (1 - discount)))` minutes, and every other step its
+    template's; and the path is the same when the gap's items come in any other order.
+  - **Progress** (planning §6): `sessions` is the ceiling of the division; `eta` is `None` exactly
+    when nothing remains, and never moves earlier when more remains; the done and remaining
+    minutes add up to the path's total; `next` is the first TODO step, and every step before it is
+    DONE or SKIPPED; the proof counts add up to the receipts on the path without a skip; a skill's
+    proven level `L` means each of its steps at `L` or below holds an evidenced, examined or
+    defended receipt without a skip; and `path_diff` against the path's own keys adds and removes
+    nothing, while against any old keys its `added` and `kept` split the new keys and `carried`
+    holds only DONE or SKIPPED steps.
+  - A counterexample that Hypothesis finds is a bug in the code or in the property: the builder
+    stops and reports it, and never weakens a property to make it pass.
+  - `tests/domain/conftest.py` registers and loads one Hypothesis profile, so runs repeat and
+    write nothing: `derandomize=True`, `database=None`, `deadline=None`, `max_examples=100`.
 
 ## 8. Tooling
 
 Don't run `uv init`: the repository already has its README and git. Write `pyproject.toml` as below,
 then run `uv add typer rich pydantic "pydantic-ai-slim[anthropic]" platformdirs` and
-`uv add --dev pytest pytest-cov mypy ruff`. They fill in the two empty lists with lower bounds at
-the newest versions, and create `uv.lock`. `.python-version` holds `3.13`.
+`uv add --dev pytest pytest-cov mypy ruff`, and from S9c `uv add --dev hypothesis`. They fill in the
+two empty lists with lower bounds at the newest versions, and create `uv.lock`. `.python-version`
+holds `3.13`.
 
 ```toml
 [project]

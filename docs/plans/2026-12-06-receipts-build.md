@@ -372,6 +372,8 @@ a part that doesn't finish before the deadline leaves `main` as good as it was (
 - [x] S9b: `examiner/limits.py`, the runner's limits step, `Answer.tokens`,
   `RECEIPTS_LLM_DAILY_TOKENS`, the limit's sentence at the end of `status`, and every test examiner
   §9 adds; then the README's failure section and settings table
+- [ ] S9c: Hypothesis as a dev dependency, `tests/domain/strategies.py`, `tests/domain/conftest.py`
+  and the property tests that architecture §7 lists
 - [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
   findings, and CI is green after the push
 
@@ -701,3 +703,7 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     in a row pause the real examiner too, for five minutes. No fault answers with a fake success, so
     no fake tokens reach the budget. The status line prints the limit as a sentence, so it never
     reads "Examiner: examiner paused".
+52. **S9c, day 5 night:** the golden gaps, paths and progress pin a handful of inputs; property
+    tests check the planning spec's rules on many. Hypothesis is the standard tool for that in
+    Python. Its profile is derandomized and keeps no example database, so a run in CI repeats the
+    local one exactly, and a flaky property can't appear.
