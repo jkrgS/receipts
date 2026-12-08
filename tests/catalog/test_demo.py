@@ -56,6 +56,24 @@ def test_only_the_first_skill_has_a_say_and_only_the_exam_needs_the_model() -> N
     assert verifies == [{}, {}, {"RECEIPTS_LLM_FAULT": "timeout", "RECEIPTS_LLM_TIMEOUT": "3"}]
 
 
+def test_the_says_that_the_video_shows_are_true_with_and_without_the_model() -> None:
+    script = load_demo_script()
+    gap = next(step.say for step in script if step.run and step.run[0] == "gap")
+    export = next(step.say for step in script if step.run == ("export",))
+    verifies = [step.say for step in script if step.run == ("verify",)]
+
+    assert gap == (
+        "The gap is the goal's skills minus what Maya knows, less what transfers;"
+        " she adds Kubernetes and drops GitHub Actions."
+    )
+    assert verifies[:2] == [
+        "Verify finds three typed functions and issues her first receipt,"
+        " which the examiner can now check.",
+        "The app and its two routes earn a second receipt, which the examiner can check too.",
+    ]
+    assert export == "She exports her proof portfolio: each receipt's commit and evidence, no code."
+
+
 def test_the_script_is_loaded_once() -> None:
     assert load_demo_script() is load_demo_script()
 

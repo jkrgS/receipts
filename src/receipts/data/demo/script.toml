@@ -36,7 +36,7 @@ run = ["profile", "skill", "set", "Git", "3", "--years", "5"]
 run = ["profile", "skill", "set", "Docker", "1", "--years", "1"]
 
 [[step]]
-say = "She wants Kubernetes too, and drops GitHub Actions, which she doesn't need."
+say = "The gap is the goal's skills minus what Maya knows, less what transfers; she adds Kubernetes and drops GitHub Actions."
 run = ["gap", "--add", "Kubernetes", "--remove", "GitHub Actions"]
 
 [[step]]
@@ -63,7 +63,7 @@ def is_even(number: int) -> bool:
 '''
 
 [[step]]
-say = "Verify finds three typed functions and issues her first receipt."
+say = "Verify finds three typed functions and issues her first receipt, which the examiner can now check."
 run = ["verify"]
 
 [[step]]
@@ -89,7 +89,7 @@ def create_item(name: str) -> str:
 '''
 
 [[step]]
-say = "The app and its two routes earn a second receipt."
+say = "The app and its two routes earn a second receipt, which the examiner can check too."
 run = ["verify"]
 
 [[step]]
@@ -133,7 +133,7 @@ llm = true
 run = ["exam", "--pending"]
 
 [[step]]
-say = "She exports her proof portfolio: titles, links and verdicts, no code."
+say = "She exports her proof portfolio: each receipt's commit and evidence, no code."
 run = ["export"]
 
 [[step]]
