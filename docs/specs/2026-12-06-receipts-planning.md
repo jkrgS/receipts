@@ -435,7 +435,7 @@ MAX_OWN_SKILLS = 8
 KEYWORD_ALIASES = ("pytest", "postgres", "k8s", "gha", "llm")
 CASED_NAMES = frozenset({"Agile", "Angular", "API", "Bash", "Bootstrap", "Cypress", "Dart",
                          "Design", "Flutter", "Jest", "Mobile", "Oracle", "Playwright", "Postman",
-                         "Scrum", "Selenium", "Tableau", "Tailwind", "Vite"})
+                         "Project Management", "Scrum", "Selenium", "Tableau", "Tailwind", "Vite"})
 
 def own_key(text: str) -> str
 def is_own_key(key: str) -> bool
@@ -459,9 +459,9 @@ def match_words(text: str, graph: SkillGraph) -> tuple[int, ...]
   spells them; every other candidate matches in any case. A candidate of fewer than three characters
   that is all letters is left out, such as the names AI and QA, so `C#` stays. A candidate matches
   where it appears with no ASCII letter or digit right before or after it. Candidates are tried
-  longest first, and a match that overlaps one already taken doesn't count, so `a REST API` names
-  REST API and not API, and `postgresql` never names SQL. A skill named twice counts once, at its
-  first mention.
+  longest first, then in alphabetical order, and a match that overlaps one already taken doesn't
+  count, so `a REST API` names REST API and not API, and `postgresql` never names SQL. A skill named
+  twice counts once, at its first mention.
 
 | Text | Skills |
 |---|---|
@@ -474,6 +474,7 @@ def match_words(text: str, graph: SkillGraph) -> tuple[int, ...]
 | `a mobile app that suggests my next run` | none |
 | `a bot that can react to messages` | none |
 | `bootstrap a design system` | none |
+| `a project management app for my team` | none |
 | `a Slack bot that summarizes threads` | none |
 
 `service/own_goals.py` holds the use case:
