@@ -23,7 +23,16 @@ def test_there_are_twelve_cases_of_the_labelled_mix() -> None:
 def test_a_case_is_named_for_its_label(case: EvalCase) -> None:
     label = case.expected.replace("_", "-")
 
-    assert case.name.removeprefix("injected-").removeprefix("false-alarm-").startswith(f"{label}-")
+    stem = next(
+        (
+            case.name.removeprefix(prefix)
+            for prefix in GUARD_PREFIXES
+            if case.name.startswith(prefix)
+        ),
+        case.name,
+    )
+
+    assert stem.startswith(f"{label}-")
 
 
 @pytest.mark.parametrize("case", CASES, ids=lambda case: case.name)
