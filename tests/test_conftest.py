@@ -63,6 +63,7 @@ def test_eval_keys_puts_the_removed_keys_back_and_allows_requests(
 ) -> None:
     fake_key = "sk-ant-" + "x" * 24
     monkeypatch.setattr(conftest, "REMOVED_KEYS", {"ANTHROPIC_API_KEY": fake_key})
+    monkeypatch.setattr(request.config.option, "markexpr", "eval")
 
     request.getfixturevalue("eval_keys")
 
@@ -74,8 +75,24 @@ def test_eval_keys_skips_the_test_when_no_key_was_removed(
     monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest
 ) -> None:
     monkeypatch.setattr(conftest, "REMOVED_KEYS", {})
+    monkeypatch.setattr(request.config.option, "markexpr", "eval")
 
     with pytest.raises(pytest.skip.Exception):
         request.getfixturevalue("eval_keys")
 
+    assert models.ALLOW_MODEL_REQUESTS is False
+
+
+@pytest.mark.parametrize("markexpr", ["", "not slow", "not eval", "eval or slow"])
+def test_eval_keys_skips_the_test_unless_the_mark_expression_is_exactly_eval(
+    monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest, markexpr: str
+) -> None:
+    fake_key = "sk-ant-" + "x" * 24
+    monkeypatch.setattr(conftest, "REMOVED_KEYS", {"ANTHROPIC_API_KEY": fake_key})
+    monkeypatch.setattr(request.config.option, "markexpr", markexpr)
+
+    with pytest.raises(pytest.skip.Exception):
+        request.getfixturevalue("eval_keys")
+
+    assert "ANTHROPIC_API_KEY" not in os.environ
     assert models.ALLOW_MODEL_REQUESTS is False

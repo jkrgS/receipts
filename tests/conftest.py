@@ -35,8 +35,10 @@ REMOVED_KEYS = {
 
 
 @pytest.fixture
-def eval_keys(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Give an eval the developer's keys and the network back, or skip it when there are none."""
+def eval_keys(monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest) -> None:
+    """Give an eval the developer's keys and the network back, only for `-m eval` with keys."""
+    if request.config.option.markexpr != "eval":
+        pytest.skip("the evals run only when the mark expression is exactly eval")
     if not REMOVED_KEYS:
         pytest.skip("no ANTHROPIC_API_KEY or OPENAI_API_KEY is set")
     for variable, value in REMOVED_KEYS.items():
