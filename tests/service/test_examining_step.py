@@ -1,13 +1,16 @@
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
 
 from receipts.domain.profile import Profile
 from receipts.domain.progress import Proof
+from receipts.domain.receipts import ExamStatus
 from receipts.errors import ReceiptsError
 from receipts.service.examining import examine_step
 from receipts.service.receipts import NoReceiptError, RejectedStepError
 from receipts.service.session import Session
+from tests.examiner.limits import paused_text, write_ledger
 from tests.examiner.samples import make_verdict
 from tests.hits import make_hit
 from tests.practice import MATH
@@ -147,3 +150,23 @@ def test_evidence_that_no_longer_meets_the_proof_falls_back_to_the_linked_hits(
     _, result = examine_step(session, stored_maya, PYTHON_1)
 
     assert result.hits == (hit,)
+
+
+def test_a_pause_leaves_the_receipt_evidenced_with_the_paused_text_as_its_note(
+    session: Session, stored_maya: Profile, git_repo: TempRepo, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    issue_python_1(session, stored_maya, git_repo)
+    script = use_examiner(monkeypatch, make_verdict("pass"))
+    until = datetime.now().astimezone() + timedelta(minutes=3)
+    write_ledger(session.settings.home, failures=3, paused_until=until)
+
+    _, result = examine_step(session, stored_maya, PYTHON_1)
+
+    receipt = session.store.receipts.list_for(stored_maya.id)[PYTHON_1]
+    assert result.receipt == receipt
+    assert (receipt.proof, receipt.exam_status) == (Proof.EVIDENCED, ExamStatus.PENDING)
+    assert receipt.exam_note == paused_text(until)
+    assert (result.exam is not None and result.exam.failure, script.calls) == (
+        paused_text(until),
+        0,
+    )
