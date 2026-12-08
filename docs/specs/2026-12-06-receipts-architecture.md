@@ -587,6 +587,7 @@ class StatusView:                                # service/progress.py
 
 def show_status(session: Session, profile: Profile) -> StatusView
 def describe_proof(step: Step) -> tuple[str, ...]
+def describe_detector(detector_id: str) -> str   # from E5, which shares it
 
 @dataclass(frozen=True, slots=True)
 class StepChange:                                # service/receipts.py
@@ -609,10 +610,10 @@ def show_receipt(session: Session, profile: Profile, step_text: str) -> ReceiptD
 - `show_status` refreshes the path (planning §7), compares its ETA with `get_last_eta`, and then
   stores the new one with `set_last_eta`, `None` included when nothing remains. `eta_change` is
   the new ETA minus the old one in days, or `None` when either is missing.
-- `describe_proof` reads each requirement as its detector's `description` from `REGISTRY` (from
-  S7, also `COMMIT_REGISTRY`), or as the detector's id when no registry has it yet (S7's
-  detectors), then ` ×{min_hits}` when that is above 1, then ` ({symbol})` when the requirement
-  has a symbol.
+- `describe_proof` reads each requirement as `describe_detector` reads its detector: its
+  `description` from `REGISTRY` (from S7, also `COMMIT_REGISTRY`), or its id when no registry has it
+  yet (S7's detectors). Then come ` ×{min_hits}` when that is above 1, and ` ({symbol})` when the
+  requirement has a symbol. The export (E5) shares `describe_detector`.
 - Each `step_text` goes through `find_step` (planning §5) on the path that `refresh_path` returns,
   and `view` is that view, from before the change. Below, `{title}` is the step's title and
   `{proof}` its receipt's proof.
@@ -885,8 +886,8 @@ def run_demo(script: Sequence[DemoStep], folder: Path | None, *, no_llm: bool,
     ReceiptsError(f"The demo stopped at step {n}: {what} exited with {code}.", hint)
     ```
 
-    `hint` is git's stripped stderr through `mask_home`, or `None` for a receipts command, whose
-    output has already reached the terminal.
+    `hint` is git's stripped stderr through `mask_home`, or `None` when it is empty, and `None`
+    for a receipts command, whose output has already reached the terminal.
 
 - The CLI goes through `handle_errors(ctx)`, split out of `command_session`, which wraps it: the
   same error handling, without opening a session, so the learner's home and database stay
