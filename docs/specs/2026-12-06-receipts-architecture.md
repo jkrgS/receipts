@@ -1255,81 +1255,113 @@ root:
 uv run python -m scripts.agent_logs --out agent-logs SESSION_ID...
 ```
 
+It fails closed: whatever it can't place, read or check is left out, or stops the run.
+
 - **Sessions.** Each id given, and every session reachable from one: a `ses_` id that appears in a
   session's export, and whose own export names that session as its `parentID`. Each is read with
-  `opencode session export <id>` and parsed as JSON. The exporter and the lists' paths are
-  parameters, so tests pass fakes.
-- **The denylist** is `info/denylist` in git's common folder (`git rev-parse --git-common-dir`),
-  one name per line, blank lines skipped, as the check skill reads it.
+  `opencode session export <id>` and parsed as JSON. A candidate id that fails to export is
+  ignored, since it may name a session that isn't a child; a given id that fails stops the run.
+  The exporter and the lists' paths are parameters, so tests pass fakes.
+- **The lists.** Three files sit in `info/` in git's common folder
+  (`git rev-parse --git-common-dir`), where git never commits them: `denylist`, `agent-logs-keep`
+  and `agent-logs-cut`. Each must exist, empty allowed, and a missing one stops the run, so a
+  forgotten cut list can't publish what it was meant to hold back. The denylist holds one name per
+  line, as the check skill reads it; the other two hold one id per line, a message's (`msg_…`) or a
+  tool call's (`toolu_…`). Blank lines are skipped, and a `#` starts a note to the line's end.
 - **Curation** (`curate.py`) comes first. The logs show the build, not the arrangements between
-  the owner and the planner, so two more lists sit beside the denylist, where git never commits
-  them: `info/agent-logs-keep` and `info/agent-logs-cut`. Each holds one id per line, a message's
-  (`msg_…`) or a tool call's (`toolu_…`), with blank lines and `#` comments skipped.
+  the owner and the planner.
   - In a top-level session, one with no `parentID`, these are left out unless the keep list holds
     their id: the `user` messages (the owner's), the text of `assistant` messages (the planner's
     replies, whose tool calls stay), `question` tool calls and `compaction` summaries.
   - Whatever the cut list holds is left out, in any session: a whole message, or one tool call
     with its output. The cut list wins over the keep list. The planner's tool calls that read the
-    session exports, the denylist or its own notes go there.
+    session exports, the lists or its own notes go there.
+  - A message of a type the tool doesn't show, such as opencode's shell, skill and
+    location-switch messages, or a type opencode adds later, is left out.
   - Everything else stays: each subagent's session whole, and in a top-level session the
     planner's other tool calls, the subagents' reports and the agent and model switches.
   - An id in either list that no exported session holds stops the run with exit 1, naming the id,
     so a mistyped cut can't leave its target in.
 - **Scrubbing**, in this order, on every string a transcript shows: titles, texts, tool inputs and
   outputs, reports and summaries.
-  1. `/Users/<name>` and `/home/<name>` become `~`; then the machine's account name
-     (`getpass.getuser()`), wherever no letter, digit or `_` touches it on either side, becomes
-     `<user>`.
+  1. `/Users/<name>` and `/home/<name>` become `~`.
   2. Each match of the check skill's email pattern, except at `example.com`, `example.org` and
      `example.net`, and `git@github.com`, becomes `<email>`. An address goes whole, so a GitHub
-     noreply address takes its account id with it, and step 4 never drops a call for an address.
-  3. Each match of the check skill's secret pattern becomes `<secret>`.
-  4. A tool call whose input or output still holds a denylisted name, in any case, is dropped
+     noreply address takes its account id with it, an address that holds the account name goes
+     before step 4 could split it, and step 5 never drops a call for an address. The exemption
+     matches the domain whole, so `example.community` is masked.
+  3. Each match of the check skill's secret pattern becomes `<secret>`. A private key goes whole:
+     from its `BEGIN … PRIVATE KEY` line through its `END … PRIVATE KEY` line, or to the end of
+     the string when that is missing.
+  4. The machine's account name (`getpass.getuser()`), in any case, wherever no letter, digit or
+     `_` touches it on either side, becomes `<user>`.
+  5. A tool call whose input or output still holds a denylisted name, in any case, is dropped
      with its output, so nothing it read is shown.
-  5. Each denylisted name left, in any case, becomes `[private]`.
+  6. Each denylisted name left, in any case, becomes `[private]`, the longest names first.
 
   The patterns are the check skill's own, so its guards find nothing in what is written. Account
   ids count as names: any that can stand on its own, such as the owner's GitHub user id, goes on
   the denylist.
 - **Transcripts.** One Markdown file per session, `NN-<slug>.md`: `NN` counts the sessions in the
   order they started, from `01`, and `slug` is the scrubbed title in lowercase with each run of
-  other characters a `-`. It opens with `# {title}` and the line
-  `{agent} · {model} · {started, as YYYY-MM-DD HH:MM UTC} · parent: {parent's file, or none}`.
-  Then each message, in order:
-  - a user's text as a quote, under `**User**`;
+  other characters a `-`, without a `-` at either end, or `session` when nothing is left. A title
+  has its whitespace collapsed, and an empty one reads `Untitled session`. A transcript opens with
+  `# {title}` and the line
+  `{agent} · {model} · {started, as YYYY-MM-DD HH:MM UTC} · parent: {parent's file, or none}`,
+  where `started` is `info.time.created` in milliseconds, and the agent and the model fall back to
+  the first assistant message's, then to `unknown`. Then each message, in order:
+  - a user's text as a quote, under `**User**`, or `**User**` alone when it has no text;
   - a synthetic message, such as a subagent's report, as it is, under `**{its description}**`;
   - an assistant's text as it is; each tool call as `` → `{tool}` ``, then its input as
-    `key: value` lines in a fenced block, each value trimmed to 20 lines, then its output in a
-    fenced block trimmed to 30 lines, with `… {n} more lines` after it when trimmed;
-  - a compaction's summary under `**Context compacted**`, and an agent or model switch as one
-    line.
+    `key: value` lines in a fenced block, each value trimmed to 20 lines and ended with
+    `… {n} more lines` inside the block when trimmed, a value that isn't text dumped as JSON; then
+    its output in a fenced block trimmed to 30 lines, with `… {n} more lines` after it when
+    trimmed. A call that failed (`state.status` `error`) shows `error: {state.error.message}` as
+    its output's first line, and a file in the output shows as `[file: {its name or type}]`,
+    never its address;
+  - a completed compaction's summary under `**Context compacted**`; and an agent or model switch
+    as one line, `*Switched to the {agent} agent.*` or `*Switched to the model {provider/id}.*`.
 
   Reasoning parts, idle markers and system messages are never shown. What curation leaves out, and
-  a tool call that scrubbing step 2 drops, shows as one line for each run of them, `*[left out]*`,
+  a tool call that scrubbing step 5 drops, shows as one line for each run of them, `*[left out]*`,
   so a reader sees where something is missing; what is never shown doesn't split a run. A fence
   has one backtick more than the longest run of backticks inside it, at least three.
 - **Index.** `sessions.md`, a table of the sessions in order (number, title linked to its
-  transcript, agent, model, parent's number). `README.md` beside it is written by hand in S8, and
-  the script never touches it. A run first removes the `NN-*.md` files and `sessions.md` that an
-  earlier run wrote.
-- **Check.** Before writing anything, it runs the email, home-path, secret and denylist patterns
-  over everything it would write, file names included. When one still matches, it writes nothing
-  and exits 1, naming the session and the kind of pattern, never the text matched.
+  transcript, agent, model, parent's number), with `[`, `]` and `|` escaped. `README.md` beside it
+  is written by hand in S8, and the script never touches it. A run first removes the files an
+  earlier run wrote: `sessions.md`, and each file named as a transcript is, two or more digits, a
+  `-`, then lowercase letters, digits and `-`, and `.md`.
+- **Check.** Before writing anything, it runs the email, home-path, secret and denylist patterns,
+  and the account name in any case, over everything it would write, file names included. When one
+  still matches, it writes nothing and exits 1, naming the session, or the index, and the kind of
+  pattern, never the text matched.
+- **Messages.** A run that succeeds prints `Wrote {n} transcripts to {out}.`, with the home folder
+  shown as `~`. Any failure, to find git or opencode, to export, to parse an export whose shape
+  doesn't match, to read a list or to write, ends the run with one `agent-logs: {reason}` line on
+  stderr, naming the session where there is one, and exit 1, never a traceback. A write that fails
+  partway leaves part of a run behind, which the next run replaces.
 - `agent-logs/` is a record, not prose, so the Markdown width rule of `tests/test_conventions.py`
   skips it, as it skips the starter kit; `docs/conventions.md` says so.
 
 Tests (`tests/agent_logs/`, with a fake exporter, fake lists and no opencode):
 
-- sessions found through `parentID`, and an id that isn't a child ignored;
+- sessions found through `parentID`, an id that isn't a child ignored, and each export asked for
+  once;
+- the lists: each one missing stops the run with its message, a note after `#` is skipped, and an
+  id in the keep or the cut list that no session holds stops the run;
 - curation: in a top-level session each of the four kinds left out, and each kept when the keep
   list holds it; a planner's tool call kept while its message's text is left out; a cut message
-  and a cut tool call in a subagent's session; the cut list winning; and an id in either list
-  that no session holds stopping the run;
-- each scrubbing step, in order: the account name replaced only where nothing touches it, a
-  noreply address masked whole before step 4 so it drops nothing, and a tool call dropped for a
-  denylisted name in its input and for one in its output;
-- a transcript's lines, a slug made from the scrubbed title, a trimmed input and a trimmed
-  output; one `*[left out]*` line for a run, two when a kept item splits a run, and none for a
-  reasoning part alone; a fence that outgrows the backticks inside it;
-- the index; the earlier run's files removed and `README.md` kept; and the check refusing to
-  write.
+  and a cut tool call in a subagent's session; the cut list winning; and a message of an unknown
+  type left out with its marker;
+- each scrubbing step, in order: an email that holds the account name masked whole, a noreply
+  address masked whole so it drops nothing, a private key masked through its end line and without
+  one, the account name replaced in any case and only where nothing touches it, and a tool call
+  dropped for a denylisted name in its input and for one in its output;
+- a transcript's lines: a slug made from the scrubbed title, its edge dashes dropped, `session`,
+  `Untitled session`, the `unknown` fallback, a trimmed input and a trimmed output, a failed call,
+  a file part, and a user message with no text; one `*[left out]*` line for a run, two when a kept
+  item splits a run, and none for a reasoning part alone; a fence that outgrows the backticks
+  inside it;
+- the index with its escapes; the earlier run's files removed, a hand-written `2026-notes.md` and
+  `README.md` kept; the check refusing to write, for the account name in another case too; and
+  each failure's one line, with no traceback.

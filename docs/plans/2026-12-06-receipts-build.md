@@ -331,7 +331,7 @@ template question); architecture §6 and §7.
 
 Specs: architecture §1, §8 and §10; the check skill's guards (`.claude/skills/check/SKILL.md`).
 
-- [ ] `scripts/agent_logs/` (`export.py`, `curate.py`, `scrub.py`, `render.py`, `__main__.py`) and
+- [x] `scripts/agent_logs/` (`export.py`, `curate.py`, `scrub.py`, `render.py`, `__main__.py`) and
   `tests/agent_logs/`, with every test §10 lists; the Markdown width rule skips `agent-logs/`, and
   `scripts/agent_logs/export.py` gets its per-file ignore
 - [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
@@ -614,3 +614,11 @@ Choices made while building, a short paragraph each. Real decisions also go in t
 41. **Scope, day 5:** architecture §6's command table listed a `receipts doctor` that no slice
     planned. It leaves the table: `verify`, `exam` and `status` already say when the examiner is
     offline and why, and the README names the variables a fault or a key needs.
+42. **S8a, day 5:** the review settled what §10 left open, and made the tool fail closed wherever
+    it can. The keep and cut lists must exist, as the denylist must, so a forgotten cut list can't
+    publish what it was meant to hold back; a message of a type the tool doesn't show is left out
+    with its marker; and any failure ends the run with one line, never a traceback. Emails are
+    masked before the account name, so an address that holds it goes whole; a private key goes
+    whole, through its end line; and the check looks for the account name in any case. The
+    review's worry that the fixtures invented keys didn't hold: real exports carry a compaction's
+    `status` and `reason`, and a failed call's `error` as an object with a `message`.
