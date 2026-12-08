@@ -36,10 +36,12 @@ def read_denylist(path: Path) -> tuple[str, ...]:
 
 
 def build_rules(account: str, names: Iterable[str]) -> Rules:
-    """Compile the account name, standing alone, and the names, in any case, longest first."""
+    """Compile the account name, standing alone, and the names, each in any case, longest first."""
     ordered = sorted(set(names), key=len, reverse=True)
     return Rules(
-        re.compile(rf"(?<![A-Za-z0-9_]){re.escape(account)}(?![A-Za-z0-9_])") if account else None,
+        re.compile(rf"(?<![A-Za-z0-9_]){re.escape(account)}(?![A-Za-z0-9_])", re.IGNORECASE)
+        if account
+        else None,
         re.compile("|".join(map(re.escape, ordered)), re.IGNORECASE) if ordered else None,
     )
 
@@ -60,11 +62,9 @@ def _mask_email(match: re.Match[str]) -> str:
 
 
 def mask_patterns(text: str, rules: Rules) -> str:
-    """Apply steps 1 to 3: home paths, then the account name, emails, then secrets."""
-    text = _HOME.sub("~", text)
-    if rules.account:
-        text = rules.account.sub("<user>", text)
-    return SECRET.sub("<secret>", EMAIL.sub(_mask_email, text))
+    """Apply steps 1 to 4: home paths, emails, secrets, then the account name."""
+    text = SECRET.sub("<secret>", EMAIL.sub(_mask_email, _HOME.sub("~", text)))
+    return rules.account.sub("<user>", text) if rules.account else text
 
 
 def holds_name(text: str, rules: Rules) -> bool:

@@ -62,6 +62,27 @@ def test_the_account_name_is_replaced_only_where_nothing_touches_it() -> None:
     )
 
 
+def test_the_account_name_is_replaced_in_any_case() -> None:
+    rules = build_rules("maya", [])
+
+    assert scrub_text("MAYA Maya mAyA MAYAS xMAYA", rules) == "<user> <user> <user> MAYAS xMAYA"
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (f"maya{AT}corp.io", "<email>"),
+        (f"write MAYA{AT}corp.io now", "write <email> now"),
+        (f"123456+maya{AT}users.noreply.github.com", "<email>"),
+        (f"maya{AT}example.com", f"<user>{AT}example.com"),
+    ],
+)
+def test_an_address_that_holds_the_account_name_goes_whole_before_the_name_is_replaced(
+    text: str, expected: str
+) -> None:
+    assert scrub_text(text, build_rules("maya", [])) == expected
+
+
 def test_an_account_name_with_regex_characters_is_taken_literally() -> None:
     assert scrub_text("a.b and axb", build_rules("a.b", [])) == "<user> and axb"
 
