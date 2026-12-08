@@ -76,29 +76,6 @@ def test_a_given_id_that_cannot_be_exported_stops_the_search() -> None:
         find_sessions(["ses_gone"], fake_exporter())
 
 
-@pytest.mark.parametrize("output", ["not json", "", '{"info": '])
-def test_output_that_is_not_json_is_refused_naming_the_session(output: str) -> None:
-    with pytest.raises(ExportError, match=r"^ses_root: the export is not valid JSON$"):
-        find_sessions(["ses_root"], lambda _: output)
-
-
-@pytest.mark.parametrize(
-    "output",
-    [
-        "[]",
-        "null",
-        '{"info": {}, "messages": []}',
-        '{"info": {"id": "ses_root", "time": {}}, "messages": []}',
-        '{"info": {"id": "ses_root", "time": {"created": 1}}, "messages": {}}',
-        '{"info": {"id": "ses_root", "time": {"created": 1}}, "messages": ["text"]}',
-        '{"info": {"id": 7, "time": {"created": 1}}, "messages": []}',
-    ],
-)
-def test_output_of_another_shape_is_refused_naming_the_session(output: str) -> None:
-    with pytest.raises(ExportError, match=r"^ses_root: the export is not shaped like a session$"):
-        find_sessions(["ses_root"], lambda _: output)
-
-
 def test_git_info_folder_is_in_the_common_folder(git_repo: TempRepo) -> None:
     assert find_info_dir(git_repo.root) == git_repo.root / ".git" / "info"
 

@@ -6,6 +6,7 @@ import re
 import subprocess
 from collections import deque
 from collections.abc import Callable, Iterable, Mapping
+from contextlib import suppress
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -20,7 +21,16 @@ class ExportError(Exception):
 
 
 class ShapeError(Exception):
-    """A value in an export is of another shape than opencode's; the message names the field."""
+    """A value in an export is of another shape than opencode's: `{field} is not {kind}`."""
+
+    def __init__(self, field: str, kind: str) -> None:
+        super().__init__(f"{field} is not {kind}")
+        self.field = field
+        self.kind = kind
+
+    def within(self, parent: str) -> "ShapeError":
+        """Return the error for the same value, with its field named under `parent`."""
+        return ShapeError(f"{parent}.{self.field}", self.kind)
 
 
 class GitError(Exception):
@@ -45,39 +55,32 @@ class Session:
 
 def get_str(mapping: Json, key: str, default: str = "") -> str:
     """Read a text field, or `default` when it is missing or null; refuse any other type."""
-    value = mapping.get(key)
-    if value is None:
-        return default
-    if isinstance(value, str):
-        return value
-    raise ShapeError(f"{key} is not text")
+    return default if mapping.get(key) is None else need_str(mapping, key)
 
 
 def need_str(mapping: Json, key: str) -> str:
     """Read a text field that must be there."""
     if not isinstance(value := mapping.get(key), str):
-        raise ShapeError(f"{key} is not text")
+        raise ShapeError(key, "text")
     return value
 
 
-def get_map(mapping: Json, key: str) -> Json:
-    """Read an object field, empty when it is missing or null."""
-    value = mapping.get(key)
-    if value is None:
+def get_map(mapping: Json, key: str, *, required: bool = False) -> Json:
+    """Read an object field, empty when it is missing or null unless it is required."""
+    if (value := mapping.get(key)) is None and not required:
         return {}
     if isinstance(value, Mapping):
         return value
-    raise ShapeError(f"{key} is not an object")
+    raise ShapeError(key, "an object")
 
 
-def get_items(mapping: Json, key: str) -> list[Json]:
-    """Read a list-of-objects field, empty when it is missing or null."""
-    value = mapping.get(key)
-    if value is None:
+def get_items(mapping: Json, key: str, *, required: bool = False) -> list[Json]:
+    """Read a list-of-objects field, empty when it is missing or null unless it is required."""
+    if (value := mapping.get(key)) is None and not required:
         return []
     if isinstance(value, list) and all(isinstance(item, Mapping) for item in value):
         return value
-    raise ShapeError(f"{key} is not a list of objects")
+    raise ShapeError(key, "a list of objects")
 
 
 def model_name(reference: object) -> str:
@@ -87,43 +90,64 @@ def model_name(reference: object) -> str:
     return "/".join(str(part) for part in (reference.get("providerID"), reference["id"]) if part)
 
 
+def _read_info(info: Json, messages: list[Json]) -> Session:
+    """Read the session's own fields; the first answer fills the agent and model `info` lacks."""
+    first = next((m for m in messages if m.get("type") == "assistant"), {})
+    session_id = need_str(info, "id")
+    created = get_map(info, "time", required=True).get("created")
+    if isinstance(created, bool) or not isinstance(created, int | float):
+        raise ShapeError("time.created", "a time")
+    first_agent = first.get("agent")
+    return Session(
+        id=session_id,
+        parent_id=get_str(info, "parentID") or None,
+        title=get_str(info, "title"),
+        created_ms=float(created),
+        agent=get_str(info, "agent")
+        or (first_agent if isinstance(first_agent, str) else "unknown"),
+        model=model_name(info.get("model") or first.get("model")),
+        messages=tuple(messages),
+    )
+
+
+def _read_session(data: object) -> Session:
+    if not isinstance(data, Mapping):
+        raise ShapeError("export", "an object")
+    info = get_map(data, "info", required=True)
+    messages = get_items(data, "messages", required=True)
+    try:
+        return _read_info(info, messages)
+    except ShapeError as error:
+        raise error.within("info") from error
+
+
 def parse_session(text: str) -> Session:
-    """Parse what `opencode session export` prints; the first answer fills what `info` lacks."""
+    """Parse what `opencode session export` prints, or raise an ExportError saying why not."""
     try:
         data = json.loads(text)
     except (ValueError, RecursionError) as error:
         raise ExportError("the export is not valid JSON") from error
     try:
-        info, messages = data["info"], data["messages"]
-        session_id, parent_id = info["id"], info.get("parentID")
-        if not (isinstance(session_id, str) and isinstance(parent_id, str | None)):
-            raise TypeError(SHAPE)
-        if not (isinstance(messages, list) and all(isinstance(m, dict) for m in messages)):
-            raise TypeError(SHAPE)
-        first: Json = next((m for m in messages if m.get("type") == "assistant"), {})
-        return Session(
-            id=session_id,
-            parent_id=parent_id,
-            title=str(info.get("title") or ""),
-            created_ms=float(info["time"]["created"]),
-            agent=str(info.get("agent") or first.get("agent") or "unknown"),
-            model=model_name(info.get("model") or first.get("model")),
-            messages=tuple(messages),
-        )
-    except (KeyError, TypeError, AttributeError, ValueError) as error:
-        raise ExportError(SHAPE) from error
+        return _read_session(data)
+    except ShapeError as error:
+        raise ExportError(f"{SHAPE} ({error})") from error
+
+
+def _run[E: Exception](
+    command: list[str], failure: type[E], cwd: Path | None = None
+) -> subprocess.CompletedProcess[bytes]:
+    """Run a command, turning a failure to start it into the `failure` error."""
+    try:
+        return subprocess.run(command, cwd=cwd, capture_output=True, check=False)
+    except FileNotFoundError as error:
+        raise failure(f"{command[0]} was not found") from error
+    except OSError as error:
+        raise failure(f"{command[0]} could not be run") from error
 
 
 def run_opencode(session_id: str) -> str:
     """Return what `opencode session export` prints for a session, unsanitized."""
-    try:
-        done = subprocess.run(
-            ["opencode", "session", "export", session_id], capture_output=True, check=False
-        )
-    except FileNotFoundError as error:
-        raise ExportError("opencode was not found") from error
-    except OSError as error:
-        raise ExportError("opencode could not be run") from error
+    done = _run(["opencode", "session", "export", session_id], ExportError)
     if done.returncode != 0:
         raise ExportError(f"opencode could not export {session_id}")
     try:
@@ -134,14 +158,7 @@ def run_opencode(session_id: str) -> str:
 
 def find_info_dir(cwd: Path) -> Path:
     """Return git's `info` folder, in the common folder, where the private lists live."""
-    try:
-        done = subprocess.run(
-            ["git", "rev-parse", "--git-common-dir"], cwd=cwd, capture_output=True, check=False
-        )
-    except FileNotFoundError as error:
-        raise GitError("git was not found") from error
-    except OSError as error:
-        raise GitError("git could not be run") from error
+    done = _run(["git", "rev-parse", "--git-common-dir"], GitError, cwd)
     if done.returncode != 0:
         raise GitError("this is not inside a git repository")
     return cwd / os.fsdecode(done.stdout.strip()) / "info"
@@ -153,13 +170,6 @@ def _load(session_id: str, exporter: Exporter) -> tuple[Session, str]:
         return parse_session(text), text
     except ExportError as error:
         raise ExportError(f"{session_id}: {error}") from error
-
-
-def _try_load(session_id: str, exporter: Exporter) -> tuple[Session, str] | None:
-    try:
-        return _load(session_id, exporter)
-    except ExportError:
-        return None
 
 
 def find_sessions(ids: Iterable[str], exporter: Exporter) -> list[Session]:
@@ -174,7 +184,9 @@ def find_sessions(ids: Iterable[str], exporter: Exporter) -> list[Session]:
         parent, text = queue.popleft()
         for candidate in dict.fromkeys(SESSION_ID.findall(text)):
             if candidate not in tried:
-                tried[candidate] = _try_load(candidate, exporter)
+                tried[candidate] = None
+                with suppress(ExportError):
+                    tried[candidate] = _load(candidate, exporter)
             child = tried[candidate]
             if child and child[0].parent_id == parent.id and child[0].id not in found:
                 found[child[0].id] = child

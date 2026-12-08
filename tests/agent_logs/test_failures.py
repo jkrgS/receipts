@@ -68,7 +68,10 @@ def test_an_export_that_is_not_utf8_ends_the_run(
     ("output", "reason"),
     [
         ("{not json", "ses_root: the export is not valid JSON"),
-        ('{"info": {}, "messages": []}', "ses_root: the export is not shaped like a session"),
+        (
+            '{"info": {}, "messages": []}',
+            "ses_root: the export is not shaped like a session (info.id is not text)",
+        ),
     ],
 )
 def test_an_export_that_is_not_a_session_ends_the_run_naming_it(
