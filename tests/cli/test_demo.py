@@ -2,7 +2,6 @@ from pathlib import Path
 
 import pytest
 
-from receipts.domain.demo import DemoStep
 from receipts.service import demo
 from tests.cli.runner import plain_lines, run_cli, squash
 from tests.service.demos import make_commit, make_run
@@ -13,7 +12,7 @@ DONE = (
 )
 SCRIPT = [
     make_run("--version", say="First."),
-    DemoStep("Model.", {}, True, ("--version",), None, ()),
+    make_run("--version", say="Model.", llm=True),
     make_commit("a.txt", "a\n", "Add a b", say="Third."),
 ]
 

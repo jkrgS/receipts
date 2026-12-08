@@ -3,7 +3,6 @@ from pathlib import Path
 
 import pytest
 
-from receipts.domain.demo import DemoStep
 from receipts.errors import ReceiptsError, format_path
 from receipts.service.demo import run_demo
 from tests.service.demos import Recorder, make_commit, make_run, play
@@ -33,7 +32,7 @@ def test_a_relative_folder_is_resolved_before_the_children_start(
 ) -> None:
     monkeypatch.chdir(tmp_path)
 
-    assert play([make_run("--version")], Path("demo")) == tmp_path.resolve() / "demo"
+    assert play([VERSION], Path("demo")) == tmp_path.resolve() / "demo"
 
 
 def test_no_folder_makes_a_temporary_one(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -96,9 +95,9 @@ def test_a_step_for_the_model_is_skipped_under_no_llm_and_wait_follows_the_steps
 ) -> None:
     script = [
         VERSION,
-        DemoStep("Model.", {}, True, ("--version",), None, ()),
+        make_run("--version", say="Model.", llm=True),
         VERSION,
-        DemoStep(None, {}, True, ("--version",), None, ()),
+        make_run("--version", llm=True),
     ]
     recorder = Recorder()
 
@@ -115,7 +114,7 @@ def test_a_step_for_the_model_is_skipped_under_no_llm_and_wait_follows_the_steps
 
 
 def test_the_first_step_waits_for_nothing_even_when_the_model_skips_it(tmp_path: Path) -> None:
-    script = [DemoStep(None, {}, True, ("--version",), None, ()), VERSION]
+    script = [make_run("--version", llm=True), VERSION]
     recorder = Recorder()
 
     play(script, tmp_path / "demo", recorder)

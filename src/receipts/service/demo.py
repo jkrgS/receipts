@@ -9,7 +9,7 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
 from receipts.catalog.demo import load_demo_script
-from receipts.domain.demo import DemoStep
+from receipts.domain.demo import DemoFile, DemoStep
 from receipts.errors import ReceiptsError, format_path, mask_home
 from receipts.evidence.git import require_git
 
@@ -44,10 +44,11 @@ def run_demo(
         if step.say is not None:
             show(f"# {step.say}")
         env = _build_env(step.env, no_llm=no_llm)
-        if step.run is not None:
-            _run_receipts(step, number, home, repo, env, show)
-        elif step.commit is not None:
-            _commit(step, step.commit, number, repo, env, show)
+        match step:
+            case DemoStep(run=tuple() as run):
+                _run_receipts(run, step.env, number, home, repo, env, show)
+            case DemoStep(commit=str() as message):
+                _commit(message, step.files, number, repo, env, show)
     return sandbox
 
 
@@ -106,7 +107,8 @@ def _set_up_repo(repo: Path, env: Mapping[str, str]) -> None:
 
 
 def _run_receipts(
-    step: DemoStep,
+    run: Sequence[str],
+    own_env: Mapping[str, str],
     number: int,
     home: Path,
     repo: Path,
@@ -114,8 +116,7 @@ def _run_receipts(
     show: Callable[[str], None],
 ) -> None:
     """Run one receipts command in the repository, its output going to the terminal."""
-    run = step.run or ()
-    pairs = "".join(f"{name}={value} " for name, value in step.env.items())
+    pairs = "".join(f"{name}={value} " for name, value in own_env.items())
     show(f"$ {pairs}receipts {shlex.join(run)}")
     command = [sys.executable, "-P", "-m", "receipts", "--home", str(home), *run]
     done = subprocess.run(command, cwd=repo, env=env, stdin=subprocess.DEVNULL, check=False)
@@ -126,21 +127,21 @@ def _run_receipts(
 
 
 def _commit(
-    step: DemoStep,
     message: str,
+    files: Sequence[DemoFile],
     number: int,
     repo: Path,
     env: Mapping[str, str],
     show: Callable[[str], None],
 ) -> None:
     """Write a commit step's files into the repository, and commit them."""
-    for file in step.files:
+    for file in files:
         target = repo / file.path
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(file.text, encoding="utf-8")
     show(f"$ git commit -m {shlex.quote(message)}")
     for args in (
-        ("add", "--", *(file.path for file in step.files)),
+        ("add", "--", *(file.path for file in files)),
         ("commit", "-q", "-m", message),
     ):
         done = _run_git(args, repo, env)

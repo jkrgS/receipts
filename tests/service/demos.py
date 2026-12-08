@@ -8,9 +8,11 @@ from receipts.domain.demo import DemoFile, DemoStep
 from receipts.service.demo import run_demo
 
 
-def make_run(*run: str, say: str | None = None, env: Mapping[str, str] | None = None) -> DemoStep:
-    """Return a step that runs a receipts command."""
-    return DemoStep(say, env or {}, False, run, None, ())
+def make_run(
+    *run: str, say: str | None = None, env: Mapping[str, str] | None = None, llm: bool = False
+) -> DemoStep:
+    """Return a step that runs a receipts command; `llm` marks it as needing the model."""
+    return DemoStep(say, env or {}, llm, run, None, ())
 
 
 def make_commit(path: str, text: str, message: str, *, say: str | None = None) -> DemoStep:

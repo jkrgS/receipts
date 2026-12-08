@@ -113,8 +113,8 @@ class DemoFileEntry(_Model):
     @field_validator("path")
     @classmethod
     def _stay_inside(cls, path: str) -> str:
-        parts = PurePosixPath(path).parts
-        if PurePosixPath(path).is_absolute() or ".." in parts:
+        posix = PurePosixPath(path)
+        if posix.is_absolute() or ".." in posix.parts:
             raise ValueError("a file's path must be relative and stay inside the repository")
         return path
 
@@ -123,7 +123,7 @@ class DemoStepEntry(_Model):
     """One `[[step]]` of the demo script: a receipts command to run, or a commit to make."""
 
     say: Text | None = None
-    env: dict[str, str] = {}
+    env: dict[str, str] = Field(default_factory=dict)
     llm: bool = False
     run: tuple[str, ...] | None = Field(default=None, min_length=1)
     commit: Text | None = None
