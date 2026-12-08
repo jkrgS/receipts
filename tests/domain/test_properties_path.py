@@ -6,6 +6,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from receipts.domain.path import plan_path
+from tests.domain.oracles import expect_dependencies
 from tests.domain.strategies import CATALOG, GRAPH, Plan, plans
 
 
@@ -22,6 +23,13 @@ def test_each_step_depends_only_on_earlier_steps(plan: Plan) -> None:
     for step in plan.path.steps:
         assert earlier.issuperset(step.depends_on)
         earlier.add(step.key)
+
+
+@given(plans())
+def test_each_steps_dependencies_are_exactly_the_ones_the_planning_spec_lists(plan: Plan) -> None:
+    held = {step.key: step.depends_on for step in plan.path.steps}
+
+    assert held == expect_dependencies(plan.gap)
 
 
 @given(plans())

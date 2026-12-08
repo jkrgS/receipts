@@ -3,10 +3,10 @@
 from hypothesis import given
 
 from receipts.domain.gap import Reason
-from tests.domain.strategies import CATALOG, GRAPH, Plan, plans
+from tests.domain.oracles import expect_transfer
+from tests.domain.strategies import GRAPH, Plan, plans
 
 _REASON_ORDER = (Reason.GOAL, Reason.ADDED, Reason.PREREQUISITE)
-_MAX_DISCOUNT = 0.6
 
 
 @given(plans())
@@ -33,12 +33,26 @@ def test_a_removed_skill_is_neither_an_item_nor_covered(plan: Plan) -> None:
 
 
 @given(plans())
-def test_each_goal_target_above_the_profile_is_an_item_at_least_that_high(plan: Plan) -> None:
+def test_each_goal_target_and_added_level_above_the_profile_is_an_item_that_high(
+    plan: Plan,
+) -> None:
     items = {item.skill_id: item for item in plan.gap.items}
-    for skill_id, target in plan.gap.goal.targets.items():
-        if skill_id in plan.overrides.removed or target <= plan.profile.level(skill_id):
+    wanted = [*plan.gap.goal.targets.items(), *plan.overrides.added.items()]
+    for skill_id, level in wanted:
+        if skill_id in plan.overrides.removed or level <= plan.profile.level(skill_id):
             continue
-        assert items[skill_id].target >= target
+        assert items[skill_id].target >= level
+
+
+@given(plans())
+def test_an_items_reason_is_goal_then_added_then_prerequisite(plan: Plan) -> None:
+    for item in plan.gap.items:
+        if item.skill_id in plan.gap.goal.targets:
+            assert item.reason is Reason.GOAL
+        elif item.skill_id in plan.overrides.added:
+            assert item.reason is Reason.ADDED
+        else:
+            assert item.reason is Reason.PREREQUISITE
 
 
 @given(plans())
@@ -58,6 +72,16 @@ def test_each_prerequisite_is_taught_or_already_known_to_level_two(plan: Plan) -
 
 
 @given(plans())
+def test_each_prerequisite_of_a_covered_skill_is_an_item_or_covered(plan: Plan) -> None:
+    placed = {item.skill_id for item in plan.gap.items} | set(plan.gap.covered)
+    for skill_id in plan.gap.covered:
+        for prerequisite in GRAPH.prerequisites(skill_id):
+            assert (
+                prerequisite.skill_id in plan.overrides.removed or prerequisite.skill_id in placed
+            )
+
+
+@given(plans())
 def test_the_items_are_in_the_planning_specs_order(plan: Plan) -> None:
     keys = [
         (_REASON_ORDER.index(item.reason), -item.target, GRAPH[item.skill_id].name.casefold())
@@ -68,11 +92,6 @@ def test_the_items_are_in_the_planning_specs_order(plan: Plan) -> None:
 
 
 @given(plans())
-def test_a_transfer_comes_from_a_skill_held_at_level_three_or_more(plan: Plan) -> None:
-    pairs = {(analogue.from_skill, analogue.to_skill) for analogue in CATALOG.analogues}
+def test_an_items_transfer_is_the_best_one_the_profile_earns_or_none(plan: Plan) -> None:
     for item in plan.gap.items:
-        if (transfer := item.transfer) is None:
-            continue
-        assert 0 < transfer.discount <= _MAX_DISCOUNT
-        assert (transfer.from_skill, item.skill_id) in pairs
-        assert transfer.from_level == plan.profile.level(transfer.from_skill) >= 3
+        assert item.transfer == expect_transfer(plan.profile, item.skill_id)
