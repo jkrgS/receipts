@@ -657,3 +657,10 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     Markdown, so committing the transcripts would have failed CI's format check, and
     `ruff format .` would have rewritten a record. ruff now excludes `agent-logs/`, as it excludes
     `docs/`.
+48. **Agent logs, day 5:** a fresh reviewer read every transcript before they were committed. The
+    kept exchanges carried more than the choices the work log cites: machine details in the
+    planner's first reply, other people's names in the pasted challenge page, and a second
+    exchange beside D9's. The owner had asked to leave out the choices made between owner and
+    agent, so the keep list ends empty, and the work log alone records them. The same read found
+    a call that named two of the owner's other repositories, and reads of the installed tools;
+    both are cut, and the denylist holds the repositories' names.
