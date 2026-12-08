@@ -408,7 +408,7 @@ review approves, so a part that runs out of time is left out whole.
   the README names `profile goal describe` in its capabilities table, in "Use it on your own code"
   and in the examiner's section
 - [x] S11e: two more eval runs of the default pair, and the README's Evals section from them
-- [ ] S11f: the agent logs rendered again, read by the privacy review before they are committed; the
+- [x] S11f: the agent logs rendered again, read by the privacy review before they are committed; the
   renderer writes control characters as their control pictures (architecture §10, ruling 63)
 - [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
   findings, and CI is green after the push

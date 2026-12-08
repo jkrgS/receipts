@@ -70,3 +70,10 @@
 | 66 | [Assess entries batch G](66-assess-entries-batch-g.md) | general | anthropic/claude-sonnet-5-5 | 15 |
 | 67 | [Build S10a guard and evals](67-build-s10a-guard-and-evals.md) | general | anthropic/claude-sonnet-5-5 | 15 |
 | 68 | [Build S10b coverage floor](68-build-s10b-coverage-floor.md) | general | anthropic/claude-sonnet-5-5 | 15 |
+| 69 | [Assess Python entries batch H](69-assess-python-entries-batch-h.md) | general | anthropic/claude-sonnet-5-5 | 15 |
+| 70 | [Assess entries batch I](70-assess-entries-batch-i.md) | general | anthropic/claude-sonnet-5-5 | 15 |
+| 71 | [Assess entries batch J](71-assess-entries-batch-j.md) | general | anthropic/claude-sonnet-5-5 | 15 |
+| 72 | [Build S11b project goals](72-build-s11b-project-goals.md) | general | anthropic/claude-sonnet-5-5 | 15 |
+| 73 | [Build S11c guard normalization](73-build-s11c-guard-normalization.md) | general | anthropic/claude-sonnet-5-5 | 15 |
+| 74 | [Build S11d free-text goals](74-build-s11d-free-text-goals.md) | general | anthropic/claude-sonnet-5-5 | 15 |
+| 75 | [Build S11f control pictures](75-build-s11f-control-pictures.md) | general | anthropic/claude-sonnet-5-5 | 15 |

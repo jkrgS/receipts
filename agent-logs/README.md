@@ -11,11 +11,13 @@ each one's agent, model and parent. `scripts/agent_logs/` made them from opencod
   - [01](01-hackathon-go-beyond-your-stack.md) wrote the PRD, the specs and the build plan, and ran
     slices S1 to S3 and S4's build;
   - [15](15-continuing-a-stalled-plan-from-prior-session.md) took over when the first one stopped,
-    and ran S4's review to S10. On the last night, S9 closed three gaps that an assessment of the
+    and ran S4's review to S11. On the last night, S9 closed three gaps that an assessment of the
     entry against the brief named: CI runs the hackathon guards, the examiner has a circuit breaker
     and a daily token budget, and property tests check the planning rules. S10 closed three more
     that a second assessment named: an injection guard that catches more wordings without flagging a
-    learner's own prompts, evals of each model alone, and a coverage floor in CI.
+    learner's own prompts, evals of each model alone, and a coverage floor in CI. S11 closed what a
+    third named without a new video: five more project goals, goals in the learner's own words (E7),
+    a guard that normalizes text before it matches, and a README that plays the video.
 - **Each slice** of the [build plan](../docs/plans/2026-12-06-receipts-build.md):
   1. A fresh Sonnet 5.5 builder worked from the specs alone.
   2. An Opus 5.5 reviewer checked the range read-only and reported every finding.
@@ -42,6 +44,8 @@ each one's agent, model and parent. `scripts/agent_logs/` made them from opencod
 - `**{a description}**`, in a planner session, is a subagent's report, or the result of a command
   that ran in the background, coming back.
 - `*[left out]*` marks where something was taken out, as described below.
+- A control character that a command printed, other than a tab or a line break, shows as its
+  Unicode symbol, such as `␀` for a NUL byte.
 
 ## What was left out, and why
 
@@ -58,11 +62,12 @@ each one's agent, model and parent. `scripts/agent_logs/` made them from opencod
   codebase is in these logs.
 - **Research into other entries:** before choosing the idea, the planner listed other teams'
   repositories, searched them, and read their public READMEs. On the last day, it read the public
-  entries twice more, and seven subagents scored them against the brief, to compare this one. Those
-  calls are left out, and the seven sessions keep only their titles, so no other codebase's text is
-  in this repository.
-- **The video's link.** The demo video is also on YouTube, unlisted, and that link goes only to
-  the judges. The calls and the review rounds that named it are left out.
+  entries three times more, and ten subagents scored them against the brief, to compare this one.
+  Those calls are left out, and the ten sessions keep only their titles, so no other codebase's text
+  is in this repository.
+- **The video's link.** The demo video is also on YouTube, unlisted, and that link goes only to the
+  judges. The calls and the review rounds that named it are left out, and so are two calls that
+  checked the README's video player, because GitHub's answer held the owner's account id.
 - **Any tool call that touched a private name,** with its output.
 - **The privacy review's findings.** Before these logs were published, a fresh reviewer searched
   every transcript for anything private and read around each hit, over several rounds, and the

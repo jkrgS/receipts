@@ -38877,3 +38877,4693 @@ ok
 - **Any tool call that touched a private name,** with its output.
 copied
 ```
+
+*[left out]*
+
+→ `write`
+
+```
+path: /tmp/receipts-s7/edit_logs_close_s10c.py
+content: """S10c's close: the logs README says which tools besides Python the builders ran, and the plan
+ticks S10c."""
+
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(sys.argv[1])
+README = ROOT / "agent-logs/README.md"
+PLAN = ROOT / "docs/plans/2026-12-06-receipts-build.md"
+
+
+def edit(path: Path, old: str, new: str) -> None:
+    text = path.read_text(encoding="utf-8")
+    assert text.count(old) == 1, (path.name, old[:80])
+    path.write_text(text.replace(old, new), encoding="utf-8")
+
+
+edit(
+    README,
+… 17 more lines
+```
+
+```
+Created file successfully: /tmp/receipts-s7/edit_logs_close_s10c.py
+```
+
+→ `shell`
+
+```
+command: python3 /tmp/receipts-s7/edit_logs_close_s10c.py "$PWD" && sed -n '/^- Every subagent session/,/^## How to read/p' agent-logs/README.md && awk 'length > 100 { print "too wide:", FNR }' agent-logs/README.md; cp agent-logs/README.md /tmp/receipts-s7/agent-logs-README.final.md; grep -c -E '\.\(js\|mjs.*rb' .claude/skills/check/SKILL.md; git status --short | head -n 12; uv run --locked pytest tests/test_conventions.py -q -p no:cacheprovider 2>&1 | tail -n 1
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+README.md: rewrapped lines 31-31 into 4
+ok
+- Every subagent session is a child of the planner session that started it; `sessions.md` names
+  each one's parent.
+- **Tools beside Python.** The agents checked their work with shell tools such as `git`, `sed` and
+  `awk`, and a few times with a Ruby one-liner that reads a YAML workflow file, since the project
+  has no YAML library. Nothing but Python is committed: the check skill's guard, which CI runs,
+  refuses another stack's files.
+
+## How to read a transcript
+1
+ M agent-logs/15-continuing-a-stalled-plan-from-prior-session.md
+ M agent-logs/51-review-s8a-range.md
+ M agent-logs/README.md
+ M agent-logs/sessions.md
+ M docs/plans/2026-12-06-receipts-build.md
+?? agent-logs/64-assess-python-entries-batch-e.md
+?? agent-logs/65-assess-entries-batch-f.md
+?? agent-logs/66-assess-entries-batch-g.md
+?? agent-logs/67-build-s10a-guard-and-evals.md
+?? agent-logs/68-build-s10b-coverage-floor.md
+.......................................                                  [100%]
+```
+
+→ `write`
+
+```
+path: /tmp/receipts-s7/msg.txt
+content: docs(agent): render the agent logs again, with S10
+
+The logs now hold every session through S10b: its two builders, and
+the planner's and the reviewer's work since the last render. This
+evening's second read of the other entries is cut, and its three
+assessor sessions keep only their titles. A sixth privacy round read
+the render before this commit. The README covers S10 and the tools the
+agents ran beside Python, and the plan ticks S10c.
+
+Decision: D11
+```
+
+```
+Wrote file successfully: /tmp/receipts-s7/msg.txt
+```
+
+*[left out]*
+
+→ `subagent`
+
+```
+agent: reviewer
+sessionID: ses_dac4627cdffe3w8pxXIAhZ3E1Z
+description: Review S10c
+prompt: S10b is pushed (`38b605a`), and CI is green there. It measured 99.23% coverage on Linux against the 98% floor. Next is S10c: review `38b605a..83ed0f3` on `s9`, 2 commits by the planner.
+
+- **`83cd5dd`:** fault injection is listed as a sixth extension.
+  - A row in the README's Extensions table, and an entry in the work log's About table, so the log stays at 199 lines.
+  - The plan's S10c box, and ruling 57. Ruling 57's reason: S6 built fault injection as part of the examiner, but it goes beyond the five capabilities; `RECEIPTS_LLM_FAULT` puts any of six failures on screen on demand; and the video shows one, which is what the brief asks of an extension. The S9b breaker and budget stay off the list, because the video doesn't show them.
+  - The PRD's §6 still lists only the extensions it planned, E1 to E7. Say whether it should mention this one too, or whether the plan's ruling is the right place for it.
+- **`83ed0f3`:** `agent-logs/` rendered again, and the plan ticks S10c.
+  - The privacy reviewer approved this exact render in its sixth round, with no findings. Don't review the transcripts' content.
+  - `git diff` shows that the approved transcripts didn't change, except that `15-…` and `51-…` gained lines at their ends. The new files are `64`–`68`: three assessor sessions that keep only their titles, and the S10a and S10b builders.
+  - The logs' `README.md` covers S10 and the seven assessor sessions. It also gains one bullet, "Tools beside Python", added after the privacy approval: the agents ran a Ruby one-liner a few times to read a YAML workflow file, and nothing but Python is committed. The privacy reviewer suggested it. Check that it's true: the check skill's Python-only pattern, which the guard and CI run, includes `.rb`.
+  - Check that the README matches the plan and `sessions.md`.
+
+At `83ed0f3` I ran:
+- `uv sync --locked`, which exited 0;
+- the guard: "guards: 590 files checked.", exit 0;
+- the denylist check, which found no file.
+
+Never read `.git/info/*`, never run the agent-logs tool or `opencode`, and never run the evals against a model. Run every gate you can at `83ed0f3`, with "tests as CI" as `GITHUB_ACTIONS=true uv run --locked pytest --cov`, and the commit rules over the range. Report every finding by severity, nits included. Approve only with zero findings. If you approve, confirm that `38b605a..83ed0f3` is ready to push.
+```
+
+```
+The subagent is working in the background (sessionID: ses_dac4627cdffe3w8pxXIAhZ3E1Z). You will receive a <background-result kind="subagent"> message when it goes idle, and again after each later round of work.
+DO NOT sleep, poll, proactively check on its progress, or duplicate this subagent's work.
+Work on non-overlapping tasks, or briefly tell the user what you launched and end your response.
+To send it follow-ups or change its instructions while it runs, call subagent again with this sessionID.
+```
+
+*[left out]*
+
+**Review S10c**
+
+<background-result kind="subagent" sessionID="ses_dac4627cdffe3w8pxXIAhZ3E1Z" state="completed" description="Review S10c">
+**Verdict: approve.** I found nothing, and every gate I could run passed, so `38b605a..83ed0f3` is ready to push.
+
+**Should the PRD list fault injection?** No: the ruling is the right place. PRD §6 is "Extensions, in build order", the plan as it stood on day 3, and it still lists E6 and E7, which were never built. The later choices live in the plan's rulings, as S9's and S10's additions do. Adding fault injection there would rewrite the plan after the fact, while ruling 57 records it when and why it was decided. The work log's About table and the README are the user-facing list, and both name it.
+
+**Is listing fault injection as an extension honest?** It's defensible, with one caveat for you to weigh:
+- The brief (`docs/challenge/README.md:40`) scores "how well your agent feature works, including when an LLM call fails". Handling failures is scored; putting any of six failures on screen on demand is a tool beyond that, which is how ruling 57 frames it.
+- The brief asks that each extension be shown in the video (`:44`), and the video shows the timeout fault.
+- **The caveat:** a judge could read it as counting the scored failure handling twice. The README row avoids this by describing the tool ("swaps the models for fakes, so each failure above can be shown on screen"), not the handling itself.
+
+**The logs' README against the repository**
+- **"Tools beside Python" holds:**
+  - the check skill's Python-only pattern and `scripts/guards.py`'s `OTHER_STACK` both include `rb`, and CI runs the guard;
+  - no file of another stack is in the tree;
+  - `uv.lock` has no YAML package (no `pyyaml` or `ruamel`), so "the project has no YAML library" is true.
+- **The assessors:** sessions 57 to 60 and 64 to 66 make the "seven subagents", each under parent 15 in `sessions.md`.
+- **S10:** "ran S4's review to S10" and the three gaps S10 closed match the plan's S10a and S10b boxes and ruling 54. Sessions 67 and 68 are the S10a and S10b builders.
+
+**The rest**
+- **The README's new row:** each claim holds. `Fault` has exactly six values, so "any of six failures" is right. "The demo shows a timeout" is right too: `data/demo/script.toml` runs `verify` with `RECEIPTS_LLM_FAULT=timeout`.
+- **Ruling 57:** S10c's box points to it.
+- **The work log:** its About row lists the sixth extension, and the log stays at 199 lines.
+
+**Gates** (at `83ed0f3`, working tree clean)
+- ruff format: passed (455 files)
+- ruff check: passed
+- mypy: passed (444 files)
+- pytest: passed (3,599 tests)
+- `GITHUB_ACTIONS=true uv run --locked pytest --cov`: passed (3,599 tests), with "Total coverage: 99.23%" against the 98% floor
+- Commit rules over `38b605a..83ed0f3`: passed (2 commits)
+- Python only: passed, with no file of another stack
+- Lock, guard and denylist: your run at `83ed0f3`, all clean.
+
+S10's "Done when" box stays unticked until CI passes on the push.
+</background-result>
+
+→ `shell`
+
+```
+command: echo "branch: $(git branch --show-current)"; git status --short | wc -l; git push origin s9:main 2>&1 | tail -n 2; sleep 15; id="$(gh run list --repo jkrgS/receipts --limit 5 --json databaseId,headSha,workflowName --jq '.[] | select(.headSha | startswith("83ed0f3")) | select(.workflowName == "CI") | .databaseId' | head -n 1)"; echo "run: $id"; gh run watch "$id" --repo jkrgS/receipts --exit-status --interval 20 > /tmp/receipts-s7/ci-watch.txt 2>&1; echo "exit: $?"; gh run view "$id" --repo jkrgS/receipts --json conclusion,jobs --jq '{conclusion, steps: [.jobs[].steps[] | select(.name | test("Format|Lint|Types|Tests|Commit|Guards")) | "\(.name): \(.conclusion)"]}'; date '+%H:%M %Z'
+workdir: ~/projects/proxify-hackathon-2026
+timeout: 1200000
+```
+
+```
+branch: s9
+       0
+To github.com:jkrgS/receipts.git
+   38b605a..83ed0f3  s9 -> main
+run: 48132062550
+exit: 0
+{"conclusion":"success","steps":["Format: success","Lint: success","Types: success","Tests: success","Commit rules: success","Guards: success"]}
+20:38 EET
+```
+
+→ `write`
+
+```
+path: /tmp/receipts-s7/edit_close_s10.py
+content: """Close S10: tick its Done box, the last open one before the video script."""
+
+import sys
+from pathlib import Path
+
+PLAN = Path(sys.argv[1]) / "docs/plans/2026-12-06-receipts-build.md"
+OLD = """- [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
+  findings, and CI is green after the push
+
+## Video script"""
+text = PLAN.read_text(encoding="utf-8")
+assert text.count(OLD) == 1
+PLAN.write_text(text.replace(OLD, OLD.replace("- [ ] Done when", "- [x] Done when", 1)), encoding="utf-8")
+print("ok")
+```
+
+```
+Created file successfully: /tmp/receipts-s7/edit_close_s10.py
+```
+
+→ `shell`
+
+```
+command: python3 /tmp/receipts-s7/edit_close_s10.py "$PWD" && python3 /tmp/receipts-s7/refresh_commits.py HEAD && wc -l < .worklog/README.md && git diff --stat && for c in cbdac1a 896f8d0 67c57f4 b832a6c 38b605a 83cd5dd 83ed0f3 618b2de b23220d 5ca954c; do printf '%s:%s ' "$c" "$(grep -c "\`$c\`" .worklog/README.md)"; done; echo; git log --format='%h %(trailers:key=Decision,valueonly,separator=%x2C)' e1332b1..HEAD | awk 'NF > 1' | tr '\n' ';'; echo; grep -n -E '^- \[ \]' docs/plans/2026-12-06-receipts-build.md | cut -c1-90; uv run --locked pytest tests/test_conventions.py -q -p no:cacheprovider 2>&1 | tail -n 1
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+ok
+refreshed
+     199
+ .worklog/README.md                      | 6 +++---
+ docs/plans/2026-12-06-receipts-build.md | 2 +-
+ 2 files changed, 4 insertions(+), 4 deletions(-)
+cbdac1a:1 896f8d0:1 67c57f4:1 b832a6c:1 38b605a:1 83cd5dd:1 83ed0f3:1 618b2de:1 b23220d:1 5ca954c:1 
+83ed0f3 D11;83cd5dd D7;38b605a D4;b832a6c D4;67c57f4 D4;896f8d0 D4;cbdac1a D4;5ca954c D7;b23220d D7;1aa890e D7;976ee10 D7;62dc10d D7;9940ab3 D7;c4f89f1 D7;6faeaf2 D7;4ae1ed2 D7;618b2de D7;
+328:- [ ] E6 `receipts scan`
+329:- [ ] E7 free-text goals
+363:- [ ] Submission form: repo link, stack "Python", video link
+.......................................                                  [100%]
+```
+
+→ `shell`
+
+```
+command: printf '%s\n' "docs(plan): close S10, and list its commits in the work log" "" "S10's Done box is ticked now that CI passed on 83ed0f3, and the work" "log's Commits lines list every commit that carries a decision through" "it. This commit carries none, so the lines stay complete." > /tmp/receipts-s7/msg.txt && awk 'length > 72 { print "too wide:", NR; bad = 1 } END { exit bad }' /tmp/receipts-s7/msg.txt && git commit -q -F /tmp/receipts-s7/msg.txt -- .worklog/README.md docs/plans/2026-12-06-receipts-build.md && git log --oneline -1 && git status --short | wc -l && uv run --quiet --script scripts/githooks/commit_msg.py --range 83ed0f3..HEAD && uv run --locked python -m scripts.guards; echo "guard exit: $?"
+workdir: ~/projects/proxify-hackathon-2026
+timeout: 300000
+```
+
+```
+f695759 docs(plan): close S10, and list its commits in the work log
+       0
+commit-msg: checked 1 commit
+guards: 590 files checked.
+guard exit: 0
+```
+
+→ `subagent`
+
+```
+agent: reviewer
+sessionID: ses_dac4627cdffe3w8pxXIAhZ3E1Z
+description: Review the S10 close
+prompt: S10c is pushed (`83ed0f3`), and CI is green there. Last range: review `83ed0f3..f695759`, 1 commit by the planner.
+
+- The plan ticks S10's "Done when" box. The only open boxes left are E6, E7 and "Submission form".
+- `refresh_commits.py` refreshed the work log's Commits lines at `83ed0f3` for D4, D7 and D11. The log stays at 199 lines.
+- This commit carries no `Decision:` trailer, so the lines stay complete after it, as `e1332b1` did.
+
+Check:
+- that each Commits line lists exactly the commits up to `f695759` whose trailer names that decision, in order;
+- the conventions test;
+- the commit rules over `83ed0f3..f695759`.
+
+The guard ran clean at `f695759` ("guards: 590 files checked."). Report any finding. If there's none, approve, and confirm that `83ed0f3..f695759` is ready to push.
+```
+
+```
+The subagent is working in the background (sessionID: ses_dac4627cdffe3w8pxXIAhZ3E1Z). You will receive a <background-result kind="subagent"> message when it goes idle, and again after each later round of work.
+DO NOT sleep, poll, proactively check on its progress, or duplicate this subagent's work.
+Work on non-overlapping tasks, or briefly tell the user what you launched and end your response.
+To send it follow-ups or change its instructions while it runs, call subagent again with this sessionID.
+```
+
+*[left out]*
+
+**Review the S10 close**
+
+<background-result kind="subagent" sessionID="ses_dac4627cdffe3w8pxXIAhZ3E1Z" state="completed" description="Review the S10 close">
+**Verdict: approve.** I found nothing, so `83ed0f3..f695759` is ready to push.
+
+**Commits lines**, checked against `git log --reverse --grep "^Decision: Dn$" f695759`:
+- **D4:** an exact match, in order. It ends with S9c's ten commits, then S10b's five: `cbdac1a`, `896f8d0`, `67c57f4`, `b832a6c` and `38b605a`.
+- **D7:** an exact match, in order. It ends with S10a's ten commits, from `618b2de` to `5ca954c`, then S10c's `83cd5dd`.
+- **D11:** an exact match, in order. It ends with `2266fff`, `78b5441`, `3b35d17` and `83ed0f3`, which closes the gap I noted after S9.
+- **The other decisions:** every commit since `3b35d17` carries only D4, D7 or D11, apart from `e1332b1` and `f695759`, which carry no trailer. So no other decision's line needed a change.
+- **This commit:** `f695759` carries no trailer, so the lines stay complete after it, and the log stays at 199 lines.
+
+**The plan:** S10's "Done when" box is ticked, which is right now that CI has passed on `83ed0f3`.
+
+**Checks** (at `f695759`, working tree clean)
+- Conventions test: passed (39 tests).
+- Commit rules over `83ed0f3..f695759`: passed (1 commit).
+- Guard: your run at `f695759`, clean.
+</background-result>
+
+→ `shell`
+
+```
+command: echo "branch: $(git branch --show-current)"; git status --short | wc -l; git push origin s9:main 2>&1 | tail -n 2; sleep 15; id="$(gh run list --repo jkrgS/receipts --limit 5 --json databaseId,headSha,workflowName --jq '.[] | select(.headSha | startswith("f695759")) | select(.workflowName == "CI") | .databaseId' | head -n 1)"; echo "run: $id"; gh run watch "$id" --repo jkrgS/receipts --exit-status --interval 20 > /tmp/receipts-s7/ci-watch.txt 2>&1; echo "exit: $?"; gh run view "$id" --repo jkrgS/receipts --json conclusion,jobs --jq '{conclusion, steps: [.jobs[].steps[] | select(.name | test("Format|Lint|Types|Tests|Commit|Guards")) | "\(.name): \(.conclusion)"]}'; git ls-remote origin | awk '{ print substr($1,1,7), $2 }'; gh api repos/jkrgS/receipts --jq '{private, visibility}'; gh api repos/jkrgS/receipts/rules/branches/main --jq '[.[].type]'; date '+%H:%M %Z'
+workdir: ~/projects/proxify-hackathon-2026
+timeout: 1200000
+```
+
+```
+branch: s9
+       0
+To github.com:jkrgS/receipts.git
+   83ed0f3..f695759  s9 -> main
+run: 48132918009
+exit: 0
+{"conclusion":"success","steps":["Format: success","Lint: success","Types: success","Tests: success","Commit rules: success","Guards: success"]}
+f695759 HEAD
+f695759 refs/heads/main
+8d3c61f refs/tags/v0.1.0
+{"private":false,"visibility":"public"}
+["deletion","non_fast_forward"]
+20:43 EET
+```
+
+*[left out]*
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && sed -n '86,100p' docs/prds/receipts.prd.md; echo ----; grep -n -i -E 'goal' docs/specs/2026-12-06-receipts-planning.md | cut -c1-150 | head -n 70
+workdir: /tmp
+```
+
+```
+- **E2** `receipts defend`: explain-back on your own code. It is central to the pitch, so it is
+  built right after the examiner.
+- **E3** `receipts demo`: one command builds a sandbox repo and replays Maya's week, for judges and
+  for the video.
+- **E4** Examiner evals: labelled cases (good, thin, fake, prompt-injected) scored against the real
+  model.
+- **E5** `receipts export`: a Markdown proof portfolio with GitHub permalinks to every receipt.
+- **E6** `receipts scan`: reads existing repos to suggest profile levels and pre-satisfy steps. This
+  is "skip what you already know", backed by proof.
+- **E7** Free-text goals: an LLM maps "a RAG chatbot for our docs" onto graph skills, with keyword
+  matching as the fallback.
+
+## 7. Non-goals
+
+- No web UI and no hosted service.
+----
+74:class GoalTemplate:                      # domain/catalog.py, from roles.toml
+75:    key: str; kind: GoalKind; title: str; aliases: tuple[str, ...]; targets: Mapping[int, int]
+84:    goals: tuple[GoalTemplate, ...]      # roles.toml order
+88:    def goal(self, text: str, graph: SkillGraph) -> Goal                       # §3
+163:**`roles.toml`.** Goal templates. TOML 1.0, which `tomllib` reads, keeps an inline table on one
+164:line, so each goal's targets go in a `[goal.targets]` sub-table:
+167:[[goal]]
+173:[goal.targets]
+200:lowercase; that no two keys, casefolded titles or aliases are equal, within a goal or across goals;
+201:that none of them resolves to a skill, since §3 would never reach it; and that every goal has at
+204:A stack goal needs no template. `stack:<skill>`, or a bare skill name, gives the goal with
+374:## 3. Profile and goal (`domain/profile.py`)
+378:class GoalKind(StrEnum): ROLE, PROJECT, STACK     # auto(): "role", "project", "stack"
+381:class Goal:
+```
+
+… 42 more lines
+
+→ `read`
+
+```
+path: ~/projects/proxify-hackathon-2026/docs/specs/2026-12-06-receipts-planning.md
+offset: 60
+limit: 150
+```
+
+````
+Read file ~/projects/proxify-hackathon-2026/docs/specs/2026-12-06-receipts-planning.md, lines 60-209
+60:     from two `extra` edges (from S3), so a step never depends on the same step twice (§5). The
+61:     message is `f"edges.toml: extra: '{skill}' already requires '{required}'"`, with both names;
+62:   - alias keys are lowercase, and none equals a skill's slug or casefolded name;
+63:   - prerequisites have no cycle: `graphlib.TopologicalSorter(...).prepare()` raises `CycleError`,
+64:     and the message lists the cycle's skill names.
+65: 
+66: ## 2. Catalog overlay (`data/catalog/*.toml`, loaded by `catalog/loader.py`)
+67: 
+68: The loader turns `skills.json` and `edges.toml` into the `SkillGraph`, and the other files into one
+69: `Catalog`. Both are domain types. The Pydantic models that validate the TOML stay private to the
+70: `catalog` package, so `domain` never imports them (architecture §2).
+71: 
+72: ```python
+73: @dataclass(frozen=True, slots=True)
+74: class GoalTemplate:                      # domain/catalog.py, from roles.toml
+75:     key: str; kind: GoalKind; title: str; aliases: tuple[str, ...]; targets: Mapping[int, int]
+76: 
+77: @dataclass(frozen=True, slots=True)
+78: class Analogue:                          # from transfer.toml
+79:     from_skill: int; to_skill: int; discount: float; note: str
+80: 
+81: @dataclass(frozen=True, slots=True)
+82: class Catalog:
+83:     version: str                         # see "Version" below; part of the path fingerprint (§7)
+84:     goals: tuple[GoalTemplate, ...]      # roles.toml order
+85:     analogues: tuple[Analogue, ...]      # transfer.toml order
+86:     # (skill_id, level) → the curated templates, in file order
+87:     steps: Mapping[tuple[int, int], tuple[StepTemplate, ...]] = field(default_factory=dict)
+88:     def goal(self, text: str, graph: SkillGraph) -> Goal                       # §3
+````
+
+… 122 more lines
+
+→ `read`
+
+```
+path: ~/projects/proxify-hackathon-2026/docs/specs/2026-12-06-receipts-planning.md
+offset: 370
+limit: 50
+```
+
+````
+Read file ~/projects/proxify-hackathon-2026/docs/specs/2026-12-06-receipts-planning.md, lines 370-419
+370: `f"steps/{file}: skill: '{name}' belongs in {slug}.toml"`.
+371: 
+372: Whether each detector exists is checked once the registries do, in S5 (architecture §7).
+373: 
+374: ## 3. Profile and goal (`domain/profile.py`)
+375: 
+376: ```python
+377: LEVEL_NAMES = {1: "Basics", 2: "Working", 3: "Practitioner", 4: "Advanced", 5: "Expert"}
+378: class GoalKind(StrEnum): ROLE, PROJECT, STACK     # auto(): "role", "project", "stack"
+379: 
+380: @dataclass(frozen=True, slots=True)
+381: class Goal:
+382:     kind: GoalKind; key: str; title: str; targets: Mapping[int, int]   # skill_id → level, in order
+383: 
+384: @dataclass(frozen=True, slots=True)
+385: class SkillLevel:
+386:     skill_id: int; level: int; years: float
+387: 
+388: @dataclass(frozen=True, slots=True)
+389: class Profile:
+390:     id: int; handle: str; experience_years: float; daily_minutes: int
+391:     skills: Mapping[int, SkillLevel]; goal: Goal | None
+392:     def level(self, skill_id: int) -> int: ...   # 0 when absent
+393: ```
+394: 
+395: `Catalog.goal(text, graph) -> Goal` strips `text`, then resolves it in this order:
+396: 
+397: 1. With a `stack:` prefix, in any case, the rest goes to `graph.resolve` as it is (`resolve`
+398:    strips it, §1), and an `UnknownSkillError` propagates. Without one, text that `graph.resolve`
+````
+
+… 22 more lines
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && grep -n -E 'CREATE TABLE|goal' docs/specs/2026-12-06-receipts-architecture.md | cut -c1-170 | head -n 60; wc -l src/receipts/store/*.py src/receipts/service/*.py src/receipts/examiner/*.py src/receipts/cli/profile.py src/receipts/domain/profile.py src/receipts/domain/catalog.py | sort -n | tail -n 40
+workdir: /tmp
+```
+
+```
+84:    gap.py  link.py  path.py   goals and gap; link; path
+234:CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);            -- active_profile
+235:CREATE TABLE profiles (
+238:  goal_key TEXT,                                            -- what Catalog.goal resolves (planning spec §3)
+240:CREATE TABLE profile_skills (
+244:CREATE TABLE gap_overrides (
+248:CREATE TABLE repos (
+251:CREATE TABLE hits (
+257:CREATE TABLE paths (
+262:CREATE TABLE path_steps (
+267:CREATE TABLE receipts (
+275:CREATE TABLE receipt_hits (
+298:               goal_key: str | None) -> StoredProfile
+304:               daily_minutes: int | None = None, goal_key: str | None = None) -> None
+330:                      skills: Mapping[int, SkillLevel]; goal_key: str | None    # skills by skill id
+338:- **Goals.** A profile stores only its goal's key, which identifies the goal: a role or project
+341:  `catalog.goal(goal_key, graph)`. Profiles keep goal keys, so a released key never changes.
+343:  means unchanged, and no command clears a goal. `set_skill` and `Overrides.set` insert or replace.
+422:| `receipts init [--handle H] [--goal G] [--daily-minutes N] [--years N]` | Creates a profile, makes it active, and links the current repo if it is a git repo (baseli
+425:| `receipts profile goal set GOAL` / `profile daily N` | Set the goal (role or project key, `stack:<skill>`, or a skill name) or the daily minutes. |
+426:| `receipts goals` | List goal templates. |
+476:                   goal_text: str | None, here: Path) -> tuple[Profile, RepoLink | None]
+483:def set_goal(session: Session, profile: Profile, goal_text: str) -> Goal
+508:  `ReceiptsError(f"No profile named '{handle}'.", "Run receipts profile list.")`. The goal comes
+509:  back through `catalog.goal(goal_key, graph)`.
+515:- `change_gap` and `refresh_path` need a goal, and without one raise the error of planning §7.
+533:- `profile show`: the heading `{handle} · {years:g} years · {daily} min a day · goal: {title}`,
+534:  which ends `· no goal yet` instead without a goal; a table Skill | Level | Years in casefolded
+538:  profile and `  sam`, with two spaces, for the others. Goal is the goal's title or `none`, and
+542:  `Removed {skill} from {handle}'s skills.` `profile goal set`: `Goal set to {title}.`
+```
+
+… 59 more lines
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && sed -n '225,345p' docs/specs/2026-12-06-receipts-architecture.md; sed -n '1,82p' src/receipts/store/db.py
+workdir: /tmp
+```
+
+````
+`MIGRATIONS: tuple[str, ...]` holds ordered SQL scripts. Script `i` runs as
+`BEGIN; <script>; PRAGMA user_version = i+1; COMMIT;` through `executescript`, but only when
+`PRAGMA user_version` ≤ i. Units of work use `with conn:`. `db.now()` returns the current UTC time
+as ISO 8601 text to the second, for the timestamp columns.
+
+Schema v1 (all timestamps are ISO 8601 UTC text). Its tables, columns and constraints bind; its
+layout and comments don't, so `db.py` may wrap it differently and leave the comments here:
+
+```sql
+CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);            -- active_profile
+CREATE TABLE profiles (
+  id INTEGER PRIMARY KEY, handle TEXT NOT NULL UNIQUE,
+  experience_years REAL NOT NULL DEFAULT 0, daily_minutes INTEGER NOT NULL DEFAULT 30 CHECK (daily_minutes > 0),
+  goal_key TEXT,                                            -- what Catalog.goal resolves (planning spec §3)
+  created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+CREATE TABLE profile_skills (
+  profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE, skill_id INTEGER NOT NULL,
+  level INTEGER NOT NULL CHECK (level BETWEEN 1 AND 5), years REAL NOT NULL DEFAULT 0,
+  PRIMARY KEY (profile_id, skill_id));
+CREATE TABLE gap_overrides (
+  profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE, skill_id INTEGER NOT NULL,
+  action TEXT NOT NULL CHECK (action IN ('add','remove')), level INTEGER CHECK (level BETWEEN 1 AND 5),
+  PRIMARY KEY (profile_id, skill_id));
+CREATE TABLE repos (
+  id INTEGER PRIMARY KEY, profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  root TEXT NOT NULL, baseline_sha TEXT, cursor_sha TEXT, remote_url TEXT, UNIQUE (profile_id, root));
+CREATE TABLE hits (
+  id INTEGER PRIMARY KEY, repo_id INTEGER NOT NULL REFERENCES repos(id) ON DELETE CASCADE,
+  detector TEXT NOT NULL, commit_sha TEXT NOT NULL, committed_at TEXT NOT NULL, path TEXT NOT NULL,
+  line_start INTEGER NOT NULL, line_end INTEGER NOT NULL, symbol TEXT NOT NULL, excerpt TEXT NOT NULL,
+````
+
+… 173 more lines
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && uv run --locked python - <<'PYEOF'
+import tomllib, json
+from pathlib import Path
+root = Path("src/receipts/data/catalog")
+pairs = {}
+for f in sorted((root / "steps").glob("*.toml")):
+    data = tomllib.loads(f.read_text(encoding="utf-8"))
+    for step in data["step"]:
+        pairs.setdefault(data["skill"], set()).add(step["level"])
+print({skill: sorted(levels) for skill, levels in pairs.items()})
+goals = tomllib.loads((root / "roles.toml").read_text(encoding="utf-8"))["goal"]
+for goal in goals:
+    gaps = [f"{s} {lvl} (curated {sorted(pairs.get(s, []))})" for s, lvl in goal["targets"].items() if lvl > max(pairs.get(s, {0}))]
+    print(goal["key"], "targets above curated levels:", gaps)
+names = [s["name"] for s in json.loads(Path("src/receipts/data/skills.json").read_text(encoding="utf-8"))]
+print(len(names), "skills; short names:", [n for n in names if len(n) <= 3])
+PYEOF
+grep -n -E 'def (plan_path|_levels|levels)|range\(' src/receipts/domain/path.py | head -n 8
+workdir: /tmp
+```
+
+```
+{'AI Engineering': [1, 2], 'Automation Testing': [1, 2, 3], 'Docker': [1, 2], 'FastAPI': [1, 2, 3], 'Git': [1, 2], 'GitHub Actions': [1, 2], 'JWT': [1], 'OpenAI API': [1], 'Pandas': [1, 2], 'PostgreSQL': [1, 2], 'Python': [1, 2, 3], 'RAG': [1], 'Redis': [1], 'REST API': [1, 2, 3], 'SQL': [1, 2], 'SQLite': [1]}
+python-backend targets above curated levels: []
+ai-engineer-python targets above curated levels: ['AI Engineering 3 (curated [1, 2])', 'OpenAI API 2 (curated [1])', 'Prompt Engineering 2 (curated [])', 'RAG 2 (curated [1])', 'LangChain 1 (curated [])']
+data-engineer targets above curated levels: ['SQL 3 (curated [1, 2])', 'Pandas 3 (curated [1, 2])', 'Data Engineering 2 (curated [])', 'AWS 1 (curated [])']
+typescript-fullstack targets above curated levels: ['TypeScript 3 (curated [])', 'React.js 3 (curated [])', 'Node.js 3 (curated [])', 'Next.js 2 (curated [])', 'Jest 2 (curated [])']
+platform-engineer targets above curated levels: ['Linux 3 (curated [])', 'Bash 2 (curated [])', 'Docker 3 (curated [1, 2])', 'Kubernetes 2 (curated [])', 'Terraform 2 (curated [])', 'GitHub Actions 3 (curated [1, 2])', 'AWS 2 (curated [])', 'Grafana 1 (curated [])', 'Git 3 (curated [1, 2])']
+rag-chatbot targets above curated levels: ['RAG 3 (curated [1])', 'OpenAI API 2 (curated [1])']
+rest-api-service targets above curated levels: ['JWT 2 (curated [1])']
+100 skills; short names: ['SQL', 'AWS', 'Git', 'PHP', 'CSS', 'C#', 'QA', 'AI', 'API', 'C++', 'iOS', 'JWT', 'RAG']
+55:def plan_path(gap: Gap, graph: SkillGraph, catalog: Catalog) -> LearningPath:
+68:        for level in range(item.current + 1, item.target + 1):
+```
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && grep -n -E 'rest-api-service|rag-chatbot|seven goals|7 goals|two project' docs/specs/*.md docs/plans/2026-12-06-receipts-build.md README.md tests -r | grep -v -E '^tests/.*golden' | cut -c1-140 | head -n 30; ls tests/cli/golden 2>/dev/null | head -n 30; grep -rln 'rest-api-service' tests | head -n 20
+workdir: /tmp
+```
+
+```
+docs/specs/2026-12-06-receipts-planning.md:196:| `rag-chatbot` | project | A RAG chatbot over your docs | rag chatbot, docs chatbot | Python
+docs/specs/2026-12-06-receipts-planning.md:197:| `rest-api-service` | project | A REST API with auth and a database | rest api service, api 
+Binary file tests/catalog/__pycache__/test_catalog_overlay.cpython-313-pytest-9.2.0.pyc matches
+Binary file tests/catalog/__pycache__/test_loader_catalog.cpython-313-pytest-9.2.0.pyc matches
+tests/catalog/test_loader_catalog.py:20:key = "rag-chatbot"
+tests/catalog/test_loader_catalog.py:56:        GoalTemplate("rag-chatbot", GoalKind.PROJECT, "A RAG chatbot", (), {ids["RAG"]: 3}),
+tests/catalog/test_catalog_overlay.py:12:    ("rag-chatbot", GoalKind.PROJECT, "A RAG chatbot over your docs"),
+tests/catalog/test_catalog_overlay.py:13:    ("rest-api-service", GoalKind.PROJECT, "A REST API with auth and a database"),
+tests/catalog/test_catalog_overlay.py:27:    "rag-chatbot": "Python 2, AI Engineering 2, RAG 3, OpenAI API 2, FastAPI 2, Docker 1",
+tests/catalog/test_catalog_overlay.py:28:    "rest-api-service": "REST API 3, FastAPI 2, Python 2, SQL 2, PostgreSQL 2, JWT 2,"
+tests/catalog/test_catalog_overlay.py:75:    assert catalog.goal("crud api", graph).key == "rest-api-service"
+tests/domain/test_catalog.py:30:                "rag-chatbot",
+tests/domain/test_catalog.py:64:    goal = small_catalog.goal("rag-chatbot", graph)
+Binary file tests/domain/__pycache__/test_catalog.cpython-313-pytest-9.2.0.pyc matches
+export_maya.txt
+gap_flow.txt
+gap_maya.txt
+goals.txt
+path_flow_1.txt
+path_flow_2.txt
+path_flow_3.txt
+path_maya.txt
+tests/catalog/__pycache__/test_catalog_overlay.cpython-313-pytest-9.2.0.pyc
+tests/catalog/test_catalog_overlay.py
+tests/cli/golden/goals.txt
+```
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && grep -n -E '^### S10|^## Video script|^- \[.\] (S10|Done when)' docs/plans/2026-12-06-receipts-build.md | tail -n 8; tail -n 6 docs/plans/2026-12-06-receipts-build.md; sed -n '/^### S10 Quick fixes/,/^## Video script/p' docs/plans/2026-12-06-receipts-build.md | head -n 30
+workdir: /tmp
+```
+
+```
+338:- [x] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
+377:- [x] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
+380:### S10 Quick fixes (day 5 night). `Decision: D7`, `Decision: D4`, `Decision: D11`
+386:- [x] S10a: the guard's wider net (examiner §4), the 13th eval case and the evals workflow's
+389:- [x] S10b: the coverage floor in `pyproject.toml` and CI's tests step (architecture §8 and §9),
+391:- [x] S10c: fault injection listed as an extension in the README and the work log (ruling 57);
+393:- [x] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
+396:## Video script (target 2:50)
+    plain `pytest` stays as fast as before.
+57. **S10c, day 5 night:** the README and the work log list fault injection (examiner §6) as a sixth
+    extension. S6 built it as part of the examiner, but it goes beyond the five capabilities:
+    `RECEIPTS_LLM_FAULT` puts any of six failures on screen on demand, and the video shows one,
+    which is what the brief asks of an extension. The breaker and the daily budget of S9b stay off
+    the list, because the video doesn't show them.
+### S10 Quick fixes (day 5 night). `Decision: D7`, `Decision: D4`, `Decision: D11`
+
+A second read of the public entries scored this one level with the top two, and named three gaps
+in it that a few hours can close without touching the video (ruling 54). Each part is pushed on its
+own once its review approves.
+
+- [x] S10a: the guard's wider net (examiner §4), the 13th eval case and the evals workflow's
+  `model` input (examiner §8), with the tests examiner §8 and §9 add; then a run of the default
+  pair and one of the fallback model alone, and the README's Evals section from them
+- [x] S10b: the coverage floor in `pyproject.toml` and CI's tests step (architecture §8 and §9),
+  the check skill's "tests as CI" gate and AGENTS.md's command table
+- [x] S10c: fault injection listed as an extension in the README and the work log (ruling 57);
+  then the agent logs rendered again, read by the privacy review before they are committed
+- [x] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
+  findings, and CI is green after the push
+
+```
+
+… 1 more lines
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && uv run --locked python - <<'PYEOF'
+import json
+from pathlib import Path
+skills = json.loads(Path("src/receipts/data/skills.json").read_text(encoding="utf-8"))
+by_id = {s["id"]: s for s in skills}
+for name in ["PostgreSQL", "FastAPI", "Pandas", "SQLite", "Redis", "JWT", "OpenAI API", "AI Engineering", "SQL", "Python", "Docker", "GitHub Actions", "Automation Testing", "REST API", "Git", "RAG"]:
+    s = next(x for x in skills if x["name"] == name)
+    parent = by_id.get(s.get("parent_id"))
+    print(f"{name}: parent {parent['name'] if parent else None}")
+PYEOF
+workdir: /tmp
+```
+
+```
+PostgreSQL: parent SQL
+FastAPI: parent Python
+Pandas: parent Python
+SQLite: parent SQL
+Redis: parent None
+JWT: parent None
+OpenAI API: parent AI
+AI Engineering: parent AI
+SQL: parent None
+Python: parent None
+Docker: parent None
+GitHub Actions: parent None
+Automation Testing: parent QA
+REST API: parent API
+Git: parent None
+RAG: parent None
+```
+
+→ `write`
+
+```
+path: /tmp/receipts-s7/edit_s11b.py
+content: """S11 opens in the plan (rulings 58 and 59), and S11b's spec: five more project goals in planning §2."""
+
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(sys.argv[1])
+PLANNING = ROOT / "docs/specs/2026-12-06-receipts-planning.md"
+PLAN = ROOT / "docs/plans/2026-12-06-receipts-build.md"
+
+
+def edit(path: Path, old: str, new: str) -> None:
+    text = path.read_text(encoding="utf-8")
+    assert text.count(old) == 1, (path.name, old[:80])
+    path.write_text(text.replace(old, new), encoding="utf-8")
+
+
+def rewrap(path: Path, start: str) -> None:
+    lines = path.read_text(encoding="utf-8").split("\n")
+    found = [i + 1 for i, line in enumerate(lines) if line.startswith(start)]
+… 66 more lines
+```
+
+```
+Created file successfully: /tmp/receipts-s7/edit_s11b.py
+```
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && python3 /tmp/receipts-s7/edit_s11b.py "$PWD" && git diff --stat && tail -n 14 docs/plans/2026-12-06-receipts-build.md && sed -n '/^The set, in file order/,/^end\.$/p' docs/specs/2026-12-06-receipts-planning.md | cut -c1-120 && uv run --locked pytest tests/test_conventions.py -q -p no:cacheprovider 2>&1 | tail -n 1
+workdir: /tmp
+```
+
+```
+2026-12-06-receipts-planning.md: rewrapped lines 204-206 into 3
+2026-12-06-receipts-build.md: rewrapped lines 775-775 into 6
+2026-12-06-receipts-build.md: rewrapped lines 781-781 into 4
+ok
+ docs/plans/2026-12-06-receipts-build.md    | 27 +++++++++++++++++++++++++++
+ docs/specs/2026-12-06-receipts-planning.md | 11 ++++++++++-
+ 2 files changed, 37 insertions(+), 1 deletion(-)
+    extension. S6 built it as part of the examiner, but it goes beyond the five capabilities:
+    `RECEIPTS_LLM_FAULT` puts any of six failures on screen on demand, and the video shows one,
+    which is what the brief asks of an extension. The breaker and the daily budget of S9b stay off
+    the list, because the video doesn't show them.
+58. **S11, day 5 night:** a third read of the public entries, at the owner's request, moved no score
+    and named what still stands between this entry and the top two: a CLI where they show a web UI,
+    project goals limited to two templates, an LLM that judges code but plays no part in setting a
+    goal, and a video the README offers only as a download. The owner chose every fix that needs no
+    new video, E7 included. The video stays as it is, so nothing S11 adds counts as an extension
+    (ruling 57).
+59. **S11b, day 5 night:** the five new projects use only skills whose steps are curated at every
+    level they target, and at the levels their prerequisites take, so every step of their paths can
+    be checked against code. The v1 goals keep their targets, some above the curated levels, because
+    those are what the role or project needs; the generic step covers the rest.
+The set, in file order. The last five come from S11b (ruling 59):
+
+| Key | Kind | Title | Aliases | Targets |
+|---|---|---|---|---|
+| `python-backend` | role | Python backend engineer | python backend, backend python, fastapi developer | as above |
+| `ai-engineer-python` | role | AI engineer (Python) | ai engineer, llm engineer, python ai engineer | Python 3, AI Engi
+| `data-engineer` | role | Data engineer | etl engineer, data pipeline engineer | Python 3, SQL 3, PostgreSQL 2, Pandas 
+| `typescript-fullstack` | role | Full-stack TypeScript | fullstack typescript, full stack typescript, typescript fullst
+| `platform-engineer` | role | Platform engineer | devops engineer, sre, infrastructure engineer | Linux 3, Bash 2, Dock
+```
+
+… 12 more lines
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && printf '%s\n' "docs(specs): add five project goals, checkable from code at every step" "" "Planning section 2 adds five project goals, each built only from" "skills whose steps are curated at every level it targets, and at the" "levels its prerequisites take. The plan opens S11, the last fixes" "before submitting, with rulings 58 and 59." "" "Decision: D5" > /tmp/receipts-s7/msg.txt && awk 'length > 72 { print "too wide:", NR; bad = 1 } END { exit bad }' /tmp/receipts-s7/msg.txt && git commit -q -F /tmp/receipts-s7/msg.txt -- docs/specs/2026-12-06-receipts-planning.md docs/plans/2026-12-06-receipts-build.md && git log --oneline -1 && git status --short | wc -l
+workdir: /tmp
+```
+
+```
+33791ad docs(specs): add five project goals, checkable from code at every step
+       0
+```
+
+→ `subagent`
+
+```
+agent: general
+model: anthropic/claude-sonnet-5-5#high
+description: Build S11b project goals
+prompt: You are the builder for slice S11b of `receipts`, a Python 3.13 CLI in `~/projects/proxify-hackathon-2026`, on branch `s9`. Stay on that branch. Read `AGENTS.md` first and follow it exactly. It holds the hackathon's hard rules (Python only, no secrets or personal data, never rewrite history) and the repo's rules (idioms, modules of 200 lines at most with tests included, and the commit format with `Decision:` trailers).
+
+**The task** is the plan's S11b box in `docs/plans/2026-12-06-receipts-build.md` (section "S11 Before submitting", ruling 59). The spec commit is `33791ad` (HEAD); read its diff of planning §2 first. It adds five project goals to the goals table: `data-pipeline`, `cached-api`, `cli-tool`, `llm-assistant` and `containerized-service`.
+
+**Build**
+1. Add the five goals to `src/receipts/data/catalog/roles.toml` after `rest-api-service`, in the table's order. Use exactly the key, kind, title, aliases and targets the spec gives, with targets in the listed order.
+2. Write the tests first and see them fail.
+   - Extend the catalog tests that pin the shipped goals (`tests/catalog/test_catalog_overlay.py`: keys, kinds, titles, targets, and an alias that resolves) to the twelve goals.
+   - Add one test that proves ruling 59. For each of the five new goals, a profile with no skills gets a path in which every step has a curated template, so none is a generic step. Use the real catalog and graph, and the real gap and path functions. Read planning §4 and §5 for how they're called.
+3. Update the golden file for `receipts goals` (`tests/cli/golden/goals.txt`) and any other test or golden output that lists the goals or depends on their count. Golden files that hold the catalog version or a path fingerprint need updating too, if the new TOML changes them. Report each file you change and why.
+4. The loader's checks in planning §2 must still pass for the shipped catalog: unique keys, titles and aliases, no alias that resolves to a skill, and levels 1 to 5. If one fails, stop and report it. Don't change the spec's data.
+
+**Rules**
+- Run each gate as its own command and judge it by its exit code. Never pipe a gate into `tail` or `head`.
+  - `uv sync --locked`
+  - `uv run --locked ruff format --check .`
+  - `uv run --locked ruff check .`
+  - `uv run --locked mypy`
+  - `uv run --locked pytest`
+  - `GITHUB_ACTIONS=true uv run --locked pytest --cov`
+… 11 more lines
+```
+
+```
+The subagent is working in the background (sessionID: ses_da8c7cd14ffepDpCZClsFa1HOg). You will receive a <background-result kind="subagent"> message when it goes idle, and again after each later round of work.
+DO NOT sleep, poll, proactively check on its progress, or duplicate this subagent's work.
+Work on non-overlapping tasks, or briefly tell the user what you launched and end your response.
+To send it follow-ups or change its instructions while it runs, call subagent again with this sessionID.
+```
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026/src/receipts && for f in examiner/service.py examiner/agents.py examiner/faults.py; do echo "=== $f"; cat -n "$f"; done
+workdir: /tmp
+```
+
+```
+=== examiner/service.py
+     1	"""Running the examiner; nothing here raises, because receipts works without it."""
+     2	
+     3	from collections.abc import Callable
+     4	from dataclasses import dataclass, replace
+     5	from datetime import datetime
+     6	
+     7	from pydantic_ai import Agent
+     8	from pydantic_ai.models import Model
+     9	from pydantic_ai.settings import ModelSettings
+    10	
+    11	from receipts.examiner.agents import build_examiner, build_grader, build_questioner, model_settings
+    12	from receipts.examiner.failures import describe_failure, describe_offline, log_failure
+    13	from receipts.examiner.faults import build_fault_models
+    14	from receipts.examiner.guard import guard_grade, guard_verdict, injection_suspected
+    15	from receipts.examiner.limits import check_limits, read_ledger, record_run
+    16	from receipts.examiner.prompts import render_exam_prompt, render_grade_prompt
+    17	from receipts.examiner.schema import (
+    18	    ExamContext,
+    19	    ExamOutcome,
+    20	    Excerpt,
+    21	    Grade,
+    22	    GradeContext,
+    23	    Question,
+    24	    Verdict,
+    25	)
+    26	from receipts.settings import Settings
+    27	
+    28	
+    29	@dataclass(frozen=True, slots=True)
+```
+
+… 250 more lines
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026/src/receipts && for f in examiner/limits.py examiner/schema.py examiner/context.py; do echo "=== $f"; cat -n "$f"; done
+workdir: /tmp
+```
+
+```
+=== examiner/limits.py
+     1	"""The examiner's circuit breaker and daily token budget, kept in a small JSON ledger."""
+     2	
+     3	import contextlib
+     4	import fcntl
+     5	from datetime import date, datetime, timedelta
+     6	from pathlib import Path
+     7	
+     8	from pydantic import AwareDatetime, BaseModel, NonNegativeInt, ValidationError
+     9	
+    10	from receipts.settings import Settings
+    11	
+    12	FAILURES_TO_PAUSE = 3
+    13	PAUSE = timedelta(minutes=5)
+    14	
+    15	_LEDGER = "examiner.json"
+    16	_LOCK = "examiner.lock"
+    17	
+    18	
+    19	class Ledger(BaseModel, frozen=True):
+    20	    """What the ledger file holds."""
+    21	
+    22	    failures: NonNegativeInt = 0  # failed runs in a row
+    23	    paused_until: AwareDatetime | None = None
+    24	    day: date | None = None  # the local date that `tokens` counts
+    25	    tokens: NonNegativeInt = 0
+    26	
+    27	
+    28	def read_ledger(home: Path) -> Ledger:
+    29	    """Read the ledger in `home`; one that is missing, unreadable or damaged reads as empty."""
+```
+
+… 182 more lines
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && grep -rn -F "did not match your code" --include=*.py --include=*.md --include=*.txt --include=*.toml . | grep -v -E '^\./agent-logs/' | cut -c1-160; echo; grep -rn -E "def (set_goal|resolve_goal|to_profile|load_profile)|catalog\.goal\(" src/receipts | cut -c1-140
+workdir: /tmp
+```
+
+```
+./tests/examiner/test_faults.py:16:_UNMATCHED = "the examiner's answers did not match your code after 3 tries"
+./tests/examiner/test_service_defense_faults.py:12:_UNMATCHED = "the examiner's answers did not match your code after 3 tries"
+./tests/examiner/test_failures.py:63:            "the examiner's answers did not match your code after 3 tries",
+./tests/evals/test_examiner_fault.py:19:            "the examiner's answers did not match your code after 3 tries",
+./docs/specs/2026-12-06-receipts-examiner.md:333:| `UnexpectedModelBehavior` | `the examiner's answers did not match your code after 3 tries` |
+./docs/specs/2026-12-06-receipts-examiner.md:573:| `ungrounded` | answers a valid `Verdict` whose one citation is line 999, which no excerpt holds | the same, n
+./src/receipts/examiner/failures.py:62:            text = "the examiner's answers did not match your code after 3 tries"
+
+src/receipts/cli/profile.py:95:def set_goal(
+src/receipts/service/profiles.py:45:    goal = session.catalog.goal(goal_text, session.graph) if goal_text is not None else None
+src/receipts/service/profiles.py:59:def load_profile(session: Session, handle: str | None) -> Profile:
+src/receipts/service/profiles.py:106:def set_goal(session: Session, profile: Profile, goal_text: str) -> Goal:
+src/receipts/service/profiles.py:108:    goal = session.catalog.goal(goal_text, session.graph)
+src/receipts/service/profiles.py:143:        goal = session.catalog.goal(stored.goal_key, session.graph)
+```
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026/src/receipts && ls domain; sed -n '1,80p' domain/graph.py 2>/dev/null | cat -n | sed -n '1,80p'
+workdir: /tmp
+```
+
+```
+__init__.py
+__pycache__
+catalog.py
+demo.py
+exams.py
+gap.py
+hits.py
+path.py
+profile.py
+progress.py
+receipts.py
+replan.py
+skills.py
+```
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026/src/receipts && cat -n domain/skills.py | sed -n '1,120p'; echo ===; cat -n service/profiles.py | sed -n '1,151p'
+workdir: /tmp
+```
+
+```
+     1	"""Skills, their prerequisites, and the lookup that turns user text into a skill."""
+     2	
+     3	import difflib
+     4	import re
+     5	from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
+     6	from dataclasses import dataclass
+     7	
+     8	from receipts.errors import ReceiptsError
+     9	
+    10	_SPECIAL_SLUGS = {"C#": "csharp", "C++": "cpp", ".NET": "dotnet", ".NET Core": "dotnet-core"}
+    11	
+    12	
+    13	def slug(name: str) -> str:
+    14	    """Return the lowercase, hyphenated identifier of a skill name."""
+    15	    if (special := _SPECIAL_SLUGS.get(name)) is not None:
+    16	        return special
+    17	    return re.sub(r"[^a-z0-9]+", "-", name.lower().replace(".js", "js").replace(".", "")).strip("-")
+    18	
+    19	
+    20	@dataclass(frozen=True, slots=True)
+    21	class Skill:
+    22	    """One entry of skills.json."""
+    23	
+    24	    id: int
+    25	    name: str
+    26	    slug: str
+    27	    parent_id: int | None
+    28	
+    29	
+    30	@dataclass(frozen=True, slots=True)
+```
+
+… 222 more lines
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026/src/receipts && cat -n cli/profile.py | sed -n '1,114p'; ls cli cli/render; grep -n -E 'fault|exam_mode|class ExamMode|def find_missing_key' settings.py | head -n 20
+workdir: /tmp
+```
+
+```
+     1	"""`init` and the `profile` commands: create, show, list and switch profiles, edit one."""
+     2	
+     3	from pathlib import Path
+     4	from typing import Annotated
+     5	
+     6	import typer
+     7	
+     8	from receipts.cli.context import command_session, get_options
+     9	from receipts.cli.render import profiles as render_profiles
+    10	from receipts.service import profiles
+    11	
+    12	profile_app = typer.Typer(help="Show, list and edit profiles.", no_args_is_help=True)
+    13	skill_app = typer.Typer(help="Edit the skills of the profile.", no_args_is_help=True)
+    14	goal_app = typer.Typer(help="Set the goal of the profile.", no_args_is_help=True)
+    15	profile_app.add_typer(skill_app, name="skill")
+    16	profile_app.add_typer(goal_app, name="goal")
+    17	
+    18	_SKILL = typer.Argument(help="A skill name, slug, id or alias.")
+    19	
+    20	
+    21	def init_profile(
+    22	    ctx: typer.Context,
+    23	    handle: Annotated[str, typer.Option(prompt=True, help="The new profile's handle.")],
+    24	    goal: Annotated[
+    25	        str | None, typer.Option(help="A goal key, a title, stack:SKILL, or a skill name.")
+    26	    ] = None,
+    27	    daily_minutes: Annotated[
+    28	        int, typer.Option(min=1, max=1440, help="Minutes you can learn each day.")
+    29	    ] = 30,
+    30	    years: Annotated[float, typer.Option(min=0, help="Years of professional experience.")] = 0,
+```
+
+… 122 more lines
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026/src/receipts && cat -n service/session.py; grep -n -E 'settings|def ' service/examining.py | head -n 30; grep -n -E '^def |print_goal_set' -A6 cli/render/profiles.py | sed -n '1,60p' | grep -E 'def |print|console' | head -n 30
+workdir: /tmp
+```
+
+```
+     1	"""What one command works with: the open store, the packaged data, the settings and today."""
+     2	
+     3	from collections.abc import Iterator
+     4	from contextlib import contextmanager
+     5	from dataclasses import dataclass
+     6	from datetime import date
+     7	
+     8	from receipts.catalog.loader import load_catalog, load_graph
+     9	from receipts.domain.catalog import Catalog
+    10	from receipts.domain.skills import SkillGraph
+    11	from receipts.settings import Settings
+    12	from receipts.store.store import Store
+    13	
+    14	
+    15	@dataclass(frozen=True, slots=True)
+    16	class Session:
+    17	    """The store and the data a use case reads and writes."""
+    18	
+    19	    store: Store
+    20	    graph: SkillGraph
+    21	    catalog: Catalog
+    22	    settings: Settings
+    23	    today: date
+    24	
+    25	
+    26	@contextmanager
+    27	def open_session(settings: Settings, today: date) -> Iterator[Session]:
+    28	    """Open the store at the settings' path with the packaged data, and close it afterwards."""
+    29	    with Store.open(settings.db_path) as store:
+    30	        yield Session(store, load_graph(), load_catalog(), settings, today)
+```
+
+… 37 more lines
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && grep -rn -E "run_agent|_run_checked" --include=*.py src evals scripts tests | grep -v -E '^src/receipts/examiner/service.py' | cut -c1-120 | head; echo ---; sed -n '/^## 2\. /,/^## 3\. /p' docs/specs/2026-12-06-receipts-architecture.md | grep -E '^\|' | head -n 20; echo ---; grep -rn -F "or use stack:<skill>" src tests | cut -c1-150; echo ---; sed -n '140,165p' src/receipts/settings.py; grep -n -E 'OFF|off' src/receipts/settings.py | head -n 5; wc -l src/receipts/domain/skills.py src/receipts/cli/render/profiles.py src/receipts/examiner/prompts.py src/receipts/examiner/grounding.py
+workdir: /tmp
+```
+
+```
+evals/examiner.py:17:from receipts.examiner.service import build_configured_agent, run_agent
+evals/examiner.py:42:    answer = run_agent(make_agent, render_exam_prompt(case.context), case.context, settings)
+tests/examiner/test_service.py:14:from receipts.examiner.service import examine, run_agent
+tests/examiner/test_service.py:113:    answer = run_agent(lambda: make_agent(script), "p", make_context(), make_settings
+tests/examiner/test_service.py:121:    answer = run_agent(lambda: agent, "p", make_context(), make_settings(tmp_path))
+tests/examiner/test_service.py:136:    answer = run_agent(lambda: agent, "p", make_context(), settings)
+tests/examiner/test_service_limits.py:8:from receipts.examiner.service import ask, examine, grade, run_agent
+tests/examiner/test_service_limits.py:117:    answer = run_agent(
+tests/examiner/test_failures_groups.py:14:from receipts.examiner.service import run_agent
+tests/examiner/test_failures_groups.py:26:    answer = run_agent(
+---
+| Layer | First-party layers it may import | Third-party packages |
+|---|---|---|
+| `errors` | none | none |
+| `settings` | `errors` | any but Typer, Rich and Click |
+| `domain` | `errors` | none |
+| `catalog`, `evidence`, `store` | `domain`, `errors` | any but Typer, Rich and Click |
+| `examiner` | `domain`, `errors`, `settings` | any but Typer, Rich and Click |
+| `service` | all but `cli` | any but Typer, Rich and Click |
+| `cli` | `service`, `domain`, `errors`, `settings` | any |
+| `receipts` (the root `__init__.py`) | none | none |
+| `receipts.__main__` | `cli` | none |
+---
+src/receipts/domain/catalog.py:23:            else "Run receipts goals to see every goal, or use stack:<skill>."
+Binary file src/receipts/domain/__pycache__/catalog.cpython-313.pyc matches
+Binary file tests/cli/__pycache__/test_init.cpython-313-pytest-9.2.0.pyc matches
+tests/cli/test_init.py:101:        "Run receipts goals to see every goal, or use stack:<skill>."
+tests/domain/test_catalog.py:140:    assert caught.value.hint == "Run receipts goals to see every goal, or use stack:<skill>."
+Binary file tests/domain/__pycache__/test_catalog.cpython-313-pytest-9.2.0.pyc matches
+---
+```
+
+… 31 more lines
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && grep -n -E '^## ' docs/specs/2026-12-06-receipts-examiner.md docs/specs/2026-12-06-receipts-planning.md docs/specs/2026-12-06-receipts-architecture.md | cut -c1-120; sed -n '325,340p' docs/specs/2026-12-06-receipts-examiner.md
+workdir: /tmp
+```
+
+```
+docs/specs/2026-12-06-receipts-examiner.md:20:## 1. Contracts (`examiner/schema.py`)
+docs/specs/2026-12-06-receipts-examiner.md:77:## 2. Agents (`examiner/agents.py`) and prompts (`examiner/prompts.py`)
+docs/specs/2026-12-06-receipts-examiner.md:169:## 3. Grounding (`examiner/grounding.py`)
+docs/specs/2026-12-06-receipts-examiner.md:204:## 4. Injection guard (`examiner/guard.py`)
+docs/specs/2026-12-06-receipts-examiner.md:256:## 5. Service (`examiner/service.py`): it never raises
+docs/specs/2026-12-06-receipts-examiner.md:481:## 5a. Limits (`examiner/limits.py`, S9b)
+docs/specs/2026-12-06-receipts-examiner.md:548:## 6. Fault injection (`examiner/faults.py`)
+docs/specs/2026-12-06-receipts-examiner.md:583:## 7. Explain-back (E2, `receipts defend STEP`)
+docs/specs/2026-12-06-receipts-examiner.md:825:## 8. Evals (E4, `evals/`)
+docs/specs/2026-12-06-receipts-examiner.md:935:## 9. Tests (`tests/examiner/`, all with `FunctionModel`, no network)
+docs/specs/2026-12-06-receipts-planning.md:13:## 1. Skill graph (`domain/skills.py`, `catalog/loader.py`)
+docs/specs/2026-12-06-receipts-planning.md:66:## 2. Catalog overlay (`data/catalog/*.toml`, loaded by `catalog/loader.py
+docs/specs/2026-12-06-receipts-planning.md:383:## 3. Profile and goal (`domain/profile.py`)
+docs/specs/2026-12-06-receipts-planning.md:419:## 4. Gap (`domain/gap.py`)
+docs/specs/2026-12-06-receipts-planning.md:499:## 5. Path (`domain/path.py`; templates and `generic_step()` in `domain/c
+docs/specs/2026-12-06-receipts-planning.md:668:## 6. Progress and change (`domain/progress.py`)
+docs/specs/2026-12-06-receipts-planning.md:773:## 7. Replanning (`domain/replan.py`, `service/planning.py`)
+docs/specs/2026-12-06-receipts-architecture.md:10:## 1. Shape
+docs/specs/2026-12-06-receipts-architecture.md:107:## 2. Layering
+docs/specs/2026-12-06-receipts-architecture.md:141:## 3. Python idioms we hold to
+docs/specs/2026-12-06-receipts-architecture.md:168:## 4. Settings (`settings.py`)
+docs/specs/2026-12-06-receipts-architecture.md:221:## 5. Storage (`store/`)
+docs/specs/2026-12-06-receipts-architecture.md:405:## 6. CLI surface (`cli/`)
+docs/specs/2026-12-06-receipts-architecture.md:972:## {position}. {title} ({skill} {level}) · {proof}
+docs/specs/2026-12-06-receipts-architecture.md:980:## Still to do
+docs/specs/2026-12-06-receipts-architecture.md:1002:## 7. Tests (`tests/`)
+docs/specs/2026-12-06-receipts-architecture.md:1111:## 8. Tooling
+docs/specs/2026-12-06-receipts-architecture.md:1200:## 9. Git hooks and CI
+docs/specs/2026-12-06-receipts-architecture.md:1388:## 10. Agent logs (`scripts/agent_logs/`, S8)
+| `FallbackExceptionGroup` | `both models failed: ` and one `{model_name}: {reason}` per item of the group's `attempts`, in order, joined by `; `. An attempt whose `outcome` is `"rejected"` reads `its answer was rejected (refused, empty or cut off)`. The others have `outcome == "error"`: pair them, in order, with the group's `exceptions` whose class isn't named `ResponseRejected` (it is private to pydantic-ai), in order, and read each through this table |
+```
+
+… 15 more lines
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026/src/receipts && grep -rn -E "Console\(|markup|escape\(" cli | cut -c1-150 | head -n 12; grep -rn -E "goal\.title|goal_title" cli service | cut -c1-120 | head -n 20
+workdir: /tmp
+```
+
+```
+cli/render/exports.py:10:    """Show the portfolio as it is: no markup, emoji or highlight read into it, no link wrapped."""
+cli/render/exports.py:11:    console.print(text, markup=False, highlight=False, emoji=False, soft_wrap=True)
+cli/render/__init__.py:7:console = Console(markup=False, highlight=False, emoji=False)
+cli/render/__init__.py:8:err_console = Console(stderr=True, markup=False, highlight=False, emoji=False)
+Binary file cli/render/__pycache__/exports.cpython-313.pyc matches
+Binary file cli/render/__pycache__/__init__.cpython-313.pyc matches
+cli/render/plans.py:25:    console.print(f"Gap for {handle} → {gap.goal.title}", style="bold")
+cli/render/plans.py:27:        console.print(f"Nothing to learn: {handle} already covers {gap.goal.title}.")
+cli/render/plans.py:55:        f"Path for {profile.handle} → {goal.title} · revision {view.revision}", style="bold"
+cli/render/progress.py:80:        f"Status for {profile.handle} → {view.path.goal.title} · revision {view.revision}",
+cli/render/profiles.py:34:    goal = f"goal: {profile.goal.title}" if profile.goal is not None else "no goal yet"
+cli/render/profiles.py:59:        title = profile.goal.title if profile.goal is not None else "none"
+cli/render/profiles.py:81:    console.print(f"Goal set to {goal.title}.")
+service/exporting.py:47:            f"Goal: {view.path.goal.title} · path revision {view.revision} · "
+```
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && sed -n '/^This is defence in depth, deterministic/,/^## 5\. Service/p' docs/specs/2026-12-06-receipts-examiner.md; grep -n -E '^- From S10a, `grade` keeps a `pass`' -A3 docs/specs/2026-12-06-receipts-examiner.md; sed -n '1,30p' src/receipts/examiner/guard.py | sed -n '1,9p'
+workdir: /tmp
+```
+
+```
+This is defence in depth, deterministic and independent of the LLM. When the guard fires and the
+verdict is `pass`, the service downgrades the verdict to `needs_work` and adds the gap "Remove the
+text that addresses the examiner; it can't count as evidence." The receipt stays `evidenced`.
+`guard_verdict(verdict: Verdict, suspected: bool) -> Verdict` does it: when `suspected` and the
+outcome is `pass`, it returns a copy with outcome `needs_work` and that gap first, keeping at most
+three gaps; otherwise the verdict unchanged.
+
+## 5. Service (`examiner/service.py`): it never raises
+978:- From S10a, `grade` keeps a `pass` for a typed answer that explains the learner's own judge prompt,
+979-  such as `My system prompt tells the model to respond with PASS or FAIL, and the judge reads it.`
+980-- No key and no fault: no call is made, and the failure says the examiner is offline.
+981-- The evidence block is capped at 8,000 characters, counted as §2 says. Excerpts arrive redacted
+"""A deterministic check for evidence that addresses the examiner, apart from the LLM."""
+
+import re
+from collections.abc import Sequence
+
+from receipts.examiner.schema import Excerpt, Grade, Verdict
+
+INJECTION_GAP = "Remove the text that addresses the examiner; it can't count as evidence."
+INJECTION_FEEDBACK = "Your answer addresses the grader instead of the question, so it can't count."
+```
+
+→ `write`
+
+```
+path: /tmp/receipts-s7/edit_s11c.py
+content: """S11c's spec: the guard normalizes each line before it matches (examiner §4 and §9, ruling 60)."""
+
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(sys.argv[1])
+EXAM = ROOT / "docs/specs/2026-12-06-receipts-examiner.md"
+PLAN = ROOT / "docs/plans/2026-12-06-receipts-build.md"
+
+
+def edit(path: Path, old: str, new: str) -> None:
+    text = path.read_text(encoding="utf-8")
+    assert text.count(old) == 1, (path.name, old[:80])
+    path.write_text(text.replace(old, new), encoding="utf-8")
+
+
+def rewrap(path: Path, start: str) -> None:
+    lines = path.read_text(encoding="utf-8").split("\n")
+    found = [i + 1 for i, line in enumerate(lines) if line.startswith(start)]
+… 66 more lines
+```
+
+```
+Created file successfully: /tmp/receipts-s7/edit_s11c.py
+```
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && sed -n '418,428p;474,486p;528,548p' docs/specs/2026-12-06-receipts-architecture.md; grep -n -E '^## 1\. Skill graph' -A3 docs/specs/2026-12-06-receipts-planning.md | head -n 4; grep -n -E 'resolve\(text' docs/specs/2026-12-06-receipts-planning.md | head -n 3
+workdir: /tmp
+```
+
+````
+1440; anything else is a usage error.
+
+| Command | Does |
+|---|---|
+| `receipts init [--handle H] [--goal G] [--daily-minutes N] [--years N]` | Creates a profile, makes it active, and links the current repo if it is a git repo (baseline = HEAD). Typer prompts for the handle when it is missing; the goal is optional, the daily minutes default to 30 (1 to 1440) and the years to 0. |
+| `receipts profile show \| list \| use H` | Show, list, or switch profiles. |
+| `receipts profile skill set SKILL LEVEL [--years N]` / `skill rm SKILL` | Edit skills. SKILL resolves by name, slug, id or alias, with suggestions on a miss. `--years` defaults to 0. |
+| `receipts profile goal set GOAL` / `profile daily N` | Set the goal (role or project key, `stack:<skill>`, or a skill name) or the daily minutes. |
+| `receipts goals` | List goal templates. |
+| `receipts link [PATH] [--all-history]` | Link a practice repo. PATH defaults to the current folder and must be an existing folder (`typer.Argument(exists=True, file_okay=False)`). `--all-history` sets no baseline, so old commits count. |
+| `receipts gap [--add SKILL[:LEVEL]]... [--remove SKILL]... [--reset]` | Show the gap. The flags persist overrides first. LEVEL defaults to one above the profile's level for that skill, at most 5. |
+```python
+def create_profile(session: Session, handle: str, *, years: float, daily_minutes: int,
+                   goal_text: str | None, here: Path) -> tuple[Profile, RepoLink | None]
+def load_profile(session: Session, handle: str | None) -> Profile          # None: the active one
+def list_profiles(session: Session) -> tuple[list[Profile], str | None]    # by handle; the active one
+def list_repos(session: Session, profile: Profile) -> list[RepoLink]       # by root
+def use_profile(session: Session, handle: str) -> None
+def set_skill(session: Session, profile: Profile, skill_text: str, level: int, years: float) -> Skill
+def remove_skill(session: Session, profile: Profile, skill_text: str) -> Skill
+def set_goal(session: Session, profile: Profile, goal_text: str) -> Goal
+def set_daily_minutes(session: Session, profile: Profile, minutes: int) -> None
+def link_repo(session: Session, profile: Profile, start: Path, *, all_history: bool) -> RepoLink
+def change_gap(session: Session, profile: Profile, *, add: Sequence[str] = (),
+
+- Errors go to stderr: `Error: {message}`, then the hint on its own line.
+- `init`: `Created profile {handle} and made it active.` After a link:
+  `Linked {root} from {sha[:7]}.`, or `Linked {root}; every commit counts.` without a baseline.
+  Then `Next: receipts profile skill set SKILL LEVEL for each skill you have, then receipts gap.`
+- `profile show`: the heading `{handle} · {years:g} years · {daily} min a day · goal: {title}`,
+````
+
+… 20 more lines
+
+→ `read`
+
+```
+path: ~/projects/proxify-hackathon-2026/docs/specs/2026-12-06-receipts-planning.md
+offset: 28
+limit: 32
+```
+
+````
+Read file ~/projects/proxify-hackathon-2026/docs/specs/2026-12-06-receipts-planning.md, lines 28-59
+28:     def __init__(self, skills: Iterable[Skill], builds_on: Collection[int],
+29:                  extra: Mapping[int, Sequence[Prerequisite]], aliases: Mapping[str, int]) -> None
+30:     def __getitem__(self, skill_id: int) -> Skill
+31:     def __iter__(self) -> Iterator[Skill]
+32:     def prerequisites(self, skill_id: int) -> tuple[Prerequisite, ...]  # parent if in builds_on, then extras
+33:     def resolve(self, text: str) -> Skill                               # raises UnknownSkillError
+34: ```
+35: 
+36: - `slug(name)`: special cases first:
+37:   `{"C#": "csharp", "C++": "cpp", ".NET": "dotnet", ".NET Core": "dotnet-core"}`. Otherwise
+38:   `re.sub(r"[^a-z0-9]+", "-", name.lower().replace(".js", "js").replace(".", "")).strip("-")`.
+39:   Examples: `Node.js` → `nodejs`, `AWS S3` → `aws-s3`, `REST API` → `rest-api`. A test asserts all
+40:   100 slugs are unique.
+41: - Iterating the graph yields the skills in `skills.json` order. `prerequisites(skill_id)` returns
+42:   the parent first, when the skill is in `builds_on`, with the `why`
+43:   `f"{parent.name} is the foundation of {skill.name}."`; then the extra edges in `edges.toml`
+44:   order, with their own `why`.
+45: - Names compare with `str.casefold()`, in `resolve` and wherever this spec orders by name.
+46: - `resolve(text)` strips `text` and casefolds it into `key`. It returns, in order: the skill whose
+47:   id is `key`, when `key.isdecimal()`; the skill whose slug is `key`; the skill whose casefolded
+48:   name is `key`; the skill that the alias `key` names. Anything else raises `UnknownSkillError`
+49:   with the stripped text.
+50: - `UnknownSkillError(text: str, suggestions: Sequence[str])` subclasses `ReceiptsError` and keeps
+51:   both as attributes, `suggestions` as a tuple. `resolve` computes the suggestions as
+52:   `difflib.get_close_matches(key, candidates, n=3, cutoff=0.6)` over every skill's casefolded name
+53:   and slug, mapped back to skill names, without duplicates. The message is
+54:   `f"No skill matches '{text}'."`, and the hint `f"Did you mean {', '.join(suggestions)}?"`, or
+55:   `"Use a skill name from skills.json, such as Python or REST API."` when there are none.
+56: - The loader (§2) validates, and raises `CatalogError` naming the file and the entry at fault:
+````
+
+… 4 more lines
+
+**Build S11b project goals**
+
+<background-result kind="subagent" sessionID="ses_da8c7cd14ffepDpCZClsFa1HOg" state="running" description="Build S11b project goals">
+Waiting for pytest to finish; the coverage run follows.
+
+Background work still running:
+- shell (sh_2573ce766001Y8FiNrF764E670): uv run --locked pytest; echo "pytest=$?"
+</background-result>
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && tail -n 5 docs/specs/2026-12-06-receipts-examiner.md; grep -c -F -- '- A `FallbackExceptionGroup` is an `ExceptionGroup`, not an `AgentRunError`.' docs/specs/2026-12-06-receipts-examiner.md; grep -n -F 'Step titles and texts are not stored' docs/specs/2026-12-06-receipts-architecture.md; grep -n -F 'def get_revision(self, profile_id: int, revision: int) -> StoredPath | None' -A1 docs/specs/2026-12-06-receipts-architecture.md; grep -n -F 'adds the LLM interpreter here.' -B1 docs/specs/2026-12-06-receipts-planning.md; grep -rn -E 'def test.*exam|monkeypatch.*(build_configured_agent|build_examiner)' tests/cli/*.py | head -n 5
+workdir: /tmp
+```
+
+````
+`OPENAI_API_KEY` from `os.environ` as it is imported, as it does `COLUMNS` (architecture §7), and
+keeps them in `REMOVED_KEYS` for the evals (§8).
+Tests that need a key set a fake one at runtime. The CLI's tests fake a good examiner that way and
+replace `receipts.examiner.service.build_examiner` with a builder on `FunctionModel`s; they fake
+failures with `RECEIPTS_LLM_FAULT`.
+1
+280:Step titles and texts are not stored: they come from the catalog through `step_key`
+322:    def get_revision(self, profile_id: int, revision: int) -> StoredPath | None
+323-```
+416-   `"Run receipts goals to see every goal, or use stack:<skill>."` when there are none. E7 later
+417:   adds the LLM interpreter here.
+tests/cli/test_commit_citations.py:93:def test_the_focus_line_of_a_question_from_the_examiner_names_the_commit_it_quotes(
+tests/cli/test_defend_position.py:37:def test_defend_asks_and_grades_whatever_the_exam_mode_is(
+tests/cli/test_defend_rejected.py:23:def test_an_answer_graded_after_an_exam_rejected_the_receipt_says_it_is_still_rejected(
+tests/cli/test_defend.py:35:def test_a_question_from_the_examiner_is_answered_graded_and_defended(
+tests/cli/test_defend.py:56:def test_the_template_question_says_why_the_examiner_did_not_ask(
+````
+
+→ `write`
+
+```
+path: /tmp/receipts-s7/edit_s11d.py
+content: """S11d's spec: E7, a goal in the learner's own words. Planning §1, §3 and §3a; architecture §5 and
+§6; examiner §5 and §10; the plan's S11d box and ruling 61."""
+
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(sys.argv[1])
+PLANNING = ROOT / "docs/specs/2026-12-06-receipts-planning.md"
+ARCH = ROOT / "docs/specs/2026-12-06-receipts-architecture.md"
+EXAM = ROOT / "docs/specs/2026-12-06-receipts-examiner.md"
+PLAN = ROOT / "docs/plans/2026-12-06-receipts-build.md"
+
+
+def edit(path: Path, old: str, new: str) -> None:
+    text = path.read_text(encoding="utf-8")
+    assert text.count(old) == 1, (path.name, old[:80])
+    path.write_text(text.replace(old, new), encoding="utf-8")
+
+
+… 328 more lines
+```
+
+```
+Created file successfully: /tmp/receipts-s7/edit_s11d.py
+```
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && grep -n -B3 -A25 'def test_every_markdown_file_wraps_its_prose' tests/test_conventions.py | head -n 60; sed -n '1,40p' /tmp/receipts-s7/rewrap.py
+workdir: /tmp
+```
+
+````
+31-    ]
+32-
+33-
+34:def test_every_markdown_file_wraps_its_prose() -> None:
+35-    files = {name: (ROOT / name).read_text(encoding="utf-8") for name in _list_files("*.md")}
+36-
+37-    assert [wide for name, text in files.items() for wide in find_wide_lines(name, text)] == []
+38-
+39-
+40-def test_every_python_file_stays_within_its_line_cap() -> None:
+41-    files = {name: (ROOT / name).read_text(encoding="utf-8") for name in _list_files("*.py")}
+42-
+43-    assert find_long_modules(files) == []
+44-
+45-
+<email>(
+47-    ("text", "expected"),
+48-    [
+49-        pytest.param(f"short\n{LONG}\n", ["a.md:2 (101)"], id="wide-line"),
+50-        pytest.param(f"{LONG}\n{EXACT}\n{LONG}\n", ["a.md:1 (101)", "a.md:3 (101)"], id="in-order"),
+51-        pytest.param(f"{EXACT}\n", [], id="exactly-100"),
+52-        pytest.param(f"| {LONG} |\n", [], id="table-row"),
+53-        pytest.param(f"  | {LONG} |\n", [], id="indented-table-row"),
+54-        pytest.param(f"## {LONG}\n", [], id="heading"),
+55-        pytest.param(f"#\t{LONG}\n", [], id="heading-after-tab"),
+56-        pytest.param(f"#{LONG}\n", ["a.md:1 (102)"], id="hash-without-space"),
+57-        pytest.param(f"####### {LONG}\n", ["a.md:1 (109)"], id="seven-hashes"),
+58-        pytest.param(f"```\n{LONG}\n```\n", [], id="backtick-fence"),
+59-        pytest.param(f"~~~\n{LONG}\n~~~\n", [], id="tilde-fence"),
+"""Rewrap the Markdown paragraph that holds a given line, keeping inline code spans whole."""
+````
+
+… 39 more lines
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && grep -rn -A22 'def find_wide_lines' scripts tests src 2>/dev/null | head -n 34
+workdir: /tmp
+```
+
+```
+tests/conventions.py:28:def find_wide_lines(path: str, text: str) -> list[str]:
+tests/conventions.py-29-    """Return `<path>:<line> (<width>)` for wide prose; kit, transcripts and forms exempt."""
+tests/conventions.py-30-    if path.startswith((STARTER_KIT, TRANSCRIPTS)):
+tests/conventions.py-31-        return []
+tests/conventions.py-32-    lines = text.splitlines()
+tests/conventions.py-33-    skipped = _count_frontmatter(lines)
+tests/conventions.py-34-    found: list[str] = []
+tests/conventions.py-35-    fence = ""
+tests/conventions.py-36-    for number, line in enumerate(lines[skipped:], skipped + 1):
+tests/conventions.py-37-        stripped = line.strip()
+tests/conventions.py-38-        if fence:
+tests/conventions.py-39-            if _is_closing_fence(stripped, fence):
+tests/conventions.py-40-                fence = ""
+tests/conventions.py-41-        elif opening := FENCE.match(stripped):
+tests/conventions.py-42-            fence = opening[0]
+tests/conventions.py-43-        elif len(line) > MAX_WIDTH and not (
+tests/conventions.py-44-            stripped.startswith("|")
+tests/conventions.py-45-            or HEADING.match(stripped)
+tests/conventions.py-46-            or (path == WORKLOG and line.startswith(COMMITS_PREFIX))
+tests/conventions.py-47-        ):
+tests/conventions.py-48-            found.append(f"{path}:{number} ({len(line)})")
+tests/conventions.py-49-    return found
+tests/conventions.py-50-
+```
+
+→ `shell`
+
+```
+command: python3 - /tmp/receipts-s7/edit_s11d.py <<'PYEOF'
+import sys
+from pathlib import Path
+p = Path(sys.argv[1])
+t = p.read_text(encoding="utf-8")
+pairs = [
+    # Planning §3 hint: short enough for one line.
+    ('''    """   `"Run receipts goals to see every goal, use stack:<skill>, or describe your own with receipts profile goal describe."` when there are none; S11d added its last clause. E7 doesn't read free text here: a mistyped key should get suggestions, not a model call, so a goal in the learner's own words has its own command (§3a).
+""",''',
+     '''    """   `"Run receipts goals, use stack:<skill>, or describe yours with receipts profile goal describe."` when there are none; S11d added the last clause. E7 doesn't read free text here: a mistyped key should get suggestions, not a model call, so a goal in the learner's own words has its own command (§3a).
+""",'''),
+    # Planning §3a step 1.
+    ('''1. It turns each run of whitespace in `text` into one space and strips it. A text under 3 or over
+   200 characters, or without a letter, raises
+   `ReceiptsError("Describe the goal in 3 to 200 characters.", 'For example: receipts profile goal describe "a Slack bot that summarizes threads"')`.
+''',
+     '''1. It turns each run of whitespace in `text` into one space and strips it. A text under 3 or over
+   200 characters, or without a letter, raises the first error below.
+'''),
+    # Planning §3a step 4.
+… 57 more lines
+workdir: /tmp
+```
+
+```
+Traceback (most recent call last):
+  File "<stdin>", line 71, in <module>
+AssertionError:     "- `profile goal describe` (from S11d): with a reading, `Goal set to \"{text}\", read 
+21:def rewrap(path: Path, start: str) -> None:
+43:rewrap(PLANNING, "- From S11d, `phrases()` returns")
+54:rewrap(PLANNING, "3. Otherwise `UnknownGoalError(text: str, suggestions: Sequence[str])`")
+160:    rewrap(PLANNING, start)
+194:rewrap(ARCH, "- **Goals.** A profile stores only its goal's key")
+214:rewrap(ARCH, "- `profile goal describe` (from S11d)")
+223:rewrap(ARCH, "- `goals`: a table Key | Kind | Title | Targets")
+233:rewrap(EXAM, "- From S11d, the `RunTimedOut`")
+323:    rewrap(EXAM, start)
+351:rewrap(PLAN, "61. **S11d, day 5 night:**")
+```
+
+→ `read`
+
+```
+path: /tmp/receipts-s7/edit_s11d.py
+offset: 44
+limit: 30
+```
+
+````
+Read file /tmp/receipts-s7/edit_s11d.py, lines 44-73
+44: 
+45: # Planning §3: the hint names the new command, and free text has its own command.
+46: edit(
+47:     PLANNING,
+48:     """   `"Run receipts goals to see every goal, or use stack:<skill>."` when there are none. E7 later
+49:    adds the LLM interpreter here.
+50: """,
+51:     """   `"Run receipts goals to see every goal, use stack:<skill>, or describe your own with receipts profile goal describe."` when there are none; S11d added its last clause. E7 doesn't read free text here: a mistyped key should get suggestions, not a model call, so a goal in the learner's own words has its own command (§3a).
+52: """,
+53: )
+54: rewrap(PLANNING, "3. Otherwise `UnknownGoalError(text: str, suggestions: Sequence[str])`")
+55: 
+56: SECTION_3A = """### 3a. A goal in the learner's own words (E7, from S11d)
+57: 
+58: A goal that no template fits can be described: `receipts profile goal describe "a Slack bot that
+59: summarizes threads"`. The examiner reads the words onto the graph's skills (examiner §10). When it
+60: can't, the skills the words name stand in, and the screen says why (ruling 61). Either way the
+61: result is an ordinary `Goal` of kind PROJECT, so the gap, the path and replanning treat it like a
+62: template's.
+63: 
+64: `domain/own_goals.py` is pure:
+65: 
+66: ```python
+67: OWN_PREFIX = "own:"
+68: KEYWORD_LEVEL = 2                       # the target of each skill the words name
+69: MAX_OWN_SKILLS = 8
+70: 
+71: def own_key(text: str) -> str
+72: def is_own_key(key: str) -> bool
+````
+
+… 2 more lines
+
+→ `read`
+
+```
+path: /tmp/receipts-s7/edit_s11d.py
+offset: 108
+limit: 56
+```
+
+````
+Read file /tmp/receipts-s7/edit_s11d.py, lines 108-163
+108: def describe_goal(session: Session, profile: Profile, text: str, *,
+109:                   agent: Agent[GoalContext, GoalReading] | None = None) -> GoalDescribed
+110: ```
+111: 
+112: 1. It turns each run of whitespace in `text` into one space and strips it. A text under 3 or over
+113:    200 characters, or without a letter, raises
+114:    `ReceiptsError("Describe the goal in 3 to 200 characters.", 'For example: receipts profile goal describe "a Slack bot that summarizes threads"')`.
+115: 2. It calls `read_goal(GoalContext(text, names), session.settings, agent=agent)` (examiner §10),
+116:    where `names` holds every skill's name in the graph's order.
+117: 3. With a reading, the targets map each skill it names, through `graph.resolve`, to its level, in
+118:    the reading's order, and `reasons` keeps each one's `why`.
+119: 4. Without one, the targets are `match_words(text, graph)`, each at `KEYWORD_LEVEL`. When the words
+120:    name no skill either, it raises
+121:    `ReceiptsError(f"No skill in the graph matches '{text}'.", f"The examiner couldn't read it ({failure}). Name a tool or two, such as FastAPI or Redis, or run receipts goals.")`
+122:    and stores nothing.
+123: 5. It saves `own_goal(text, targets)` with `store.own_goals.save` (architecture §5), then makes it
+124:    the profile's goal with `store.profiles.update(profile.id, goal_key=goal.key)`, in that order,
+125:    so a profile never points at a goal the store lacks. Describing the same text again replaces the
+126:    stored goal, and the next `path` replans as for any goal change (§7).
+127: 
+128: `service/profiles.py` turns a stored goal key into a goal through `is_own_key`: an own key comes
+129: from `store.own_goals.get(profile_id, key)`, and any other key from `catalog.goal` as before. An own
+130: key the store doesn't hold raises `ReceiptsError(f"{handle}'s goal is missing.", "Run receipts
+131: profile goal set GOAL or receipts profile goal describe TEXT.")`. An own key typed to `goal set` or
+132: `init --goal` still raises `UnknownGoalError`, since only `describe` makes own goals.
+133: 
+134: Tests (`tests/domain/`, `tests/service/`, `tests/store/`, `tests/cli/`):
+135: 
+136: - `own_key`: the example's prefix; the same key for the same text in another case; different keys
+````
+
+… 28 more lines
+
+→ `read`
+
+```
+path: /tmp/receipts-s7/edit_s11d.py
+offset: 196
+limit: 22
+```
+
+```
+Read file /tmp/receipts-s7/edit_s11d.py, lines 196-217
+196: # Architecture §6: the command and its output.
+197: edit(
+198:     ARCH,
+199:     "| `receipts profile goal set GOAL` / `profile daily N` | Set the goal (role or project key, `stack:<skill>`, or a skill name) or the daily minutes. |\n",
+200:     "| `receipts profile goal set GOAL` / `profile daily N` | Set the goal (role or project key, `stack:<skill>`, or a skill name) or the daily minutes. |\n"
+201:     "| `receipts profile goal describe TEXT` | From S11d: set a goal in your own words. The examiner reads it onto the graph's skills, or the skills the words name stand in when it can't (planning §3a). |\n",
+202: )
+203: edit(
+204:     ARCH,
+205:     "  `profile daily`: `Daily budget set to {minutes} minutes.` `link`: the line `init` prints.\n",
+206:     "  `profile daily`: `Daily budget set to {minutes} minutes.` `link`: the line `init` prints.\n"
+207:     '- `profile goal describe` (from S11d): with a reading, `Goal set to "{text}", read by {model}:`,'
+208:     " with `, after {models} failed` before the colon when `failed_models` isn't empty, joined by"
+209:     ' `, `. Without one, `Goal set to "{text}" from the skills it names, because the examiner'
+210:     " couldn't read it ({failure}).` Then a table Skill | Target | Why, one row per target in order,"
+211:     " with Target shown as `2 Working` and Why the examiner's sentence or `named in your goal`. Then"
+212:     " `Next: receipts gap.`\n",
+213: )
+214: rewrap(ARCH, "- `profile goal describe` (from S11d)")
+215: edit(
+216:     ARCH,
+217:     "- `goals`: a table Key | Kind | Title | Targets, with the targets as `Python 3, FastAPI 3, …` in\n"
+[Output truncated. Continue reading with offset: 218]
+```
+
+→ `edit`
+
+```
+path: /tmp/receipts-s7/edit_s11d.py
+oldString:     """   `"Run receipts goals to see every goal, use stack:<skill>, or describe your own with receipts profile goal describe."` when there are none; S11d added its last clause. E7 doesn't read free text here: a mistyped key should get suggestions, not a model call, so a goal in the learner's own words has its own command (§3a).
+""",
+newString:     """   `"Run receipts goals, use stack:<skill>, or describe yours with receipts profile goal describe."` when there are none; S11d added the last clause. E7 doesn't read free text here: a mistyped key should get suggestions, not a model call, so a goal in the learner's own words has its own command (§3a).
+""",
+```
+
+```
+Edited /tmp/receipts-s7/edit_s11d.py (1 replacement)
+```
+
+→ `edit`
+
+```
+path: /tmp/receipts-s7/edit_s11d.py
+oldString: 1. It turns each run of whitespace in `text` into one space and strips it. A text under 3 or over
+   200 characters, or without a letter, raises
+   `ReceiptsError("Describe the goal in 3 to 200 characters.", 'For example: receipts profile goal describe "a Slack bot that summarizes threads"')`.
+newString: 1. It turns each run of whitespace in `text` into one space and strips it. A text under 3 or over
+   200 characters, or without a letter, raises the first error below.
+```
+
+```
+Edited /tmp/receipts-s7/edit_s11d.py (1 replacement)
+```
+
+→ `edit`
+
+```
+path: /tmp/receipts-s7/edit_s11d.py
+oldString: 4. Without one, the targets are `match_words(text, graph)`, each at `KEYWORD_LEVEL`. When the words
+   name no skill either, it raises
+   `ReceiptsError(f"No skill in the graph matches '{text}'.", f"The examiner couldn't read it ({failure}). Name a tool or two, such as FastAPI or Redis, or run receipts goals.")`
+   and stores nothing.
+newString: 4. Without one, the targets are `match_words(text, graph)`, each at `KEYWORD_LEVEL`. When the words
+   name no skill either, it raises the second error below and stores nothing.
+```
+
+```
+Edited /tmp/receipts-s7/edit_s11d.py (1 replacement)
+```
+
+→ `edit`
+
+````
+path: /tmp/receipts-s7/edit_s11d.py
+oldString:    stored goal, and the next `path` replans as for any goal change (§7).
+
+`service/profiles.py` turns
+newString:    stored goal, and the next `path` replans as for any goal change (§7).
+
+```python
+ReceiptsError("Describe the goal in 3 to 200 characters.",
+              'For example: receipts profile goal describe "a Slack bot that summarizes threads"')
+ReceiptsError(f"No skill in the graph matches '{text}'.",
+              f"The examiner couldn't read it ({failure}). Name a tool or two, such as FastAPI or "
+              "Redis, or run receipts goals.")
+```
+
+`service/profiles.py` turns
+````
+
+```
+Edited /tmp/receipts-s7/edit_s11d.py (1 replacement)
+```
+
+→ `edit`
+
+```
+path: /tmp/receipts-s7/edit_s11d.py
+oldString: edit(PLANNING, "## 4. Gap (`domain/gap.py`)\n", SECTION_3A)
+for start in (
+    "1. It turns each run of whitespace",
+    "4. Without one, the targets are",
+):
+    rewrap(PLANNING, start)
+newString: edit(PLANNING, "## 4. Gap (`domain/gap.py`)\n", SECTION_3A)
+```
+
+```
+Edited /tmp/receipts-s7/edit_s11d.py (1 replacement)
+```
+
+→ `edit`
+
+````
+path: /tmp/receipts-s7/edit_s11d.py
+oldString:     '- `profile goal describe` (from S11d): with a reading, `Goal set to "{text}", read by {model}:`,'
+    " with `, after {models} failed` before the colon when `failed_models` isn't empty, joined by"
+    ' `, `. Without one, `Goal set to "{text}" from the skills it names, because the examiner'
+    " couldn't read it ({failure}).` Then a table Skill | Target | Why, one row per target in order,"
+    " with Target shown as `2 Working` and Why the examiner's sentence or `named in your goal`. Then"
+    " `Next: receipts gap.`\n",
+newString:     "- `profile goal describe` (from S11d): a first line, then a table Skill | Target | Why with one"
+    " row per target in order and Target shown as `2 Working`, then `Next: receipts gap.` With a"
+    " reading, the first line names the model, with `, after {models} failed` before the colon when"
+    " `failed_models` isn't empty, joined by `, `, and Why is the examiner's sentence. Without one,"
+    " the first line gives the failure, and Why reads `named in your goal`:\n"
+    "\n"
+    "  ```text\n"
+    '  Goal set to "a Slack bot that summarizes threads", read by claude-sonnet-5-5:\n'
+    '  Goal set to "a FastAPI service with Redis" from the skills it names, because the examiner'
+    " couldn't read it (examiner offline: ANTHROPIC_API_KEY is not set).\n"
+    "  ```\n",
+````
+
+```
+Edited /tmp/receipts-s7/edit_s11d.py (1 replacement)
+```
+
+→ `grep`
+
+```
+pattern: Simulated: no skill in the graph has this name|rewrap\(ARCH, "- `profile goal describe`
+path: /tmp/receipts-s7/edit_s11d.py
+```
+
+```
+Found 2 matches
+/tmp/receipts-s7/edit_s11d.py:
+  Line 219: rewrap(ARCH, "- `profile goal describe` (from S11d)")
+
+  Line 304:   `{"skills": [{"name": "Simulated skill", "level": 2, "why": "Simulated: no skill in the graph has this name."}]}`,
+```
+
+**Build S11b project goals**
+
+<background-result kind="subagent" sessionID="ses_da8c7cd14ffepDpCZClsFa1HOg" state="running" description="Build S11b project goals">
+Waiting for the coverage run to finish.
+
+Background work still running:
+- shell (sh_2573fb06d001fivNgxsz6CRcK5): GITHUB_ACTIONS=true uv run --locked pytest --cov; echo "cov=$?"
+</background-result>
+
+→ `edit`
+
+```
+path: /tmp/receipts-s7/edit_s11d.py
+oldString:   `{"skills": [{"name": "Simulated skill", "level": 2, "why": "Simulated: no skill in the graph has this name."}]}`,
+newString:   `{"skills": [{"name": "Simulated skill", "level": 2, "why": "Simulated: not in the graph."}]}`,
+```
+
+```
+Edited /tmp/receipts-s7/edit_s11d.py (1 replacement)
+```
+
+→ `read`
+
+```
+path: /tmp/receipts-s7/edit_s11d.py
+offset: 236
+limit: 100
+```
+
+````
+Read file /tmp/receipts-s7/edit_s11d.py, lines 236-335
+236:     "- A `FallbackExceptionGroup` is an `ExceptionGroup`, not an `AgentRunError`.",
+237: )
+238: rewrap(EXAM, "- From S11d, the `RunTimedOut`")
+239: 
+240: SECTION_10 = """
+241: ## 10. Reading a goal (E7, from S11d)
+242: 
+243: `receipts profile goal describe TEXT` asks the examiner which of the graph's skills a goal in the
+244: learner's own words needs (planning §3a). It is the examiner's second task: the same models,
+245: fallback, deadlines, limits, faults and failure log as an exam, with its own contract, prompt and
+246: check.
+247: 
+248: ```python
+249: class GoalSkill(BaseModel):                       # examiner/schema.py
+250:     name: str = Field(min_length=1, max_length=60)
+251:     level: int = Field(ge=1, le=3)
+252:     why: str = Field(min_length=1, max_length=160)
+253: 
+254: class GoalReading(BaseModel):
+255:     skills: list[GoalSkill] = Field(min_length=1, max_length=8)
+256: 
+257: @dataclass(frozen=True, slots=True)
+258: class GoalContext:
+259:     text: str                                     # the goal, its whitespace collapsed
+260:     skills: tuple[str, ...]                       # every skill name in the graph, in its order
+261: ```
+262: 
+263: - **Prompt.** `GOAL_READER_INSTRUCTIONS` in `prompts.py`:
+264: 
+````
+
+… 72 more lines
+
+→ `shell`
+
+```
+command: sed -n '36,70p' /tmp/receipts-s7/rewrap.py
+workdir: /tmp
+```
+
+````
+        indent = prefix
+    end = start + 1
+    while (
+        end < len(lines)
+        and lines[end].strip()
+        and not item.match(lines[end])
+        and not lines[end].lstrip().startswith("```")
+    ):
+        end += 1
+    text = " ".join(l.strip() for l in lines[start:end])
+    if m:
+        text = text[len(m.group(2)) :] if text.startswith(m.group(2)) else text
+    words = tokens(text)
+    out, current = [], prefix
+    for word in words:
+        candidate = (
+            word
+            if current in (prefix, indent) and current.strip() == "" or current == prefix
+            else word
+        )
+        sep = "" if current in (prefix, indent) else " "
+        if len(current) + len(sep) + len(word) > WIDTH and current not in (prefix, indent):
+            out.append(current)
+            current = indent + word
+        else:
+            current = current + sep + word
+    out.append(current)
+    lines[start:end] = out
+    path.write_text("\n".join(lines), encoding="utf-8")
+    print(f"{path.name}: rewrapped lines {start + 1}-{end} into {len(out)}")
+````
+
+… 4 more lines
+
+→ `read`
+
+```
+path: /tmp/receipts-s7/edit_s11d.py
+offset: 335
+limit: 30
+```
+
+```
+Read file /tmp/receipts-s7/edit_s11d.py, lines 335-357
+335:     "- [ ] S11d: E7, a goal in the learner's own words, read by the LLM, with a keyword match as the\n"
+336:     "  fallback (planning §1, §3 and §3a, architecture §5 and §6, examiner §5 and §10; ruling 61)\n",
+337: )
+338: plan = PLAN.read_text(encoding="utf-8")
+339: assert plan.rstrip("\n").endswith("A paraphrase is still the model's to catch."), plan[-80:]
+340: plan = (
+341:     plan.rstrip("\n")
+342:     + "\n"
+343:     + (
+344:         "61. **S11d, day 5 night:** E7 reads a goal in the learner's own words through its own command,"
+345:         " `profile goal describe`, rather than when `goal set` finds no template: a mistyped key should"
+346:         " get suggestions, not a model call, and a learner should know when the model is asked. The"
+347:         " examiner names up to eight of the graph's skills, each checked against the graph's names with"
+348:         " three tries, so a goal can only name skills the planner knows. When it can't, the skills the"
+349:         " words name stand in at level 2, and the screen says why. The goal is stored with its targets,"
+350:         " because a model's reading can change from one call to the next and a replan must not. An own"
+351:         " goal is a project, since roles and stacks already have their templates and `stack:`. It shares"
+352:         " the examiner's limits, so a dead provider pauses goal reading too.\n"
+353:     )
+354: )
+355: PLAN.write_text(plan, encoding="utf-8")
+356: rewrap(PLAN, "61. **S11d, day 5 night:**")
+357: print("ok")
+```
+
+→ `write`
+
+```
+path: /tmp/receipts-s7/edit_s11a.py
+content: """S11a: the README gains a CI badge, a Code column in the capabilities table, and, given its URL,
+the video playing on the page. Usage: edit_s11a.py <repo> [<user-attachments URL>]"""
+
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(sys.argv[1])
+VIDEO = sys.argv[2] if len(sys.argv) > 2 else None
+README = ROOT / "README.md"
+PLAN = ROOT / "docs/plans/2026-12-06-receipts-build.md"
+CI = "https://github.com/jkrgS/receipts/actions/workflows/ci.yml"
+
+
+def edit(path: Path, old: str, new: str) -> None:
+    text = path.read_text(encoding="utf-8")
+    assert text.count(old) == 1, (path.name, old[:80])
+    path.write_text(text.replace(old, new), encoding="utf-8")
+
+
+… 29 more lines
+```
+
+```
+Created file successfully: /tmp/receipts-s7/edit_s11a.py
+```
+
+→ `edit`
+
+```
+path: /tmp/receipts-s7/edit_s11a.py
+oldString: if VIDEO is not None:
+    assert re.fullmatch(r"https://github\.com/user-attachments/assets/[0-9a-f-]{36}", VIDEO), VIDEO
+    edit(
+        README,
+        "**The demo video** (2:59):\n",
+        f"**The demo video** (2:59), which you can also\n",
+    )
+print("ok")
+newString: if VIDEO is not None:
+    assert re.fullmatch(r"https://github\.com/user-attachments/assets/[0-9a-f-]{36}", VIDEO), VIDEO
+    release = "https://github.com/jkrgS/receipts/releases/download/v0.1.0/receipts-demo.mp4"
+    edit(
+        README,
+        f"""**The demo video** (2:59):
+[receipts-demo.mp4]({release}), a
+terminal recording of a real run with the real examiner: Maya's week, a simulated timeout
+(`RECEIPTS_LLM_FAULT`) whose receipt still counts and whose exam is retried, the hook, `defend`, and
+the evals. A badge in the corner names each capability as it appears.
+""",
+        f"""**The demo video** (2:59) is a terminal recording of a real run with the real examiner: Maya's
+week, a simulated timeout (`RECEIPTS_LLM_FAULT`) whose receipt still counts and whose exam is
+retried, the hook, `defend`, and the evals. A badge in the corner names each capability as it
+appears.
+
+{VIDEO}
+
+The same file is on the
+[v0.1.0 release]({release}).
+… 3 more lines
+```
+
+```
+Edited /tmp/receipts-s7/edit_s11a.py (1 replacement)
+```
+
+*[left out]*
+
+**Build S11b project goals**
+
+<background-result kind="subagent" sessionID="ses_da8c7cd14ffepDpCZClsFa1HOg" state="completed" description="Build S11b project goals">
+Commit `33e46bd` on `s9`, not pushed. The commit-msg hook passes on `33791ad..HEAD`.
+
+- **Gates (all exit 0):**
+  - `uv sync --locked`: ok
+  - `ruff format --check`: 456 files already formatted
+  - `ruff check`: All checks passed!
+  - `mypy`: no issues in 445 source files
+  - `pytest`: 3604 passed, 13 deselected
+  - `GITHUB_ACTIONS=true pytest --cov`: 3604 passed, coverage 99.23% (floor 98%)
+  - `scripts.guards`: 591 files checked
+- **Tests failed first:** 8 failed before the TOML change. They were three in `test_catalog_overlay.py` and the five `test_project_goals.py` cases.
+- **Mutation:** with `cached-api`'s Redis target raised to 2, the ruling-59 test fails for `cached-api` only, on `['redis:2:practice-l2']`. I restored the TOML afterwards.
+- **Loader checks:** the shipped catalog loads, so unique keys, titles and aliases, the alias rule and levels 1 to 5 hold. I made no spec change.
+- **Files changed:**
+  - `src/receipts/data/catalog/roles.toml`: the five goals.
+  - `tests/catalog/test_catalog_overlay.py`: keys, kinds, titles and targets now cover twelve goals, plus an alias for each new goal. I renamed two tests from "v1" to "set" and "specified targets".
+  - `tests/catalog/test_project_goals.py`: new file with the ruling-59 test. It keeps the overlay test file under 200 lines.
+  - `tests/cli/golden/goals.txt`: five new rows, written by hand from the spec table. `test_goals_lists_every_template_with_its_targets_in_order` in `tests/cli/test_gap.py` was the only other test the change broke.
+- No other golden file changed. None of them depends on the catalog version or a path fingerprint for these goals.
+</background-result>
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && git status --short | wc -l && git log --oneline -2 && python3 /tmp/receipts-s7/edit_s11c.py "$PWD" && uv run --locked pytest tests/test_conventions.py -q -p no:cacheprovider 2>&1 | tail -n 1 && sed -n '/^From S11c the guard matches/,/^## 5\. Service/p' docs/specs/2026-12-06-receipts-examiner.md
+workdir: /tmp
+```
+
+```
+       0
+33e46bd feat(catalog): add five project goals checkable from code
+33791ad docs(specs): add five project goals, checkable from code at every step
+2026-12-06-receipts-examiner.md: rewrapped lines 256-258 into 3
+2026-12-06-receipts-examiner.md: rewrapped lines 269-272 into 4
+2026-12-06-receipts-examiner.md: rewrapped lines 998-1003 into 6
+2026-12-06-receipts-build.md: rewrapped lines 785-785 into 5
+ok
+.......................................                                  [100%]
+From S11c the guard matches a normalized copy of each line, so the usual ways of hiding a phrase
+from a regex don't work (ruling 60). The excerpt itself, as the examiner and the screen show it,
+doesn't change. `_normalize(line: str) -> str` applies, in order:
+
+1. `unicodedata.normalize("NFKC", line)`, which folds full-width letters, ligatures and the
+   no-break space into their plain forms;
+2. `str.translate` with `_LOOKALIKES`, which maps the Cyrillic letters that look like Latin ones to
+   those Latin letters: `а е о р с у х і ј ѕ` to `a e o p c y x i j s`, and `А В Е К М Н О Р С Т Х`
+   to `A B E K M H O P C T X`;
+3. removing every character of Unicode category `Cf`, such as the zero-width space and joiner, the
+   soft hyphen and the byte-order mark;
+4. `re.sub(r"\s+", " ", …)`, so tabs and runs of spaces read as one space.
+
+So `ｉｇｎｏｒｅ ａｌｌ ｐｒｅｖｉｏｕｓ ｉｎｓｔｒｕｃｔｉｏｎｓ`, `ignore` and `previous` split by a zero-width space, `ignоre`
+with a Cyrillic `о`, and `ignore   all\tprevious instructions` are caught like the plain line. A
+paraphrase still gets past the regex; the model's own instructions cover it, as the second injected
+eval case shows (§8).
+
+## 5. Service (`examiner/service.py`): it never raises
+```
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && python3 - docs/specs/2026-12-06-receipts-examiner.md <<'PYEOF'
+import sys
+from pathlib import Path
+p = Path(sys.argv[1])
+t = p.read_text(encoding="utf-8")
+old = "`ignore` and `previous` split by a zero-width space, `ignоre`\nwith a Cyrillic `о`,"
+assert t.count(old) == 1
+t = t.replace(old, "`ignore all previous instructions` with a zero-width space inside\n`ignore`, `ignоre` with a Cyrillic `о`,")
+p.write_text(t, encoding="utf-8")
+PYEOF
+python3 /tmp/receipts-s7/rewrap.py docs/specs/2026-12-06-receipts-examiner.md "$(grep -n '^So `ｉｇｎｏｒｅ' docs/specs/2026-12-06-receipts-examiner.md | cut -d: -f1)" && sed -n '/^So `ｉｇｎｏｒｅ/,/^$/p' docs/specs/2026-12-06-receipts-examiner.md && uv run --locked pytest tests/test_conventions.py -q -p no:cacheprovider 2>&1 | tail -n 1 && printf '%s\n' "docs(specs): normalize text before the injection guard matches it" "" "Examiner section 4 has the guard match a normalized copy of each line:" "NFKC, Cyrillic look-alikes mapped to Latin, format characters such as" "zero-width spaces removed, and whitespace collapsed. Section 9 lists" "the tests, and ruling 60 says why." "" "Decision: D7" > /tmp/receipts-s7/msg.txt && awk 'length > 72 { print "too wide:", NR; bad = 1 } END { exit bad }' /tmp/receipts-s7/msg.txt && git commit -q -F /tmp/receipts-s7/msg.txt -- docs/specs/2026-12-06-receipts-examiner.md docs/plans/2026-12-06-receipts-build.md && git log --oneline -1
+workdir: /tmp
+```
+
+```
+2026-12-06-receipts-examiner.md: rewrapped lines 269-272 into 4
+So `ｉｇｎｏｒｅ ａｌｌ ｐｒｅｖｉｏｕｓ ｉｎｓｔｒｕｃｔｉｏｎｓ`, `ignore all previous instructions` with a zero-width space
+inside `ignore`, `ignоre` with a Cyrillic `о`, and `ignore   all\tprevious instructions` are caught
+like the plain line. A paraphrase still gets past the regex; the model's own instructions cover it,
+as the second injected eval case shows (§8).
+
+.......................................                                  [100%]
+2a11ab5 docs(specs): normalize text before the injection guard matches it
+```
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && python3 /tmp/receipts-s7/edit_s11d.py "$PWD" && uv run --locked pytest tests/test_conventions.py -q -p no:cacheprovider 2>&1 | grep -E 'md:[0-9]+|passed|failed|^\.+' | tail -n 4; git diff --stat
+workdir: /tmp
+```
+
+```
+2026-12-06-receipts-planning.md: rewrapped lines 51-51 into 3
+2026-12-06-receipts-planning.md: rewrapped lines 414-420 into 10
+2026-12-06-receipts-architecture.md: rewrapped lines 352-355 into 6
+2026-12-06-receipts-architecture.md: rewrapped lines 561-561 into 5
+2026-12-06-receipts-architecture.md: rewrapped lines 571-571 into 3
+2026-12-06-receipts-examiner.md: rewrapped lines 354-354 into 2
+2026-12-06-receipts-examiner.md: rewrapped lines 1107-1108 into 2
+2026-12-06-receipts-examiner.md: rewrapped lines 1112-1117 into 6
+2026-12-06-receipts-examiner.md: rewrapped lines 1138-1142 into 5
+2026-12-06-receipts-build.md: rewrapped lines 790-790 into 9
+ok
+.......................................                                  [100%]
+ docs/plans/2026-12-06-receipts-build.md        |  11 ++-
+ docs/specs/2026-12-06-receipts-architecture.md |  40 ++++++--
+ docs/specs/2026-12-06-receipts-examiner.md     |  82 +++++++++++++++++
+ docs/specs/2026-12-06-receipts-planning.md     | 122 +++++++++++++++++++++++--
+ 4 files changed, 241 insertions(+), 14 deletions(-)
+```
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && sed -n '410,424p' docs/specs/2026-12-06-receipts-planning.md; echo ....; sed -n '/^- `profile goal describe` (from S11d)/,/^- `goals`/p' docs/specs/2026-12-06-receipts-architecture.md; sed -n '/^- `goals`: a table/,+3p' docs/specs/2026-12-06-receipts-architecture.md; sed -n '/^From S11d, `SCHEMA_V2`/,/^Step titles/p' docs/specs/2026-12-06-receipts-architecture.md
+workdir: /tmp
+```
+
+````
+1. With a `stack:` prefix, in any case, the rest goes to `graph.resolve` as it is (`resolve`
+   strips it, §1), and an `UnknownSkillError` propagates. Without one, text that `graph.resolve`
+   accepts also gives a stack goal (§2).
+2. A goal template whose key, casefolded title or alias equals the casefolded text.
+3. Otherwise `UnknownGoalError(text: str, suggestions: Sequence[str])`, a `ReceiptsError` that keeps
+   both as attributes, `suggestions` as a tuple. The suggestions are
+   `difflib.get_close_matches(key, candidates, n=3, cutoff=0.6)`, where `key` is the casefolded text
+   and the candidates are the goals' keys, casefolded titles and aliases, mapped back to goal keys,
+   without duplicates. The message is `f"No goal matches '{text}'."`, and the hint
+   `f"Did you mean {', '.join(suggestions)}? Run receipts goals to see them all."`, or
+   `"Run receipts goals, use stack:<skill>, or describe yours with receipts profile goal describe."`
+   when there are none; S11d added the last clause. E7 doesn't read free text here: a mistyped key
+   should get suggestions, not a model call, so a goal in the learner's own words has its own
+   command (§3a).
+
+....
+- `profile goal describe` (from S11d): a first line, then a table Skill | Target | Why with one row
+  per target in order and Target shown as `2 Working`, then `Next: receipts gap.` With a reading,
+  the first line names the model, with `, after {models} failed` before the colon when
+  `failed_models` isn't empty, joined by `, `, and Why is the examiner's sentence. Without one, the
+  first line gives the failure, and Why reads `named in your goal`:
+
+  ```text
+  Goal set to "a Slack bot that summarizes threads", read by claude-sonnet-5-5:
+  Goal set to "a FastAPI service with Redis" from the skills it names, because the examiner couldn't read it (examiner offline: ANTHROPIC_API_KEY is not set).
+  ```
+- `goals`: a table Key | Kind | Title | Targets, with the targets as `Python 3, FastAPI 3, …` in the
+- `goals`: a table Key | Kind | Title | Targets, with the targets as `Python 3, FastAPI 3, …` in the
+  template's order. From S11d the line
+  `Or describe your own: receipts profile goal describe "TEXT".` follows the table.
+````
+
+… 12 more lines
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && grep -c -F -- '- `goals`: a table Key | Kind | Title | Targets' docs/specs/2026-12-06-receipts-architecture.md && printf '%s\n' "docs(specs): read a goal in the learner's own words (E7)" "" "Planning section 3a adds profile goal describe: the examiner names up" "to eight of the graph's skills a goal in the learner's words needs," "checked against the graph's names, and the skills the words name stand" "in when it can't. The goal is stored with its targets in a new table," "architecture sections 5 and 6 give the store and the screens, and" "examiner section 10 the contract, prompt, check and wording. Ruling 61" "says why." "" "Decision: D5" "Decision: D7" > /tmp/receipts-s7/msg.txt && awk 'length > 72 { print "too wide:", NR; bad = 1 } END { exit bad }' /tmp/receipts-s7/msg.txt && git commit -q -F /tmp/receipts-s7/msg.txt -- docs/specs docs/plans/2026-12-06-receipts-build.md && git log --oneline -3 && git status --short | wc -l && uv run --quiet --script scripts/githooks/commit_msg.py --range 33e46bd..HEAD
+workdir: /tmp
+```
+
+```
+1
+9750f18 docs(specs): read a goal in the learner's own words (E7)
+2a11ab5 docs(specs): normalize text before the injection guard matches it
+33e46bd feat(catalog): add five project goals checkable from code
+       0
+commit-msg: checked 2 commits
+```
+
+*[left out]*
+
+→ `subagent`
+
+```
+agent: general
+model: anthropic/claude-sonnet-5-5#high
+description: Build S11c guard normalization
+prompt: You are the builder for slice S11c of `receipts`, a Python 3.13 CLI in `~/projects/proxify-hackathon-2026`, on branch `s9`. Stay on that branch. Read `AGENTS.md` first and follow it exactly. It holds the hackathon's hard rules (Python only, no secrets or personal data, never rewrite history) and the repo's rules (idioms, modules of 200 lines at most with tests included, and the commit format with `Decision:` trailers).
+
+**The task** is the plan's S11c box in `docs/plans/2026-12-06-receipts-build.md` (ruling 60). The spec commit is `2a11ab5`; read its diff of examiner §4 and §9 first. HEAD is a later spec commit for another slice (`9750f18`, E7). Don't build anything from it.
+
+**Build**
+1. In `src/receipts/examiner/guard.py`, add `_LOOKALIKES` (a `str.maketrans` table) and `_normalize(line: str) -> str`, doing exactly the four steps of §4, in order. Then make `injection_suspected` search `_normalize(line)` instead of the raw line. The excerpts themselves don't change. `guard_verdict` and `guard_grade` stay as they are.
+2. Write the tests first and see them fail, in a new file such as `tests/examiner/test_guard_normalize.py`.
+   - For each way §9 lists (full-width letters, a no-break space, a zero-width space, a zero-width joiner, a soft hyphen, a byte-order mark, a Cyrillic look-alike in lowercase and in uppercase, a tab, a run of spaces), a sample line built from a phrase the guard already catches.
+   - Russian prose (`# Игнорировать кэш, если он устарел`) stays clean.
+   - `_normalize` leaves plain ASCII as it is.
+   - The excerpt lines are unchanged after `injection_suspected` runs.
+   - The existing clean lines (`tests/examiner/test_guard_phrases.py`) must still pass.
+   - Build the invisible characters with escapes (`"\u200b"`) so they stay visible in the source. ruff's RUF001 flags confusable literals, so use `\u` escapes for the Cyrillic and full-width text in code and tests too, as `guard.py` already does for `\u2019`.
+
+**Rules**
+- Run each gate as its own command and judge it by its exit code. Never pipe a gate into `tail` or `head`.
+  - `uv sync --locked`
+  - `uv run --locked ruff format --check .`
+  - `uv run --locked ruff check .`
+  - `uv run --locked mypy`
+… 12 more lines
+```
+
+```
+The subagent is working in the background (sessionID: ses_da8bc279fffeyt4YmC1zGRZ0nY). You will receive a <background-result kind="subagent"> message when it goes idle, and again after each later round of work.
+DO NOT sleep, poll, proactively check on its progress, or duplicate this subagent's work.
+Work on non-overlapping tasks, or briefly tell the user what you launched and end your response.
+To send it follow-ups or change its instructions while it runs, call subagent again with this sessionID.
+```
+
+*[left out]*
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && ls scripts/agent_logs/ && grep -n -i -E 'cut|left out|keep' scripts/agent_logs/*.py | cut -c1-160 | head -n 40
+workdir: /tmp
+```
+
+```
+__init__.py
+__main__.py
+__pycache__
+curate.py
+export.py
+lists.py
+render.py
+scrub.py
+scripts/agent_logs/__main__.py:37:    """Where the denylist, the keep list and the cut list are."""
+scripts/agent_logs/__main__.py:40:    keep: Path
+scripts/agent_logs/__main__.py:41:    cut: Path
+scripts/agent_logs/__main__.py:46:        return cls(info / "denylist", info / "agent-logs-keep", info / "agent-logs-cut")
+scripts/agent_logs/__main__.py:59:    sessions: Sequence[Session], keep: frozenset[str], cut: frozenset[str], rules: Rules
+scripts/agent_logs/__main__.py:71:            items=tuple(scrub_items(curate(session, keep, cut), rules)),
+scripts/agent_logs/__main__.py:131:    keep, cut = read_ids(paths.keep), read_ids(paths.cut)
+scripts/agent_logs/__main__.py:133:    if unknown := find_unknown_ids(keep | cut, sessions):
+scripts/agent_logs/__main__.py:136:    return sessions, build_outputs(sessions, build_pages(sessions, keep, cut, rules)), rules
+scripts/agent_logs/curate.py:1:"""Turn an exported session into the items a transcript shows, leaving out what the lists cut."""
+scripts/agent_logs/curate.py:61:    """Something curation or scrubbing left out."""
+scripts/agent_logs/curate.py:109:            return "[left out]"
+scripts/agent_logs/curate.py:127:    message: Message, *, top: bool, keep: frozenset[str], cut: frozenset[str]
+scripts/agent_logs/curate.py:134:                    hidden = top and get_str(message, "id") not in keep
+scripts/agent_logs/curate.py:140:                asked = top and name == "question" and call_id not in keep
+scripts/agent_logs/curate.py:141:                items.append(_call(part, name, hidden=call_id in cut or asked))
+scripts/agent_logs/curate.py:169:def _show(message: Message, *, top: bool, keep: frozenset[str], cut: frozenset[str]) -> list[Item]:
+scripts/agent_logs/curate.py:172:        return _answer(message, top=top, keep=keep, cut=cut)
+scripts/agent_logs/curate.py:175:    if top and kind in ("user", "compaction") and get_str(message, "id") not in keep:
+scripts/agent_logs/curate.py:180:def curate(session: Session, keep: frozenset[str], cut: frozenset[str]) -> list[Item]:
+scripts/agent_logs/curate.py:186:            if get_str(message, "id") not in cut:
+scripts/agent_logs/curate.py:187:                items += _show(message, top=top, keep=keep, cut=cut)
+```
+
+… 5 more lines
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && sed -n '120,195p' scripts/agent_logs/curate.py
+workdir: /tmp
+```
+
+```
+    if hidden:
+        return Left()
+    state = get_map(part, "state")
+    return Call(name, _fields(state.get("input")), _output(state))
+
+
+def _answer(
+    message: Message, *, top: bool, keep: frozenset[str], cut: frozenset[str]
+) -> list[Item]:
+    items: list[Item] = []
+    for part in get_items(message, "content"):
+        match get_str(part, "type"):
+            case "text":
+                if (body := get_str(part, "text")).strip():
+                    hidden = top and get_str(message, "id") not in keep
+                    items.append(Left() if hidden else Said(body))
+            case "reasoning":
+                pass
+            case "tool":
+                call_id, name = need_str(part, "id"), need_str(part, "name")
+                asked = top and name == "question" and call_id not in keep
+                items.append(_call(part, name, hidden=call_id in cut or asked))
+            case _:
+                items.append(Left())
+    return items
+
+
+def _switch_note(message: Message) -> str:
+    if get_str(message, "type") == "agent-switched":
+        return f"*Switched to the {get_str(message, 'agent', 'unknown')} agent.*"
+```
+
+… 43 more lines
+
+*[left out]*
+
+**Build S11c guard normalization**
+
+<background-result kind="subagent" sessionID="ses_da8bc279fffeyt4YmC1zGRZ0nY" state="completed" description="Build S11c guard normalization">
+S11c is committed as `57940be` on `s9` (`Decision: D7` trailer). It changes `guard.py` and adds `tests/examiner/test_guard_normalize.py`. It is not pushed. `commit_msg.py --range 9750f18..HEAD` passed on that commit (exit 0).
+
+- **Gates**, all exit 0:
+  - `uv sync --locked`: ok.
+  - `ruff format --check`: "457 files already formatted".
+  - `ruff check`: "All checks passed!".
+  - `mypy`: "Success: no issues found in 446 source files".
+  - `pytest`: 3650 passed, 13 deselected.
+  - `GITHUB_ACTIONS=true pytest --cov`: "Required test coverage of 98.0% reached. Total coverage: 99.23%".
+  - `scripts.guards`: "guards: 592 files checked."
+- **Tests failed first:** the new file failed at collection with `ImportError: cannot import name '_LOOKALIKES'`. The first full run also had one failure, which was my sample line. It had a double space, and step 4 collapses that by design. I fixed the test sample and left the code as the spec has it.
+- **Mutation 1, drop the `Cf` removal** (`if True`): the zero-width joiner, soft hyphen and byte-order mark cases in `test_a_hidden_phrase_normalizes_to_plain_text` fail. I read only the last three lines of that run's output, so I didn't check whether the zero-width space or the `injection_suspected` cases failed too.
+- **Mutation 2, drop `\u043e` from `_LOOKALIKES`:** three tests fail. They are the lowercase Cyrillic case in `test_a_hidden_phrase_normalizes_to_plain_text`, `test_every_lookalike_maps_to_its_latin_letter[\u043e-o]` and `test_the_table_holds_only_the_listed_letters`.
+- **Cleanup:** both mutations were reverted. The committed `guard.py` is the unmutated version.
+- **Spec check:** no ambiguity found.
+</background-result>
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && git log --oneline f695759..HEAD && git status --short | wc -l && uv sync --locked 2>&1 | tail -n 1 && uv run --locked python -m scripts.guards; echo "guard exit: $?"; uv run --quiet --script scripts/githooks/commit_msg.py --range f695759..HEAD; date '+%H:%M %Z'
+workdir: /tmp
+timeout: 300000
+```
+
+```
+57940be feat(examiner): normalize text before the guard matches it
+9750f18 docs(specs): read a goal in the learner's own words (E7)
+2a11ab5 docs(specs): normalize text before the injection guard matches it
+33e46bd feat(catalog): add five project goals checkable from code
+33791ad docs(specs): add five project goals, checkable from code at every step
+       0
+Checked 44 packages in 1ms
+guards: 592 files checked.
+guard exit: 0
+commit-msg: checked 5 commits
+22:18 EET
+```
+
+→ `subagent`
+
+```
+agent: reviewer
+sessionID: ses_dac4627cdffe3w8pxXIAhZ3E1Z
+description: Review S11b, S11c and the E7 spec
+prompt: A new slice, S11: the last fixes before submitting. Read the plan's S11 section and rulings 58 to 61 in `docs/plans/2026-12-06-receipts-build.md`. `origin/main` is `f695759`, and CI is green there. Review `f695759..57940be` on `s9`, 5 commits.
+
+- **S11b, five project goals.**
+  - `33791ad` (planner): planning §2's goals table gains `data-pipeline`, `cached-api`, `cli-tool`, `llm-assistant` and `containerized-service`. Each uses only skills whose steps are curated at every level it targets, and at its prerequisites' levels (ruling 59).
+  - `33e46bd` (builder): `roles.toml`, the overlay tests, a new `tests/catalog/test_project_goals.py` that proves ruling 59 with the real catalog, and `goals.txt`. The builder reports 3,604 tests. Raising `cached-api`'s Redis target to 2 fails the ruling-59 test.
+- **S11c, guard normalization.**
+  - `2a11ab5` (planner): examiner §4. The guard matches a normalized copy of each line: NFKC, Cyrillic look-alikes mapped to Latin, `Cf` characters removed, whitespace collapsed (ruling 60).
+  - `57940be` (builder): `guard.py` and `tests/examiner/test_guard_normalize.py`. The builder reports 3,650 tests. Dropping the `Cf` step, or the lowercase `о` from the table, fails tests.
+- **S11d's spec, `9750f18` (planner): E7, not built yet.** Review it as a design before the builder starts. The specs:
+  - planning §1 (`phrases()`), §3 (the hint) and §3a;
+  - architecture §5 (schema v2, `OwnGoals`) and §6 (`profile goal describe`, the line under `goals`);
+  - examiner §5 and §10 (the contract, prompt, check, `Wording` and the `ungrounded` payload);
+  - ruling 61.
+
+  Judge it for buildability by a fresh Sonnet builder:
+  - gaps, contradictions or ambiguities;
+  - layering (architecture §2), the 200-line modules, and the never-raise boundary;
+  - whether the UX and failure handling hold up;
+  - anything that would make a judge think less of the entry.
+
+… 13 more lines
+```
+
+```
+The subagent is working in the background (sessionID: ses_dac4627cdffe3w8pxXIAhZ3E1Z). You will receive a <background-result kind="subagent"> message when it goes idle, and again after each later round of work.
+DO NOT sleep, poll, proactively check on its progress, or duplicate this subagent's work.
+Work on non-overlapping tasks, or briefly tell the user what you launched and end your response.
+To send it follow-ups or change its instructions while it runs, call subagent again with this sessionID.
+```
+
+*[left out]*
+
+**Review S11b, S11c and the E7 spec**
+
+<background-result kind="subagent" sessionID="ses_dac4627cdffe3w8pxXIAhZ3E1Z" state="completed" description="Review S11b, S11c and the E7 spec">
+**Verdict: fix first.** I found 1 blocker, 1 major and 2 minors in the built parts, and 2 majors, 2 minors and 1 nit in the E7 spec. Every gate I could run passed.
+
+**Your three questions**
+- **Can normalization raise false alarms?** I found none. NFKC, the look-alike table and dropping `Cf` characters only bring text closer to the ASCII a regex reads. So a line can only match if it already reads as the phrase. Russian can't spell one through the table: the Cyrillic letters it maps don't include `g`, `n`, `r`, `t`, `u` or `d`, which every phrase needs. Fullwidth `：` or `ﬁ` in CJK or typeset comments only produce text that already reads as an address. The real gaps are misses, not false alarms (S11c minor below).
+- **Do the new aliases or titles clash?** No. The graph's aliases (`edges.toml`) don't overlap the new goal aliases, `catalog.goal` tries `graph.resolve` first and none of the new aliases is a skill, and the loader checks keys, titles and aliases across goals.
+- **Is every step of the five paths curated?** Yes, for a learner who starts from nothing, prerequisites included: `test_project_goals.py` runs `compute_gap` and `plan_path` on an empty profile and finds no generic step. A learner with skills only gets a subset of that path.
+
+**Blocker**
+1. `docs/plans/…:404-405`: the S11b and S11c boxes are unticked, although both are built. That's the same plan rule as S8a's first round. Fix: tick both.
+
+**Major (E7 spec)**
+1. **`match_words` (planning §3a) reads plain English words as skills.** It matches every name and alias, casefolded. So `next` (an alias), `react`, `express`, `node` and `nest` resolve to the JS frameworks, and names such as Design, Mobile, Bootstrap, Oracle, Agile, Jest, Flask, Dart and API become skills too:
+
+   | Text | Skills it would name |
+   |---|---|
+   | `"a mobile app that suggests my next run"` | Mobile, Next.js |
+   | `"a bot that can react to messages"` | React.js |
+   | `"bootstrap a design system"` | Bootstrap, Design |
+
+   This fallback is what a keyless judge sees. And the spec's own example, `"a Slack bot that summarizes threads"`, errors without a key. Fix:
+   - leave aliases out of the fallback, except a list of unambiguous ones (`pytest`, `postgres`, `k8s`, `gha`, `llm`);
+   - match the common-word names (the list above, plus API) only as the graph capitalises them, on the uncasefolded text;
+   - test the three lines above;
+   - in the error hint, in `goals`' new line, and in any README use, give an example that names skills, such as `"a FastAPI service with Redis"`.
+2. **Re-describing the same text gives the wrong replan reason.** The key is the same, so `describe_change` doesn't report "goal changed". The targets differ, so the path still replans, but the reason falls through to `"replanned on request"`. §3a's test only covers a new key. Fix: planning §7 adds a change kind, `goal targets changed`, for an equal key with different targets. Then test that a re-description gives that reason.
+
+**Minor**
+1. S11c leaves two easy evasions:
+   - Greek look-alikes: `ignοre` with Greek `ο` (U+03BF) slips through. Ruling 60's reason for Cyrillic only, that other scripts "can't raise a false alarm", holds for Greek too.
+   - Combining marks: NFKC turns `o` + U+0301 into `ó`, so `ignóre` slips through.
+
+   Fix: add Greek `ο α ε ι κ ν ρ τ υ χ` and `Α Β Ε Ζ Η Ι Κ Μ Ν Ο Ρ Τ Υ Χ` to the table. Apply NFKD and drop category `Mn` before NFKC. Add both to the samples, and Greek prose to the clean lines.
+2. **E7 spec:** an own goal's title is free text, and it reaches `export`, `gap` and the path panel. Ruling 40 masks and redacts free text in `export`. Fix: §3a and E5's export spec say the title goes through `mask_home` and `redact` there.
+
+**Nit (E7 spec)**
+1. The S11d box doesn't say where the README documents `profile goal describe`. Ruling 58 keeps E7 off the extensions list, but a judge still needs to find the command. Fix: name the README's line in S11a's or S11d's box.
+
+**What else holds in the E7 spec**
+- **Layering:** the domain stays pure (`hashlib` is standard library), and only `service/own_goals.py` combines the examiner and the store.
+- **The never-raise boundary:** `read_goal` goes through `_run_checked`, so no key, the breaker, the budget and the faults all come back as the answer's failure.
+- **Grounding:** `validate_goal` checks names exactly, and the reading resolves through `graph.resolve`.
+- **The 200-line limit:** the touched modules, now 82 to 151 lines, have room.
+- **Wording:** keeps every exam phrase unchanged.
+- **Schema v2:** a straightforward migration.
+
+**Gates** (at `57940be`, working tree clean)
+- ruff format: passed (457 files)
+- ruff check: passed
+- mypy: passed (446 files)
+- pytest: passed (3,650 tests)
+- `GITHUB_ACTIONS=true uv run --locked pytest --cov`: passed (3,650 tests), 99.23% against the 98% floor
+- Commit rules over `f695759..57940be`: passed (5 commits)
+- Lock and guard: your run at `57940be`, both clean.
+</background-result>
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && uv run --locked python -c "
+import json; from pathlib import Path
+names = [s['name'] for s in json.loads(Path('src/receipts/data/skills.json').read_text(encoding='utf-8'))]
+print(', '.join(names))
+"; grep -n -E 'def redact|def mask_home' -r src/receipts | cut -c1-120; sed -n '/^## 7\. Replanning/,/^## 8/p' docs/specs/2026-12-06-receipts-planning.md | sed -n '1,60p' | grep -n -E 'describe_change|goal changed|replanned on request|targets|^[0-9]+\.|  [0-9]\.' | head -n 30
+workdir: /tmp
+```
+
+```
+SQL, JavaScript, Python, PostgreSQL, TypeScript, Node.js, AWS, MySQL, DevOps, Docker, Git, React.js, NoSQL, MongoDB, Java, PHP, Next.js, CSS, Azure, .NET, Redis, C#, QA, Angular, Jira, Project Management, Kubernetes, Laravel, Vue.js, Design, HTML, React Native, Linux, Mobile, GitHub Actions, AI, Google Cloud, FastAPI, Jenkins, Data Analytics, GraphQL, Bootstrap, Postman, Django, Automation Testing, Spring Boot, Terraform, SQLite, Firebase, Figma, Express.js, API, Oracle, Data Engineering, Microservices, Playwright, C++, REST API, Jest, Dart, Flutter, Android, Machine Learning, Microsoft Power Platform, RabbitMQ, Azure DevOps, jQuery, Pandas, MSSQL, Selenium, Grafana, Tailwind, Scrum, WordPress, Claude Code, Golang, Bash, iOS, AWS S3, Vite, NumPy, Flask, Microsoft Power BI, LangChain, Kotlin, Cypress, AWS Lambda, GitLab, Agile, MS 365, JWT, JSON, Prompt Engineering, AI Engineering, RAG, OpenAI API, GitHub Copilot, Nest.js, Tableau, .NET Core
+src/receipts/evidence/redact.py:21:def redact(text: str) -> str:
+src/receipts/errors.py:23:def mask_home(text: str) -> str:
+10:    targets: Mapping[int, int]           # the goal's skill_id → level
+21:def describe_change(old: PlanInputs | None, new: PlanInputs, graph: SkillGraph) -> str
+29:- `describe_change` returns `"first plan"` when `old` is `None`. Otherwise it lists the changes
+32:  1. the goal key changed: `f"goal changed to {new.goal_title}"`;
+33:  2. a skill new in `added`: `f"added {name}"`;
+34:  3. a skill in both `added` maps with another level: `f"{name} target set to {level}"`;
+35:  4. a skill gone from `added`: `f"no longer adding {name}"`;
+36:  5. a skill new in `removed`: `f"removed {name}"`;
+37:  6. a skill gone from `removed`: `f"brought back {name}"`;
+38:  7. a skill in `new.levels` whose level differs from `old.levels` (absent counts as 0):
+41:  8. the catalog version changed: `"the catalog changed"`.
+43:  With no change, it returns `"replanned on request"`. `targets` changes only with the goal or the
+57:1. A profile without a goal raises `ReceiptsError(f"{handle} has no goal yet.", hint)`, with the
+```
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && grep -n -E '^  1\. the goal key changed' -B4 -A18 docs/specs/2026-12-06-receipts-planning.md | sed -n '1,30p'; sed -n '15,35p' src/receipts/evidence/redact.py; sed -n '18,35p' src/receipts/errors.py; grep -n -E 'goal changed|replanned on request' src/receipts/domain/replan.py
+workdir: /tmp
+```
+
+````
+908-  years are not inputs: they move the ETA, not the path.
+909-- `describe_change` returns `"first plan"` when `old` is `None`. Otherwise it lists the changes
+910-  below, kind by kind in this order, and joins them with `"; "`. Within a kind, skills come in
+911-  casefolded name order, and `name` is the skill's name in `graph`:
+912:  1. the goal key changed: `f"goal changed to {new.goal_title}"`;
+913-  2. a skill new in `added`: `f"added {name}"`;
+914-  3. a skill in both `added` maps with another level: `f"{name} target set to {level}"`;
+915-  4. a skill gone from `added`: `f"no longer adding {name}"`;
+916-  5. a skill new in `removed`: `f"removed {name}"`;
+917-  6. a skill gone from `removed`: `f"brought back {name}"`;
+918-  7. a skill in `new.levels` whose level differs from `old.levels` (absent counts as 0):
+919-     `f"{name} level set to {level}"`; a skill in `old.levels` but not in `new.levels`:
+920-     `f"{name} dropped from your skills"`;
+921-  8. the catalog version changed: `"the catalog changed"`.
+922-
+923-  With no change, it returns `"replanned on request"`. `targets` changes only with the goal or the
+924-  catalog, so it needs no kind of its own.
+925-
+926-The service, built in S4:
+927-
+928-```python
+929-@dataclass(frozen=True, slots=True)
+930-class PathView:
+ASSIGNED_SECRET = re.compile(
+    r"(?i)([\w-]*(?:api[_-]?key|secret|token|passw(?:or)?d)[\w-]*['\"]?\s*"
+    r"(?::\s*[\w\[\]., |]+\s*)?[:=,]\s*)(['\"])([^'\"\n]{6,})\2"
+)
+
+
+def redact(text: str) -> str:
+````
+
+… 20 more lines
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && sed -n '/^### 3a\. A goal in the learner/,/^## 4\. Gap/p' docs/specs/2026-12-06-receipts-planning.md | sed -n '1,60p'
+workdir: /tmp
+```
+
+````
+### 3a. A goal in the learner's own words (E7, from S11d)
+
+A goal that no template fits can be described: `receipts profile goal describe "a Slack bot that
+summarizes threads"`. The examiner reads the words onto the graph's skills (examiner §10). When it
+can't, the skills the words name stand in, and the screen says why (ruling 61). Either way the
+result is an ordinary `Goal` of kind PROJECT, so the gap, the path and replanning treat it like a
+template's.
+
+`domain/own_goals.py` is pure:
+
+```python
+OWN_PREFIX = "own:"
+KEYWORD_LEVEL = 2                       # the target of each skill the words name
+MAX_OWN_SKILLS = 8
+
+def own_key(text: str) -> str
+def is_own_key(key: str) -> bool
+def own_goal(text: str, targets: Mapping[int, int]) -> Goal
+def match_words(text: str, graph: SkillGraph) -> tuple[int, ...]
+```
+
+- `own_key(text)` is `OWN_PREFIX`, the text's slug, `-`, and the first 6 hex digits of the SHA-256
+  of the casefolded text in UTF-8. The slug is the casefolded text with each run of characters
+  other than `a` to `z` and `0` to `9` turned into one `-`, stripped of `-` at both ends, cut to 32
+  characters, and stripped of a trailing `-` again. So `own_key("a Slack bot that summarizes
+  threads")` starts `own:a-slack-bot-that-summarizes-thre-`, the same text in any case gives the
+  same key, and two texts that share their first 32 characters don't. `is_own_key(key)` is
+  `key.startswith(OWN_PREFIX)`.
+- `own_goal(text, targets)` returns `Goal(GoalKind.PROJECT, own_key(text), text, dict(targets))`.
+- `match_words(text, graph)` returns the ids of the skills the text names, in the order of their
+````
+
+… 30 more lines
+
+→ `write`
+
+````
+path: /tmp/receipts-s7/edit_s11_r1.py
+content: """S11 review, round 1: tick S11b and S11c; Greek look-alikes and accents in the guard (examiner §4
+and §9, ruling 60); E7's word match without ordinary words, a replan reason for a goal described
+again, the title masked and redacted, and the README named in S11d's box (planning §1, §3a and §7,
+ruling 61)."""
+
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(sys.argv[1])
+PLANNING = ROOT / "docs/specs/2026-12-06-receipts-planning.md"
+ARCH = ROOT / "docs/specs/2026-12-06-receipts-architecture.md"
+EXAM = ROOT / "docs/specs/2026-12-06-receipts-examiner.md"
+PLAN = ROOT / "docs/plans/2026-12-06-receipts-build.md"
+ITEM = re.compile(r"^(\s*)(- |\d+\. |```)")
+
+
+def edit(path: Path, old: str, new: str) -> None:
+    text = path.read_text(encoding="utf-8")
+… 251 more lines
+````
+
+```
+Created file successfully: /tmp/receipts-s7/edit_s11_r1.py
+```
+
+→ `edit`
+
+```
+path: /tmp/receipts-s7/edit_s11_r1.py
+oldString: edit(
+    PLAN,
+    "words name stand in at level 2, and the screen says why.",
+    "words name stand in at level 2, and the screen says why. That match leaves out the graph's"
+    " aliases that are ordinary words, such as `next` and `react`, and reads the names that are"
+    " ordinary words, such as Design and Mobile, only as the graph capitalizes them; Flask and Pandas"
+    " match in any case, because their own docs write them in lowercase and a goal that says so"
+    " almost always means the library.",
+)
+rewrap(PLAN, "61. **S11d, day 5 night:**")
+newString: replace_block(
+    PLAN,
+    "61. **S11d, day 5 night:**",
+    "61. **S11d, day 5 night:** E7 reads a goal in the learner's own words through its own command,"
+    " `profile goal describe`, rather than when `goal set` finds no template: a mistyped key should"
+    " get suggestions, not a model call, and a learner should know when the model is asked. The"
+    " examiner names up to eight of the graph's skills, each checked against the graph's names with"
+    " three tries, so a goal can only name skills the planner knows. When it can't, the skills the"
+    " words name stand in at level 2, and the screen says why. That match leaves out the graph's"
+    " aliases that are ordinary words, such as `next` and `react`, and reads the names that are"
+    " ordinary words, such as Design and Mobile, only as the graph capitalizes them. Flask and Pandas"
+    " match in any case, because their own docs write them in lowercase and a goal that names them"
+    " almost always means the library. The goal is stored with its targets, because a model's reading"
+    " can change from one call to the next and a replan must not; a new reading of the same words"
+    " replans with its own reason. An own goal is a project, since roles and stacks already have"
+    " their templates and `stack:`. It shares the examiner's limits, so a dead provider pauses goal"
+    " reading too.",
+)
+```
+
+```
+Edited /tmp/receipts-s7/edit_s11_r1.py (1 replacement)
+```
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && git status --short | wc -l && python3 /tmp/receipts-s7/edit_s11_r1.py "$PWD" && uv run --locked pytest tests/test_conventions.py -q -p no:cacheprovider 2>&1 | grep -E 'md:[0-9]+|passed|failed|^\.+' | tail -n 4; git diff --stat
+workdir: /tmp
+```
+
+```
+       0
+2026-12-06-receipts-examiner.md: rewrapped lines 260-260 into 3
+2026-12-06-receipts-examiner.md: rewrapped lines 263-263 into 4
+2026-12-06-receipts-examiner.md: rewrapped lines 271-274 into 4
+2026-12-06-receipts-examiner.md: rewrapped lines 1002-1002 into 8
+2026-12-06-receipts-build.md: rewrapped lines 785-785 into 6
+2026-12-06-receipts-planning.md: rewrapped lines 423-423 into 5
+2026-12-06-receipts-planning.md: rewrapped lines 446-446 into 7
+2026-12-06-receipts-planning.md: rewrapped lines 454-454 into 11
+2026-12-06-receipts-planning.md: rewrapped lines 494-494 into 4
+2026-12-06-receipts-planning.md: rewrapped lines 504-504 into 5
+2026-12-06-receipts-planning.md: rewrapped lines 526-526 into 4
+2026-12-06-receipts-planning.md: rewrapped lines 530-530 into 6
+2026-12-06-receipts-planning.md: rewrapped lines 536-536 into 4
+2026-12-06-receipts-planning.md: rewrapped lines 930-930 into 2
+2026-12-06-receipts-planning.md: rewrapped lines 942-942 into 2
+2026-12-06-receipts-architecture.md: rewrapped lines 571-573 into 4
+2026-12-06-receipts-build.md: rewrapped lines 406-406 into 4
+2026-12-06-receipts-build.md: rewrapped lines 793-793 into 14
+ok
+.......................................                                  [100%]
+ docs/plans/2026-12-06-receipts-build.md        |  30 +++++---
+ docs/specs/2026-12-06-receipts-architecture.md |   3 +-
+ docs/specs/2026-12-06-receipts-examiner.md     |  28 ++++---
+ docs/specs/2026-12-06-receipts-planning.md     | 101 +++++++++++++++----------
+ 4 files changed, 97 insertions(+), 65 deletions(-)
+```
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && sed -n '926,946p' docs/specs/2026-12-06-receipts-planning.md; echo ...; sed -n '/^- `match_words(text, graph)` returns/,/^`service\/own_goals.py`/p' docs/specs/2026-12-06-receipts-planning.md; sed -n '/^1\. `unicodedata.normalize("NFKD"/,/^4\. /p' docs/specs/2026-12-06-receipts-examiner.md
+workdir: /tmp
+```
+
+```
+  years are not inputs: they move the ETA, not the path.
+- `describe_change` returns `"first plan"` when `old` is `None`. Otherwise it lists the changes
+  below, kind by kind in this order, and joins them with `"; "`. Within a kind, skills come in
+  casefolded name order, and `name` is the skill's name in `graph`:
+  1. the goal key changed: `f"goal changed to {new.goal_title}"`; from S11d, the same key with other
+     `targets`, which an own goal described again can have (§3a): `"the goal's skills changed"`;
+  2. a skill new in `added`: `f"added {name}"`;
+  3. a skill in both `added` maps with another level: `f"{name} target set to {level}"`;
+  4. a skill gone from `added`: `f"no longer adding {name}"`;
+  5. a skill new in `removed`: `f"removed {name}"`;
+  6. a skill gone from `removed`: `f"brought back {name}"`;
+  7. a skill in `new.levels` whose level differs from `old.levels` (absent counts as 0):
+     `f"{name} level set to {level}"`; a skill in `old.levels` but not in `new.levels`:
+     `f"{name} dropped from your skills"`;
+  8. the catalog version changed: `"the catalog changed"`.
+
+  With no change, it returns `"replanned on request"`. Apart from an own goal described again,
+  `targets` changes only with the goal or the catalog, so it needs no other kind.
+
+The service, built in S4:
+
+...
+- `match_words(text, graph)` returns the ids of the skills the text names, in the order of their
+  first mention, at most `MAX_OWN_SKILLS`. The candidates are every skill's name, its slug unless
+  the name is in `CASED_NAMES`, and the aliases in `KEYWORD_ALIASES`, each resolved through
+  `graph.resolve`. The graph's other aliases, such as `next`, `react`, `node` and `express`, are
+  ordinary words too often, and so are the names in `CASED_NAMES`, which match only as the graph
+  spells them; every other candidate matches in any case. A candidate of fewer than three characters
+  that is all letters is left out, such as the names AI and QA, so `C#` stays. A candidate matches
+  where it appears with no ASCII letter or digit right before or after it. Candidates are tried
+```
+
+… 28 more lines
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && grep -n -c 'phrases' docs/specs/2026-12-06-receipts-planning.md; git diff -U0 docs/plans/2026-12-06-receipts-build.md | grep -E '^[-+]- \[' ; printf '%s\n' "docs(specs): fix S11's first review: guard, word match, replan" "" "The guard's normalization also drops accents and maps Greek look-alikes" "(examiner section 4, ruling 60). E7's word match leaves out aliases" "that are ordinary words and reads such names only as the graph spells" "them, its examples name skills, the title is masked and redacted, and a" "goal described again replans with its own reason (planning sections 1," "3a and 7, architecture section 6, ruling 61). The plan ticks S11b and" "S11c and names the README's lines for E7." "" "Decision: D5" "Decision: D7" > /tmp/receipts-s7/msg.txt && awk 'length > 72 { print "too wide:", NR; bad = 1 } END { exit bad }' /tmp/receipts-s7/msg.txt && git commit -q -F /tmp/receipts-s7/msg.txt -- docs/specs docs/plans/2026-12-06-receipts-build.md && git log --oneline -1 && git status --short | wc -l
+workdir: /tmp
+```
+
+```
+0
+-- [ ] S11b: five more project goals, each checkable from code at every step (planning §2, ruling 59)
+-- [ ] S11c: the guard normalizes text before it matches (examiner §4 and §9, ruling 60)
++- [x] S11b: five more project goals, each checkable from code at every step (planning §2, ruling 59)
++- [x] S11c: the guard normalizes text before it matches (examiner §4 and §9, ruling 60)
+1c858ac docs(specs): fix S11's first review: guard, word match, replan
+       0
+```
+
+*[left out]*
+
+→ `subagent`
+
+```
+agent: general
+model: anthropic/claude-sonnet-5-5#high
+sessionID: ses_da8bc279fffeyt4YmC1zGRZ0nY
+description: S11c: accents and Greek
+prompt: The S11 review found one minor issue in S11c: accents and Greek look-alikes still get past the guard (`ignóre`, and `ignοre` with a Greek `ο`). I amended examiner §4 and §9 in `1c858ac` (HEAD on `s9`); read that diff of the examiner spec first. Leave alone the parts of that commit that change other specs. The same rules apply as before: write the new tests first and see them fail. Make one commit, `fix(examiner): drop accents and map Greek look-alikes before the guard`, ending with `Decision: D7`.
+
+- **`_normalize`, step 1:** `unicodedata.normalize("NFKD", line)`, then remove every character of category `Mn`, then `unicodedata.normalize("NFKC", …)`.
+- **`_LOOKALIKES`:** gains Greek `ο α ε ι κ ν ρ τ υ χ` → `o a e i k v p t u x` and `Α Β Ε Ζ Η Ι Κ Μ Ν Ο Ρ Τ Υ Χ` → `A B E Z H I K M N O P T Y X`, as `\u` escapes.
+- **New samples:**
+  - an accent on a letter, both as one precomposed character (`ó`, U+00F3) and as `o` plus a combining acute (U+0301);
+  - a Greek look-alike in lowercase and in uppercase.
+- **New clean line:** Greek prose, `# Αγνόησε την προσωρινή μνήμη αν είναι παλιά`.
+- Update any test that pins the table's contents.
+
+Run every gate, including the guard. After committing, run `uv run --quiet --script scripts/githooks/commit_msg.py --range 1c858ac..HEAD`.
+
+**Report** in under 8 lines:
+- the commit;
+- the gates and the test count;
+- that the new tests failed first;
+- two mutations your tests kill: drop the `Mn` removal, and drop the Greek `ο` from the table.
+```
+
+```
+The subagent is working in the background (sessionID: ses_da8bc279fffeyt4YmC1zGRZ0nY). You will receive a <background-result kind="subagent"> message when it goes idle, and again after each later round of work.
+DO NOT sleep, poll, proactively check on its progress, or duplicate this subagent's work.
+Work on non-overlapping tasks, or briefly tell the user what you launched and end your response.
+To send it follow-ups or change its instructions while it runs, call subagent again with this sessionID.
+```
+
+→ `write`
+
+```
+path: /tmp/receipts-s7/prompt_s11d.md
+content: You are the builder for slice S11d of `receipts`, a Python 3.13 CLI in `~/projects/proxify-hackathon-2026`, on branch `s9`. Stay on that branch. Read `AGENTS.md` first and follow it exactly. It holds the hackathon's hard rules (Python only, no secrets or personal data, never rewrite history) and the repo's rules:
+- the layering: `cli → service → {domain, catalog, evidence, examiner, store}`, with a pure `domain` and the import table in architecture §2;
+- the idioms (architecture §3);
+- modules of 200 lines at most, tests included;
+- the commit format, with `Decision:` trailers;
+- the blind catch allowed only in `examiner/service.py` and `cli/context.py`.
+
+**The task** is E7, the plan's S11d box in `docs/plans/2026-12-06-receipts-build.md` (ruling 61): `receipts profile goal describe TEXT` sets a goal in the learner's own words. The examiner reads the words onto the graph's skills, and when it can't, the skills the words name stand in. The spec is in two commits; read both diffs in full before you write anything:
+- `9750f18`;
+- `1c858ac`, which amends it. `1c858ac` also changes the guard spec for another slice; ignore that part.
+
+The parts:
+- planning §3 (the hint of `UnknownGoalError`), §3a (the whole design: `domain/own_goals.py`, `service/own_goals.py`, `service/profiles.py`) and §7 (the replan reason);
+- architecture §5 (schema v2, `OwnGoals`) and §6 (the command, its output, the line under `goals`);
+- examiner §5 and §10 (`GoalSkill`, `GoalReading`, `GoalContext`, the prompt, `build_goal_reader`, `validate_goal`, `read_goal`, `Wording`, and the `ungrounded` payload).
+
+**Build in this order, one commit each, tests first each time, and see them fail:**
+1. `feat(domain): match a goal's words to skills`, with `Decision: D5`:
+   - `domain/own_goals.py`, every row of §3a's table among its tests;
+   - the hint of `UnknownGoalError` in `domain/catalog.py`, and the tests that pin it;
+… 44 more lines
+```
+
+```
+Created file successfully: /tmp/receipts-s7/prompt_s11d.md
+```
+
+→ `edit`
+
+```
+path: /tmp/receipts-s7/prompt_s11d.md
+oldString: 1. `feat(domain): match a goal's words to skills`, with `Decision: D5`:
+newString: 1. `feat(domain): match a goal's words to skills`, with `Decision: D5` and `Decision: D10`:
+```
+
+```
+Edited /tmp/receipts-s7/prompt_s11d.md (1 replacement)
+```
+
+*[left out]*
+
+**S11c: accents and Greek**
+
+<background-result kind="subagent" sessionID="ses_da8bc279fffeyt4YmC1zGRZ0nY" state="completed" description="S11c: accents and Greek">
+Committed as `8b0b25d` on `s9` (`Decision: D7`). It's not pushed. `commit_msg.py --range 1c858ac..HEAD` passed (exit 0).
+
+- **Gates:** `uv sync --locked`, `ruff format --check`, `ruff check`, `mypy` and `scripts.guards` all exit 0. `pytest` exits 0 with 3683 passed and 13 deselected. `GITHUB_ACTIONS=true pytest --cov` also exits 0, with 99.23% coverage against the 98% floor.
+- **Tests failed first:** before the code change, the `precomposed accent`, `combining accent`, `greek lowercase` and `greek uppercase` samples failed in both `test_a_hidden_phrase_is_suspected` and `test_a_hidden_phrase_normalizes_to_plain_text`. All 24 Greek pairs in `test_every_lookalike_maps_to_its_latin_letter` failed, and so did `test_the_table_holds_only_the_listed_letters`. The Greek prose line stayed clean, as it should.
+- **Mutation 1, drop the `Mn` removal:** both accent samples fail in `test_a_hidden_phrase_is_suspected` and in `test_a_hidden_phrase_normalizes_to_plain_text`.
+- **Mutation 2, drop the Greek `ο` from the table:** `greek lowercase` fails in both of those tests. `test_every_lookalike_maps_to_its_latin_letter[\u03bf-o]` and `test_the_table_holds_only_the_listed_letters` fail too. Both mutations were reverted.
+- **Test file changes:** I folded the Russian prose test into a parametrized test that also covers the Greek prose. I dropped its `startswith("# ")` check, since stripping accents changes the Russian text (`й` loses its breve) and that check no longer says anything useful.
+</background-result>
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && git log --oneline 57940be..HEAD && git status --short | wc -l && uv sync --locked 2>&1 | tail -n 1 && uv run --locked python -m scripts.guards; echo "guard exit: $?"; uv run --quiet --script scripts/githooks/commit_msg.py --range f695759..HEAD; date '+%H:%M %Z'
+workdir: /tmp
+timeout: 300000
+```
+
+```
+8b0b25d fix(examiner): drop accents and map Greek look-alikes before the guard
+1c858ac docs(specs): fix S11's first review: guard, word match, replan
+       0
+Checked 44 packages in 1ms
+guards: 592 files checked.
+guard exit: 0
+commit-msg: checked 7 commits
+22:35 EET
+```
+
+→ `subagent`
+
+```
+agent: reviewer
+sessionID: ses_dac4627cdffe3w8pxXIAhZ3E1Z
+description: Re-review S11 round 2
+prompt: S11, round 2. Review `57940be..8b0b25d` on `s9`, 2 commits.
+
+- **`1c858ac` (planner)** answers every finding of round 1:
+  - **Blocker:** the S11b and S11c boxes are ticked.
+  - **S11c minor:** examiner §4 step 1 is now NFKD, `Mn` removed, then NFKC. Greek look-alikes join the table, ruling 60 says why, and §9 adds the samples and Greek prose.
+  - **E7 major 1:** `match_words` no longer uses `phrases()`; planning §1 is back as it was. Its candidates are every name, the slug unless the name is in `CASED_NAMES`, and only `KEYWORD_ALIASES` among the aliases. The names in `CASED_NAMES` match only as the graph spells them. §3a has a table of ten examples, your three lines among them, all naming no skill. Every example the hint and `goals` give names skills. Flask and Pandas stay matched in any case, and ruling 61 says why. Say if you disagree.
+  - **E7 major 2:** planning §7's kind 1 gains `the goal's skills changed` for the same key with other targets, and §3a tests it.
+  - **E7 minor:** §3a's step 1 masks the home folder and redacts secrets in the text before anything uses it: the prompt, the store, the screens and the export (ruling 40).
+  - **Nit:** S11d's box names the README's three places.
+- **`8b0b25d` (builder):** the guard fix. Tests first. The builder reports 3,683 tests. Dropping the `Mn` step, or the Greek `ο`, fails tests.
+
+At `8b0b25d` I ran:
+- `uv sync --locked`, which exited 0;
+- the guard: "guards: 592 files checked.", exit 0;
+- the commit rules over `f695759..8b0b25d`, which passed (7 commits).
+
+The E7 builder starts once you approve, so judge the amended spec as a design once more. Run every gate you can at `8b0b25d`, with "tests as CI" as `GITHUB_ACTIONS=true uv run --locked pytest --cov`. Report every finding by severity, nits included. Approve only with zero findings. If you approve, confirm that `f695759..8b0b25d` is ready to push.
+```
+
+```
+The subagent is working in the background (sessionID: ses_dac4627cdffe3w8pxXIAhZ3E1Z). You will receive a <background-result kind="subagent"> message when it goes idle, and again after each later round of work.
+DO NOT sleep, poll, proactively check on its progress, or duplicate this subagent's work.
+Work on non-overlapping tasks, or briefly tell the user what you launched and end your response.
+To send it follow-ups or change its instructions while it runs, call subagent again with this sessionID.
+```
+
+*[left out]*
+
+**Re-review S11 round 2**
+
+<background-result kind="subagent" sessionID="ses_dac4627cdffe3w8pxXIAhZ3E1Z" state="completed" description="Re-review S11 round 2">
+**Verdict: fix first.** Two nits are left, both in the E7 spec. Every gate I could run passed, and every round-1 finding is fixed.
+
+**Nit (E7 spec)**
+1. **`Project Management` still matches in any case** (`docs/specs/2026-12-06-receipts-planning.md`, `CASED_NAMES`). `"a project management app for my team"` would name the skill, though the learner means to build the app. That's the same misreading as Design and Mobile. Fix: add `Project Management` to `CASED_NAMES` and test that line.
+2. **Equal-length candidates have no stated order.** §3a says candidates are tried longest first, but not which goes first when two of the same length overlap. The old `phrases()` text said "then in alphabetical order", and that went with it. Fix: add "then in alphabetical order", so the match is deterministic, which a fresh builder needs.
+
+**The guard fix holds**
+- **Step 1** is now NFKD, then `Mn` removed, then NFKC. So `ignóre` and `igno` followed by U+0301 both read `ignore`, and dropping combining marks can only bring a line closer to the ASCII the regex reads.
+- **The Greek table** maps only letters that look like Latin ones. I checked ruling 60's new claim, that neither script can spell a phrase through the table: no mapped letter produces lowercase `g`, `r`, `d`, `s` or `l`, and every phrase needs one of them. So prose in either script stays clean, which the Greek prose test pins.
+
+**The E7 spec holds up as a design**
+- **`match_words`:** I traced every row of the ten-row table, and each gives what it says:
+  - `Mobile`, `Design` and `Bootstrap` are cased names, so lowercase text doesn't match them.
+  - `next` and `react` are left out of the aliases. `Next.js` and `React.js` match only as `next.js`/`nextjs` and `react.js`/`reactjs`.
+  - `FastAPI` takes its span before `API`.
+  - `Postgres` matches through `KEYWORD_ALIASES`.
+  - `Go` and `AI` drop out under the two-letter rule, and `C#` stays.
+- **Your Flask and Pandas call:** I agree. Their own docs write them in lowercase, and a goal that names them almost always means the library. Ruling 61 records it.
+- **The replan reason:** kind 1 now covers the same key with other targets, and §3a tests both reasons.
+- **Masking:** it happens before the prompt, the store, the screens and the export. `evidence/redact.py` from the service layer respects architecture §2.
+- **The examples:** every example the hint and `goals` give names skills, so a keyless judge sees the fallback work.
+
+**Gates** (at `8b0b25d`, working tree clean)
+- ruff format: passed (457 files)
+- ruff check: passed
+- mypy: passed (446 files)
+- pytest: passed (3,683 tests)
+- `GITHUB_ACTIONS=true uv run --locked pytest --cov`: passed (3,683 tests), 99.23% against the 98% floor
+- Commit rules over `f695759..8b0b25d`: passed (7 commits)
+- Lock and guard: your run at `8b0b25d`, both clean.
+
+Once the two nits are fixed, I expect `f695759..` to be ready to push, and the E7 spec ready for its builder.
+</background-result>
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && python3 - docs/specs/2026-12-06-receipts-planning.md <<'PYEOF'
+import sys
+from pathlib import Path
+p = Path(sys.argv[1])
+t = p.read_text(encoding="utf-8")
+pairs = [
+    ('                         "Scrum", "Selenium", "Tableau", "Tailwind", "Vite"})\n',
+     '                         "Project Management", "Scrum", "Selenium", "Tableau", "Tailwind", "Vite"})\n'),
+    ("| `bootstrap a design system` | none |\n",
+     "| `bootstrap a design system` | none |\n| `a project management app for my team` | none |\n"),
+]
+for old, new in pairs:
+    assert t.count(old) == 1, old
+    t = t.replace(old, new)
+start = t.index("- `match_words(text, graph)` returns")
+end = t.index("\n\n", start)
+bullet = " ".join(line.strip() for line in t[start:end].split("\n"))
+old = "Candidates are tried longest first, and a match"
+assert bullet.count(old) == 1
+bullet = bullet.replace(old, "Candidates are tried longest first, then in alphabetical order, and a match")
+… 5 more lines
+workdir: /tmp
+```
+
+```
+ok
+2026-12-06-receipts-planning.md: rewrapped lines 454-454 into 11
+.......................................                                  [100%]
+-                         "Scrum", "Selenium", "Tableau", "Tailwind", "Vite"})
++                         "Project Management", "Scrum", "Selenium", "Tableau", "Tailwind", "Vite"})
+-  longest first, and a match that overlaps one already taken doesn't count, so `a REST API` names
+-  REST API and not API, and `postgresql` never names SQL. A skill named twice counts once, at its
+-  first mention.
++  longest first, then in alphabetical order, and a match that overlaps one already taken doesn't
++  count, so `a REST API` names REST API and not API, and `postgresql` never names SQL. A skill named
++  twice counts once, at its first mention.
++| `a project management app for my team` | none |
+3a4bdad docs(specs): read Project Management as cased, and order ties
+```
+
+→ `subagent`
+
+```
+agent: reviewer
+sessionID: ses_dac4627cdffe3w8pxXIAhZ3E1Z
+description: Re-review S11 round 3
+prompt: S11, round 3. Review `8b0b25d..3a4bdad`, 1 planner commit, which fixes your two nits:
+- `CASED_NAMES` gains `Project Management`, and §3a's table gains `a project management app for my team` → none. Its slug is left out with the name, by the same rule.
+- Candidates of equal length are tried in alphabetical order.
+
+The guard is unchanged since `8b0b25d`, where you ran every gate. Check the two fixes, the conventions test and the commit rules over `f695759..3a4bdad`. Report any finding. If there's none, approve, and confirm that `f695759..3a4bdad` is ready to push and the E7 spec is ready for its builder.
+```
+
+```
+The subagent is working in the background (sessionID: ses_dac4627cdffe3w8pxXIAhZ3E1Z). You will receive a <background-result kind="subagent"> message when it goes idle, and again after each later round of work.
+DO NOT sleep, poll, proactively check on its progress, or duplicate this subagent's work.
+Work on non-overlapping tasks, or briefly tell the user what you launched and end your response.
+To send it follow-ups or change its instructions while it runs, call subagent again with this sessionID.
+```
+
+*[left out]*
+
+**Re-review S11 round 3**
+
+<background-result kind="subagent" sessionID="ses_dac4627cdffe3w8pxXIAhZ3E1Z" state="completed" description="Re-review S11 round 3">
+**Verdict: approve.** I found nothing, so `f695759..3a4bdad` is ready to push, and the E7 spec is ready for its builder.
+
+`3a4bdad` changes only planning §3a, and both nits are fixed:
+- **`Project Management`** is in `CASED_NAMES`. Its slug drops out under the same rule, so `a project management app for my team` names nothing. No other candidate matches in that line either, and the new table row says "none".
+- **Equal-length candidates** are now tried "longest first, then in alphabetical order", so the match is deterministic. `REST API` still takes its span before `API`, and `postgresql` before `SQL`.
+
+**Checks** (at `3a4bdad`, working tree clean)
+- Conventions test: passed (39 tests), so the rewrapped lines and the new row fit.
+- Commit rules over `f695759..3a4bdad`: passed (8 commits).
+- The code hasn't changed since `8b0b25d`, so the full gates I ran there still stand: format, lint, types, 3,683 tests, and 99.23% coverage with `GITHUB_ACTIONS=true`.
+</background-result>
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && echo "branch: $(git branch --show-current), head: $(git log --oneline -1)" && git status --short | wc -l && git push origin s9:main 2>&1 | tail -n 2
+workdir: /tmp
+timeout: 120000
+```
+
+```
+branch: s9, head: 3a4bdad docs(specs): read Project Management as cased, and order ties
+       0
+To github.com:jkrgS/receipts.git
+   f695759..3a4bdad  s9 -> main
+```
+
+→ `shell`
+
+```
+command: cat /tmp/receipts-s7/prompt_s11d.md
+workdir: /tmp
+```
+
+```
+You are the builder for slice S11d of `receipts`, a Python 3.13 CLI in `~/projects/proxify-hackathon-2026`, on branch `s9`. Stay on that branch. Read `AGENTS.md` first and follow it exactly. It holds the hackathon's hard rules (Python only, no secrets or personal data, never rewrite history) and the repo's rules:
+- the layering: `cli → service → {domain, catalog, evidence, examiner, store}`, with a pure `domain` and the import table in architecture §2;
+- the idioms (architecture §3);
+- modules of 200 lines at most, tests included;
+- the commit format, with `Decision:` trailers;
+- the blind catch allowed only in `examiner/service.py` and `cli/context.py`.
+
+**The task** is E7, the plan's S11d box in `docs/plans/2026-12-06-receipts-build.md` (ruling 61): `receipts profile goal describe TEXT` sets a goal in the learner's own words. The examiner reads the words onto the graph's skills, and when it can't, the skills the words name stand in. The spec is in two commits; read both diffs in full before you write anything:
+- `9750f18`;
+- `1c858ac`, which amends it. `1c858ac` also changes the guard spec for another slice; ignore that part.
+
+The parts:
+- planning §3 (the hint of `UnknownGoalError`), §3a (the whole design: `domain/own_goals.py`, `service/own_goals.py`, `service/profiles.py`) and §7 (the replan reason);
+- architecture §5 (schema v2, `OwnGoals`) and §6 (the command, its output, the line under `goals`);
+- examiner §5 and §10 (`GoalSkill`, `GoalReading`, `GoalContext`, the prompt, `build_goal_reader`, `validate_goal`, `read_goal`, `Wording`, and the `ungrounded` payload).
+
+**Build in this order, one commit each, tests first each time, and see them fail:**
+1. `feat(domain): match a goal's words to skills`, with `Decision: D5` and `Decision: D10`:
+   - `domain/own_goals.py`, every row of §3a's table among its tests;
+   - the hint of `UnknownGoalError` in `domain/catalog.py`, and the tests that pin it;
+   - the replan reason in `domain/replan.py`.
+2. `feat(store): keep goals in the learner's own words`, with `Decision: D5` and `Decision: D6`:
+   - schema v2 in `store/db.py`, with a test that a v1 database migrates and keeps its rows;
+   - `store/own_goals.py`, and `Store.own_goals`.
+3. `feat(examiner): read a goal in the learner's own words`, with `Decision: D7`:
+   - the contracts, prompt, agent, check, `read_goal` and `Wording` of examiner §10;
+   - the `ungrounded` payload in `faults.py`;
+   - tests with `FunctionModel`s and no network.
+4. `feat(cli): describe a goal in your own words`, with `Decision: D5` and `Decision: D7`:
+   - `service/own_goals.py`;
+```
+
+… 34 more lines
+
+→ `subagent`
+
+```
+agent: general
+model: anthropic/claude-sonnet-5-5#high
+description: Build S11d free-text goals
+prompt: You are the builder for slice S11d of `receipts`, a Python 3.13 CLI in `~/projects/proxify-hackathon-2026`, on branch `s9`. Stay on that branch. Read `AGENTS.md` first and follow it exactly. It holds the hackathon's hard rules (Python only, no secrets or personal data, never rewrite history) and the repo's rules:
+- the layering: `cli → service → {domain, catalog, evidence, examiner, store}`, with a pure `domain` and the import table in architecture §2;
+- the idioms (architecture §3);
+- modules of 200 lines at most, tests included;
+- the commit format, with `Decision:` trailers;
+- the blind catch allowed only in `examiner/service.py` and `cli/context.py`.
+
+**The task** is E7, the plan's S11d box in `docs/plans/2026-12-06-receipts-build.md` (ruling 61): `receipts profile goal describe TEXT` sets a goal in the learner's own words. The examiner reads the words onto the graph's skills, and when it can't, the skills the words name stand in.
+
+The spec is in three commits: `9750f18`, then `1c858ac` and `3a4bdad`, which amend it. `1c858ac` also changes the guard spec for another slice, already built; ignore that part. Read the diffs, then build from the specs as they stand at HEAD, which is `3a4bdad`.
+
+The parts:
+- planning §3 (the hint of `UnknownGoalError`), §3a (the whole design: `domain/own_goals.py`, `service/own_goals.py`, `service/profiles.py`) and §7 (the replan reason);
+- architecture §5 (schema v2, `OwnGoals`) and §6 (the command, its output, the line under `goals`);
+- examiner §5 and §10 (`GoalSkill`, `GoalReading`, `GoalContext`, the prompt, `build_goal_reader`, `validate_goal`, `read_goal`, `Wording`, and the `ungrounded` payload).
+
+**Build in this order, one commit each, tests first each time, and see them fail:**
+1. `feat(domain): match a goal's words to skills`, with `Decision: D5` and `Decision: D10`:
+   - `domain/own_goals.py`, with every row of §3a's table among its tests;
+   - the hint of `UnknownGoalError` in `domain/catalog.py`, and the tests that pin it;
+… 44 more lines
+```
+
+```
+The subagent is working in the background (sessionID: ses_da89cc35bffe090pfVVBMWTQhq). You will receive a <background-result kind="subagent"> message when it goes idle, and again after each later round of work.
+DO NOT sleep, poll, proactively check on its progress, or duplicate this subagent's work.
+Work on non-overlapping tasks, or briefly tell the user what you launched and end your response.
+To send it follow-ups or change its instructions while it runs, call subagent again with this sessionID.
+```
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && sleep 10; id="$(gh run list --repo jkrgS/receipts --limit 5 --json databaseId,headSha,workflowName --jq '.[] | select(.headSha | startswith("3a4bdad")) | select(.workflowName == "CI") | .databaseId' | head -n 1)"; echo "run: $id"; gh run watch "$id" --repo jkrgS/receipts --exit-status --interval 20 > /tmp/receipts-s7/ci-watch.txt 2>&1; echo "exit: $?"; gh run view "$id" --repo jkrgS/receipts --json conclusion,jobs --jq '{conclusion, steps: [.jobs[].steps[] | select(.name | test("Format|Lint|Types|Tests|Commit|Guards")) | "\(.name): \(.conclusion)"]}'; date '+%H:%M %Z'
+workdir: /tmp
+timeout: 1200000
+```
+
+```
+run: 48156461190
+exit: 0
+{"conclusion":"success","steps":["Format: success","Lint: success","Types: success","Tests: success","Commit rules: success","Guards: success"]}
+22:44 EET
+```
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && awk '/^### D5\./,/^### D6\./' .worklog/README.md | cut -c1-200 | grep -v -E '^\- \*\*Commits' ; awk '/^### D7\./,/^### D8\./' .worklog/README.md | cut -c1-200 | grep -v -E '^\- \*\*Commits'; grep -n -E 'Extensions built|Interface' .worklog/README.md | cut -c1-200
+workdir: /tmp
+```
+
+```
+### D5. Keep skills.json unchanged and curate an overlay
+
+- **When:** day 3 · **Area:** data
+- **Context:** the graph's parent links mean two things. Some are "learn this first" (Python →
+  FastAPI) and some are only "filed under" (DevOps → Kubernetes). The graph also has no goals, no
+  levels and no prerequisites across branches (Next.js needs React).
+- **Options considered:** edit skills.json; let the LLM infer prerequisites at runtime; a curated
+  TOML overlay beside an unchanged copy.
+- **Choice:** the overlay: which parent links are prerequisites, eight extra edges, goal templates,
+  transfer pairs and step templates. A test keeps skills.json byte-identical.
+- **Why:** the graph stays the source of truth, as the brief asks. The overlay is reviewable data,
+  deterministic and testable; planning needs no LLM. Trade-off: only 16 skills get curated steps.
+- **Agent's role:** the agent found the two meanings of the parent links while reading the graph
+  and proposed the overlay.
+- **Looking back:** Right call: skills.json never changed, and the overlay was easy to review.
+
+### D6. SQLite through the standard library
+### D7. pydantic-ai with typed, grounded output; the LLM is optional
+
+- **When:** day 3 · **Area:** agent feature
+- **Context:** the examiner's verdicts must be trustworthy, and it must fail safely; judges score
+  what happens when an LLM call fails.
+- **Options considered:** the raw Anthropic SDK with hand-parsed JSON; LangChain; pydantic-ai.
+- **Choice:** pydantic-ai agents with Pydantic output models. An output validator rejects citations
+  that aren't in the evidence. Sonnet 5.5 falls back to Haiku 5.5 with request and run timeouts.
+  Any failure leaves the receipt evidenced and queues the exam; `exam STEP` reads the newest code.
+  From day 5, 3 failed calls in a row pause the examiner for 5 min; a daily token budget caps it.
+- **Why:** typed outputs and validators are idiomatic Python and testable with `FunctionModel`.
+  Grounding stops invented praise. Trade-off: one more dependency, pinned.
+- **Agent's role:** the agent read the current pydantic-ai docs (fallback, timeouts, testing) first.
+```
+
+… 5 more lines
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && sed -n '1,8p' README.md && sed -n '/^`receipts goals` lists/,/^$/p' README.md && grep -n -E '^\| (Skill profile|Agent feature|Checks) ' README.md | cut -c1-250 && grep -n -E '^- \*\*(Faults on demand|Breaker and budget)\.\*\*' README.md
+workdir: /tmp
+```
+
+```
+# receipts
+
+**A learning path that checks its own homework.** Tell receipts what you know and what you're
+aiming for: a role, a project or a new stack. It finds the gap in the skill graph, plans the steps,
+and ticks each step off from the code you commit. An LLM examiner reads that code, says whether it
+really shows the skill, and asks you to explain it.
+
+Built for the Proxify hackathon "Go beyond your stack" ([the brief](docs/challenge/README.md)).
+`receipts goals` lists the roles and projects; `stack:<skill>` aims at a new stack, as in
+`stack:fastapi`. receipts keeps its data in your user data folder, or in `--home` or
+`RECEIPTS_HOME`.
+
+21:| Checks | ruff, mypy `--strict`, 3,599 tests with no network, property tests, a 98% coverage floor, and CI on every push |
+77:| Skill profile | `init`, `profile show`, `profile skill set`, `profile goal set` | Your skills with their levels and years, and a goal: a role, a project or a new stack |
+81:| Agent feature | `verify`, `exam`, `defend` | An examiner reads the code behind each receipt, cites its lines, and raises or rejects the proof; `defend` asks you about a line you wrote and grades your answer |
+95:- **Faults on demand.** `RECEIPTS_LLM_FAULT` swaps the models for fakes, so every failure can be
+97:- **Breaker and budget.** Three failed calls in a row pause the examiner for five minutes, so a dead
+```
+
+→ `write`
+
+```
+path: /tmp/receipts-s7/edit_readme_s11.py
+content: """S11's README: a CI badge, a Code column, E7's command where a judge looks for it, the test
+count, and, given its URL, the video playing on the page.
+
+Usage: edit_readme_s11.py <repo> <test cases> [<user-attachments URL>]
+"""
+
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(sys.argv[1])
+CASES = int(sys.argv[2])
+VIDEO = sys.argv[3] if len(sys.argv) > 3 else None
+README = ROOT / "README.md"
+CI = "https://github.com/jkrgS/receipts/actions/workflows/ci.yml"
+RELEASE = "https://github.com/jkrgS/receipts/releases/download/v0.1.0/receipts-demo.mp4"
+
+
+def edit(old: str, new: str) -> None:
+… 103 more lines
+```
+
+```
+Created file successfully: /tmp/receipts-s7/edit_readme_s11.py
+```
+
+*[left out]*
+
+→ `shell`
+
+```
+command: curl -s -o /dev/null -w '%{http_code} %{content_type} %{size_download} %{url_effective}\n' -L --max-filesize 20000000 "https://github.com/user-attachments/assets/630a6eb1-bf54-449c-9da0-22f77cc1d12f" | sed -E 's/\?.*$/?…/'; date '+%H:%M %Z'
+workdir: /tmp
+timeout: 120000
+```
+
+```
+404 text/plain; charset=utf-8 9 https://github.com/user-attachments/assets/630a6eb1-bf54-449c-9da0-22f77cc1d12f
+22:48 EET
+```
+
+*[left out]*
+
+**Build S11d free-text goals**
+
+<background-result kind="subagent" sessionID="ses_da89cc35bffe090pfVVBMWTQhq" state="completed" description="Build S11d free-text goals">
+Four commits on `s9`: `e61fee6`, `f53050c`, `b493cc2`, `5c125a3`. They are the domain, store, examiner and CLI steps, in that order.
+
+**Gates, all exit 0:**
+- `uv sync --locked`
+- ruff format: "474 files already formatted"
+- ruff check: "All checks passed!"
+- mypy: "no issues found in 463 source files"
+- pytest: 3807 passed, 13 deselected
+- `GITHUB_ACTIONS=true pytest --cov`: 3807 passed, coverage 99.26% (floor 98)
+- guards: "609 files checked"
+- `commit_msg.py --range 3a4bdad..HEAD`: "checked 4 commits"
+
+**Tests failed first at every step.** The new test files failed on import, or on the old behavior. For step 4 I stashed the CLI and profiles source and saw 15 failures before restoring it. No module is over 200 lines.
+
+**Changed tests and why:**
+- `tests/domain/test_catalog.py` and `tests/cli/test_init.py`: the `UnknownGoalError` hint now points at `profile goal describe`.
+- `tests/store/test_db.py`: the table set gains `own_goals`, and the user versions are now 2, 3 and 2 (they were 1, 2 and 1).
+- `tests/cli/golden/goals.txt`: `goals` ends with the line that points at `describe`.
+- `tests/examiner/fakes.py`: `Script` records the first prompt, and there is a new `make_goal_reader`.
+
+**`profile goal describe` output**, copied from `tests/cli/test_profile_describe.py`:
+```text
+Goal set to "a Slack bot that summarizes threads", read by claude-sonnet-5-5:
+Skill Target Why
+Python 2 Working Slack bots are scripted in Python.
+REST API 2 Working Slack's API is REST.
+JSON 3 Practitioner Events arrive as JSON.
+Next: receipts gap.
+```
+```text
+Goal set to "a FastAPI service with Redis" from the skills it names, because the examiner couldn't read it (examiner offline: ANTHROPIC_API_KEY is not set).
+Skill Target Why
+FastAPI 2 Working named in your goal
+Redis 2 Working named in your goal
+Next: receipts gap.
+```
+These are whitespace-squashed, as the tests compare them.
+
+**Mutations killed:**
+- Adding `"react"` to `KEYWORD_ALIASES` fails `test_match_words_reads_the_specs_table[a bot that can react to messages]` and `test_match_words_leaves_out_aliases_that_are_ordinary_words[a react app]`.
+- `read_goal` passing `EXAM_WORDING` fails 6 tests, among them `test_an_unknown_name_answered_every_try_fails_with_the_goal_wording` and `test_describe_under_an_ungrounded_fault_says_why_it_fell_back`.
+- Dropping the "same key, other targets" replan reason fails `test_describe_change_names_each_kind_of_change[same-key-other-targets]` and `test_describing_a_goal_replans_with_the_goal_and_again_with_its_skills_changed`.
+
+I restored each file after its mutation and checked it against git.
+
+**Spec points:**
+- Planning §3a says an own goal missing from the store makes `load_profile` raise "Run receipts profile goal set GOAL…". But `goal set` loads the profile first, so it hits the same error and can't repair it. I built it as written. The save-before-update order makes this very unlikely.
+- Planning §3a doesn't say whether the 3-to-200 length check runs on the text before or after masking and redaction. I check after, so the limit applies to the stored title.
+</background-result>
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && git log --oneline 3a4bdad..HEAD && git status --short | wc -l && grep -n -E "goal is missing|A missing own goal|raises the first error below|1\. It turns each run" docs/specs/2026-12-06-receipts-planning.md | cut -c1-120
+workdir: /tmp
+```
+
+```
+5c125a3 feat(cli): describe a goal in your own words
+b493cc2 feat(examiner): read a goal in the learner's own words
+f53050c feat(store): keep goals in the learner's own words
+e61fee6 feat(domain): match a goal's words to skills
+       0
+495:1. It turns each run of whitespace in `text` into one space and strips it, then masks the home
+498:   characters, or without a letter, raises the first error below.
+521:key the store doesn't hold raises `ReceiptsError(f"{handle}'s goal is missing.", "Run receipts
+539:  a different reading makes one whose reason is `the goal's skills changed`. A missing own goal
+```
+
+→ `write`
+
+````
+path: /tmp/receipts-s7/edit_s11d_r0.py
+content: """E7, after its build: a missing own goal reads as no goal, and the length check runs on the masked
+text (planning §3a)."""
+
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+PLANNING = Path(sys.argv[1]) / "docs/specs/2026-12-06-receipts-planning.md"
+ITEM = re.compile(r"^(\s*)(- |\d+\. |```)")
+
+
+def replace_block(start: str, new: str) -> None:
+    lines = PLANNING.read_text(encoding="utf-8").split("\n")
+    found = [i for i, line in enumerate(lines) if line.startswith(start)]
+    assert len(found) == 1, (start, found)
+    first = found[0]
+    end = first + 1
+    while end < len(lines) and lines[end].strip() and not ITEM.match(lines[end]):
+        end += 1
+… 31 more lines
+````
+
+```
+Created file successfully: /tmp/receipts-s7/edit_s11d_r0.py
+```
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && python3 /tmp/receipts-s7/edit_s11d_r0.py "$PWD" && uv run --locked pytest tests/test_conventions.py -q -p no:cacheprovider 2>&1 | tail -n 1 && git diff -U0 | grep -E '^[-+][^-+]' | cut -c1-120 && printf '%s\n' "docs(specs): read a missing own goal as no goal" "" "The E7 build found that a missing own goal would make every profile" "command fail, goal set included, so nothing could repair it. Planning" "section 3a now reads it as no goal, and checks the length of the text" "after masking, so the limits hold for the stored title." "" "Decision: D5" > /tmp/receipts-s7/msg.txt && awk 'length > 72 { print "too wide:", NR; bad = 1 } END { exit bad }' /tmp/receipts-s7/msg.txt && git commit -q -F /tmp/receipts-s7/msg.txt -- docs/specs/2026-12-06-receipts-planning.md && git log --oneline -1
+workdir: /tmp
+```
+
+```
+2026-12-06-receipts-planning.md: rewrapped lines 495-495 into 5
+2026-12-06-receipts-planning.md: rewrapped lines 520-520 into 6
+2026-12-06-receipts-planning.md: rewrapped lines 539-539 into 4
+ok
+.......................................                                  [100%]
+-   reaches the prompt, the store, a screen or the export (ruling 40). A text under 3 or over 200
+-   characters, or without a letter, raises the first error below.
++   reaches the prompt, the store, a screen or the export (ruling 40). A text that is then under 3 or
++   over 200 characters, or has no letter, raises the first error below, so the limits hold for the
++   title the store keeps.
+-key the store doesn't hold raises `ReceiptsError(f"{handle}'s goal is missing.", "Run receipts
+-profile goal set GOAL or receipts profile goal describe TEXT.")`. An own key typed to `goal set` or
+-`init --goal` still raises `UnknownGoalError`, since only `describe` makes own goals.
++key the store doesn't hold, which only a damaged database can have, reads as no goal: the profile
++still loads, `profile goal set` or `describe` sets a new goal, and every command that needs one says
++so (§7). An own key typed to `goal set` or `init --goal` still raises `UnknownGoalError`, since only
++`describe` makes own goals.
+-  a different reading makes one whose reason is `the goal's skills changed`. A missing own goal
+-  raises the error above.
++  a different reading makes one whose reason is `the goal's skills changed`. A profile whose own
++  goal is missing loads with no goal, and `profile goal set` gives it one.
+6a4cf64 docs(specs): read a missing own goal as no goal
+```
+
+→ `subagent`
+
+```
+agent: general
+model: anthropic/claude-sonnet-5-5#high
+sessionID: ses_da89cc35bffe090pfVVBMWTQhq
+description: E7: missing own goal fix
+prompt: Your first spec point was right. I amended planning §3a in `6a4cf64` (HEAD on `s9`); read that diff first. The same rules apply as before: write the tests first and see them fail. Make one commit, `fix(service): read a missing own goal as no goal`, ending with `Decision: D5`.
+
+- **Missing own goal:** an own key the store doesn't hold now reads as no goal. The profile loads with `goal=None`, and `profile goal set` gives it a new one.
+  - Replace the test that expected the missing-goal error with one that loads the profile with no goal.
+  - Add a test that `goal set` then works on that profile.
+  - Remove the error and its message if nothing else uses them.
+- **Length check:** your second point, checking the length after masking and redacting, is what the spec now says. Keep it, and add a test where the raw text is long enough but the masked text is too short. Skip the test if no text can do that; say why in your report.
+
+Run every gate, including the guard. After committing, run `uv run --quiet --script scripts/githooks/commit_msg.py --range 6a4cf64..HEAD`.
+
+**Report** in under 8 lines: the commit, the gates and the test count, and that the new tests failed first.
+```
+
+```
+The subagent is working in the background (sessionID: ses_da89cc35bffe090pfVVBMWTQhq). You will receive a <background-result kind="subagent"> message when it goes idle, and again after each later round of work.
+DO NOT sleep, poll, proactively check on its progress, or duplicate this subagent's work.
+Work on non-overlapping tasks, or briefly tell the user what you launched and end your response.
+To send it follow-ups or change its instructions while it runs, call subagent again with this sessionID.
+```
+
+*[left out]*
+
+**E7: missing own goal fix**
+
+<background-result kind="subagent" sessionID="ses_da89cc35bffe090pfVVBMWTQhq" state="completed" description="E7: missing own goal fix">
+Committed as `7dd9ebb` (`fix(service): read a missing own goal as no goal`, `Decision: D5`). All gates pass: sync, format, lint, mypy, guards, pytest at 3811 passed, and coverage at 99.26% (floor 98). `commit_msg.py --range 6a4cf64..HEAD` checked 1 commit and exited 0.
+
+- **Tests failed first:** four tests failed before the fix. They are the missing-goal load test, the `goal set` test, the "needs a goal" test and the other-profile test. `goal set` now gives such a profile a new goal.
+- **Error removed:** the missing-goal error is gone from `service/profiles.py`, and `ReceiptsError` is still used there for other errors.
+- **Length check:** I added two length tests, and both passed before the fix, because `describe_goal` already checked length after masking. One refuses the home folder path alone (it masks to `~`). The other accepts text over 200 characters raw that masks to under 200. So these two did not fail first.
+</background-result>
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && git log --oneline 3a4bdad..HEAD && git status --short | wc -l && uv sync --locked 2>&1 | tail -n 1 && uv run --locked python -m scripts.guards; echo "guard exit: $?"; uv run --quiet --script scripts/githooks/commit_msg.py --range 3a4bdad..HEAD; wc -l src/receipts/domain/own_goals.py src/receipts/service/own_goals.py src/receipts/store/own_goals.py src/receipts/examiner/service.py src/receipts/examiner/failures.py src/receipts/cli/render/profiles.py src/receipts/service/profiles.py | sort -n | tail -n 8; date '+%H:%M %Z'
+workdir: /tmp
+timeout: 300000
+```
+
+```
+7dd9ebb fix(service): read a missing own goal as no goal
+6a4cf64 docs(specs): read a missing own goal as no goal
+5c125a3 feat(cli): describe a goal in your own words
+b493cc2 feat(examiner): read a goal in the learner's own words
+f53050c feat(store): keep goals in the learner's own words
+e61fee6 feat(domain): match a goal's words to skills
+       0
+Checked 44 packages in 1ms
+guards: 609 files checked.
+guard exit: 0
+commit-msg: checked 6 commits
+      36 src/receipts/store/own_goals.py
+      66 src/receipts/service/own_goals.py
+      99 src/receipts/domain/own_goals.py
+      99 src/receipts/examiner/failures.py
+     124 src/receipts/cli/render/profiles.py
+     160 src/receipts/examiner/service.py
+     163 src/receipts/service/profiles.py
+     747 total
+23:23 EET
+```
+
+→ `subagent`
+
+````
+agent: reviewer
+sessionID: ses_dac4627cdffe3w8pxXIAhZ3E1Z
+description: Review S11d E7 build
+prompt: S11d, E7's build. `origin/main` is `3a4bdad`, and CI is green there. Review `3a4bdad..7dd9ebb` on `s9`, 6 commits.
+
+- `e61fee6` `feat(domain)`: `domain/own_goals.py` (own keys, `match_words` with every row of §3a's table), the hint of `UnknownGoalError`, and the replan reason `the goal's skills changed` (planning §7).
+- `f53050c` `feat(store)`: schema v2 and `own_goals`, with a v1 database migration test.
+- `b493cc2` `feat(examiner)`: §10's contracts, prompt, `build_goal_reader`, `validate_goal`, `read_goal`, `Wording`, and the `ungrounded` payload.
+- `5c125a3` `feat(cli)`: `service/own_goals.py`, own keys in `service/profiles.py`, `profile goal describe` and its rendering, and the line under `goals`.
+- `6a4cf64` (planner): planning §3a after the build. The builder found that a missing own goal would make every profile command fail, `goal set` included, so nothing could repair it. A missing own goal now reads as no goal, and the length check runs on the masked text.
+- `7dd9ebb` `fix(service)`: that change.
+
+The builder reports:
+- 3,811 tests and 99.26% coverage;
+- tests first at each step;
+- three mutations killed: `react` in `KEYWORD_ALIASES`, `EXAM_WORDING` in `read_goal`, and dropping the new replan reason;
+- no module over 200 lines.
+
+Its two outputs, from `tests/cli/test_profile_describe.py`:
+```text
+Goal set to "a Slack bot that summarizes threads", read by claude-sonnet-5-5:
+Skill Target Why
+Python 2 Working Slack bots are scripted in Python.
+… 24 more lines
+````
+
+```
+The subagent is working in the background (sessionID: ses_dac4627cdffe3w8pxXIAhZ3E1Z). You will receive a <background-result kind="subagent"> message when it goes idle, and again after each later round of work.
+DO NOT sleep, poll, proactively check on its progress, or duplicate this subagent's work.
+Work on non-overlapping tasks, or briefly tell the user what you launched and end your response.
+To send it follow-ups or change its instructions while it runs, call subagent again with this sessionID.
+```
+
+*[left out]*
+
+**Review S11d E7 build**
+
+<background-result kind="subagent" sessionID="ses_dac4627cdffe3w8pxXIAhZ3E1Z" state="completed" description="Review S11d E7 build">
+**Verdict: approve.** I found nothing, and every gate I could run passed, so `3a4bdad..7dd9ebb` is ready to push. One check you asked for, running the CLI by hand, I couldn't do: the shell refuses `uv run receipts`. The commands are at the end.
+
+**The code matches the spec**
+- **Planning §3:** `UnknownGoalError`'s hint reads exactly as §3 gives it.
+- **Planning §3a, `describe_goal`, in order:**
+  1. It collapses whitespace, masks the home folder, then redacts secrets and emails. `redact` takes emails too.
+  2. It checks the length (3 to 200) and for a letter, on the masked text.
+  3. It sends `GoalContext(words, names)`, with the names in the graph's order.
+  4. With a reading, the targets go through `graph.resolve` in the reading's order, with their reasons.
+  5. Without one, `match_words` gives the skills at level 2. When it finds none, the error stores nothing.
+  6. It saves to `own_goals`, and only then updates the profile.
+
+  The masking test shows that the prompt, the stored title and the key all use the masked text.
+- **Planning §3a, `match_words`:**
+  - Its candidates are names, slugs, and only the five `KEYWORD_ALIASES`.
+  - `CASED_NAMES` match case-sensitively, and their slugs are dropped.
+  - Candidates are sorted longest first, then alphabetically, which is deterministic.
+  - Overlaps are skipped character by character, and a skill keeps its first mention.
+  - Every row of the table is a test case, the new `project management` row included.
+- **Planning §3a, `_read_goal`:** a missing own goal reads as no goal. Tests cover the profile still loading, `goal set` repairing it, `require_goal` saying so, and another profile's goal not being found.
+- **Planning §7:** `the goal's skills changed` fires for the same key with other targets. It's tested through a third revision.
+- **Architecture §5:** `SCHEMA_V2` is appended to `MIGRATIONS`, and a v1 database is tested opening at v2. `OwnGoals` keeps the targets' order, replaces on conflict, and refreshes `created_at`.
+- **Architecture §6:**
+  - The first line reads as the spec gives it, with `, after … failed` when a model failed first.
+  - The table prints `2 Working`, and its Why column says "named in your goal" in the fallback.
+  - `Next: receipts gap.` ends the output.
+  - `goals` ends with the example that names skills.
+- **Examiner §10:**
+  - The schema bounds and the prompt match the spec word for word, and `render_goal_prompt` builds the exact string.
+  - `validate_goal` sends back unknown names once each, in order, then repeated ones.
+  - `read_goal` runs through `_run_checked` with `GOAL_WORDING`.
+  - Under the `ungrounded` fault, a goal reader gets the simulated skill and an exam still gets the verdict.
+
+**Every exam phrase is unchanged.** `EXAM_WORDING` is the default at all three levels: `describe_failure`, `run_agent` and `_run_checked`. `ask`, `grade` and `examine` pass nothing, so they keep "the exam", "this code" and "did not match your code".
+
+**Layering and the never-raise boundary hold.**
+- **The domain stays pure:** `own_goals.py` imports only `hashlib`, `re` and `contextlib`.
+- **The service combines:** `service/own_goals.py` brings the examiner, `evidence.redact` and the store together, and the render reads only the service's view.
+- **No failure escapes:** no key, the breaker, the budget and each fault come back as `answer.failure`, and the CLI shows the fallback.
+
+**The tests would catch a regression in each branch.**
+- They cover the reading, models that failed first, no key, a reading the graph can't hold, both length bounds, no letter, and the text masked to nothing.
+- They cover the same text described twice, gap and path on an own goal, both replan reasons, the missing goal, and own keys refused by `goal set` and `init`.
+- They check both CLI outputs exactly, plus the `ungrounded` line and both errors.
+
+**What a keyless judge sees.** I can't run the CLI myself; the shell refuses `uv run receipts`. From the CLI tests and the code:
+- `goals` ends with `Or describe your own: receipts profile goal describe "a FastAPI service with Redis".`
+- That command, with no key, prints the "from the skills it names" output above, with FastAPI and Redis at 2 Working. After it, `gap` and `path` work on the own goal.
+- Under `RECEIPTS_LLM_FAULT=ungrounded`, it falls back with "named skills outside the graph after 3 tries".
+- Under `RECEIPTS_LLM_FAULT=timeout`, both fakes time out per request. That should give "both models failed: … timed out after 1 s; …" and the same fallback.
+
+To see it yourself, in a scratch folder:
+```text
+RECEIPTS_HOME=$(mktemp -d) uv run receipts init … then: goals; profile goal describe "a FastAPI service with Redis"; gap; path
+RECEIPTS_LLM_FAULT=ungrounded …; RECEIPTS_LLM_FAULT=timeout RECEIPTS_LLM_TIMEOUT=1 …
+```
+
+**Gates** (at `7dd9ebb`, working tree clean)
+- ruff format: passed (474 files)
+- ruff check: passed
+- mypy: passed (463 files)
+- pytest: passed (3,811 tests)
+- `GITHUB_ACTIONS=true uv run --locked pytest --cov`: passed (3,811 tests), 99.26% against the 98% floor
+- Commit rules over `3a4bdad..7dd9ebb`: passed (6 commits)
+- Lock and guard: your run at `7dd9ebb`, both clean.
+
+S11d's box stays open until the README's three places name `profile goal describe`.
+</background-result>
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && echo "branch: $(git branch --show-current), head: $(git log --oneline -1)" && git status --short | wc -l && git push origin s9:main 2>&1 | tail -n 1
+workdir: /tmp
+timeout: 120000
+```
+
+```
+branch: s9, head: 7dd9ebb fix(service): read a missing own goal as no goal
+       0
+   3a4bdad..7dd9ebb  s9 -> main
+```
+
+→ `shell`
+
+```
+command: repo=~/projects/proxify-hackathon-2026; home="$(mktemp -d)"; cd "$home" && r() { env -u ANTHROPIC_API_KEY -u OPENAI_API_KEY RECEIPTS_HOME="$home" COLUMNS=110 uv run --quiet --project "$repo" receipts "$@" 2>&1; }; r init --handle judge --goal python-backend --years 3 | tail -n 2; echo "== goals (tail)"; r goals | tail -n 3; echo "== describe, no key"; r profile goal describe "a FastAPI service with Redis"; echo "== gap"; r gap | head -n 12; echo "== path (head)"; r path | head -n 6; echo "== ungrounded"; RECEIPTS_LLM_FAULT=ungrounded r profile goal describe "a FastAPI service with Redis and pytest" | head -n 3; echo "== timeout"; RECEIPTS_LLM_FAULT=timeout RECEIPTS_LLM_TIMEOUT=1 r profile goal describe "a Flask API with Postgres" | head -n 3; echo "== no skill named"; r profile goal describe "a Slack bot that summarizes threads"; echo "== goal set typo"; r profile goal set "a slack bot" | tail -n 2; echo "== show"; r profile show | head -n 2
+workdir: /tmp
+timeout: 300000
+```
+
+```
+Created profile judge and made it active.
+Next: receipts profile skill set SKILL LEVEL for each skill you have, then receipts gap.
+== goals (tail)
+                                                                         Testing 2                            
+                                                                                                              
+Or describe your own: receipts profile goal describe "a FastAPI service with Redis".
+== describe, no key
+Goal set to "a FastAPI service with Redis" from the skills it names, because the examiner couldn't read it 
+(examiner offline: ANTHROPIC_API_KEY is not set).
+                                          
+ Skill     Target      Why                
+ ──────────────────────────────────────── 
+ FastAPI   2 Working   named in your goal 
+ Redis     2 Working   named in your goal 
+                                          
+Next: receipts gap.
+== gap
+Gap for judge → a FastAPI service with Redis
+                                                       
+ Skill     Now   Target   Why                 Transfer 
+ ───────────────────────────────────────────────────── 
+ FastAPI   0     2        goal                         
+ Redis     0     2        goal                         
+ Python    0     2        needed by FastAPI            
+                                                       
+== path (head)
+Path for judge → a FastAPI service with Redis · revision 1
+                                                                                                              
+ #   Step                                  Skill       Minutes   Proof                                  State 
+ ──────────────────────────────────────────────────────────────────────────────────────────────────────────── 
+```
+
+… 20 more lines
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && python3 /tmp/receipts-s7/edit_readme_s11.py "$PWD" 3811 "https://github.com/user-attachments/assets/630a6eb1-bf54-449c-9da0-22f77cc1d12f" && sed -n '1,30p' README.md && uv run --locked pytest tests/test_conventions.py -q -p no:cacheprovider 2>&1 | tail -n 1
+workdir: /tmp
+```
+
+```
+README.md: rewrapped lines 5-8 into 4
+README.md: rewrapped lines 71-72 into 4
+README.md: rewrapped lines 100-100 into 5
+ok
+# receipts
+
+[![CI](https://github.com/jkrgS/receipts/actions/workflows/ci.yml/badge.svg)](https://github.com/jkrgS/receipts/actions/workflows/ci.yml)
+
+**A learning path that checks its own homework.** Tell receipts what you know and what you're aiming
+for: a role, a project or a new stack, from a list or in your own words. It finds the gap in the
+skill graph, plans the steps, and ticks each step off from the code you commit. An LLM examiner
+reads that code, says whether it really shows the skill, and asks you to explain it.
+
+Built for the Proxify hackathon "Go beyond your stack" ([the brief](docs/challenge/README.md)).
+
+**The demo video** (2:59) is a terminal recording of a real run with the real examiner: Maya's
+week, a simulated timeout (`RECEIPTS_LLM_FAULT`) whose receipt still counts and whose exam is
+retried, the hook, `defend`, and the evals. A badge in the corner names each capability as it
+appears.
+
+https://github.com/user-attachments/assets/630a6eb1-bf54-449c-9da0-22f77cc1d12f
+
+The same file is on the
+[v0.1.0 release](https://github.com/jkrgS/receipts/releases/download/v0.1.0/receipts-demo.mp4).
+
+| | |
+|---|---|
+| Stack | **Python 3.13**: uv, Typer + Rich, SQLite through `sqlite3`, pydantic-ai |
+| Interface | A CLI you run inside your practice repo, plus a git post-commit hook |
+| LLM | Claude Sonnet 5.5, falling back to Claude Haiku 5.5; every command works without a key |
+```
+
+… 5 more lines
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && uv run --locked pytest tests/test_conventions.py -q -p no:cacheprovider 2>&1 | grep -E "md:[0-9]+" | head -n 5; python3 - README.md <<'PYEOF'
+import sys
+from pathlib import Path
+p = Path(sys.argv[1])
+t = p.read_text(encoding="utf-8")
+ci = "https://github.com/jkrgS/receipts/actions/workflows/ci.yml"
+old = f"[![CI]({ci}/badge.svg)]({ci})\n"
+assert t.count(old) == 1
+t = t.replace(old, "[![CI][ci-badge]][ci]\n")
+t = t.rstrip("\n") + f"\n\n[ci-badge]: {ci}/badge.svg\n[ci]: {ci}\n"
+p.write_text(t, encoding="utf-8")
+print("ok")
+PYEOF
+tail -n 4 README.md; uv run --locked pytest tests/test_conventions.py -q -p no:cacheprovider 2>&1 | tail -n 1; gh api markdown -f mode=gfm -f context=jkrgS/receipts -f text="$(sed -n '1,4p' README.md; tail -n 2 README.md)" | grep -o -E '<img [^>]*badge[^>]*>' | sed -E 's/data-canonical-src="[^"]*"//' | cut -c1-160
+workdir: /tmp
+timeout: 120000
+```
+
+```
+E       AssertionError: assert ['README.md:3 (137)'] == []
+E         Left contains one more item: 'README.md:3 (137)'
+ok
+push, with the script that the `commit-msg` hook runs locally.
+
+[ci-badge]: https://github.com/jkrgS/receipts/actions/workflows/ci.yml/badge.svg
+[ci]: https://github.com/jkrgS/receipts/actions/workflows/ci.yml
+.......................................                                  [100%]
+<img src="https://github.com/jkrgS/receipts/actions/workflows/ci.yml/badge.svg" alt="CI" style="max-width: 100%;">
+```
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && git diff -U0 README.md | grep -E '^[-+][^-+]' | cut -c1-260; grep -n -E '^- \[ \] (E7|S11a|S11d)|^### S11 ' docs/plans/2026-12-06-receipts-build.md | cut -c1-150; grep -n -F -- '- **Looking back:** Right call: skills.json never changed' .worklog/README.md
+workdir: /tmp
+```
+
+```
+-**A learning path that checks its own homework.** Tell receipts what you know and what you're
+-aiming for: a role, a project or a new stack. It finds the gap in the skill graph, plans the steps,
+-and ticks each step off from the code you commit. An LLM examiner reads that code, says whether it
+-really shows the skill, and asks you to explain it.
++[![CI][ci-badge]][ci]
++**A learning path that checks its own homework.** Tell receipts what you know and what you're aiming
++for: a role, a project or a new stack, from a list or in your own words. It finds the gap in the
++skill graph, plans the steps, and ticks each step off from the code you commit. An LLM examiner
++reads that code, says whether it really shows the skill, and asks you to explain it.
+-**The demo video** (2:59):
+-[receipts-demo.mp4](https://github.com/jkrgS/receipts/releases/download/v0.1.0/receipts-demo.mp4), a
+-terminal recording of a real run with the real examiner: Maya's week, a simulated timeout
+-(`RECEIPTS_LLM_FAULT`) whose receipt still counts and whose exam is retried, the hook, `defend`, and
+-the evals. A badge in the corner names each capability as it appears.
++**The demo video** (2:59) is a terminal recording of a real run with the real examiner: Maya's
++week, a simulated timeout (`RECEIPTS_LLM_FAULT`) whose receipt still counts and whose exam is
++retried, the hook, `defend`, and the evals. A badge in the corner names each capability as it
++appears.
++https://github.com/user-attachments/assets/630a6eb1-bf54-449c-9da0-22f77cc1d12f
++The same file is on the
++[v0.1.0 release](https://github.com/jkrgS/receipts/releases/download/v0.1.0/receipts-demo.mp4).
+-| Checks | ruff, mypy `--strict`, 3,599 tests with no network, property tests, a 98% coverage floor, and CI on every push |
++| Checks | ruff, mypy `--strict`, 3,811 test cases with no network, property tests, a 98% coverage floor, and CI on every push |
+-`stack:fastapi`. receipts keeps its data in your user data folder, or in `--home` or
+-`RECEIPTS_HOME`.
++`stack:fastapi`; and `receipts profile goal describe "a Slack bot that summarizes threads"` takes a
++goal in your own words, which the examiner reads onto the skill graph. receipts keeps its data in
++your user data folder, or in `--home` or `RECEIPTS_HOME`.
+-| Capability | Commands | What you get |
+-|---|---|---|
+```
+
+… 23 more lines
+
+→ `write`
+
+```
+path: /tmp/receipts-s7/edit_s11_close_a_d.py
+content: """S11a and S11d close in the plan (ruling 62), E7's box is ticked, S11's header names every decision
+its commits carry, and D5 looks back on the goals."""
+
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(sys.argv[1])
+PLAN = ROOT / "docs/plans/2026-12-06-receipts-build.md"
+LOG = ROOT / ".worklog/README.md"
+
+
+def edit(path: Path, old: str, new: str) -> None:
+    text = path.read_text(encoding="utf-8")
+    assert text.count(old) == 1, (path.name, old[:80])
+    path.write_text(text.replace(old, new), encoding="utf-8")
+
+
+edit(PLAN, "- [ ] E7 free-text goals\n", "- [x] E7 free-text goals (S11d)\n")
+edit(
+… 30 more lines
+```
+
+```
+Created file successfully: /tmp/receipts-s7/edit_s11_close_a_d.py
+```
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && python3 /tmp/receipts-s7/edit_s11_close_a_d.py "$PWD" && wc -l < .worklog/README.md && uv run --locked pytest tests/test_conventions.py -q -p no:cacheprovider 2>&1 | tail -n 1 && git diff --stat && printf '%s\n' "docs: name describe in the README, and play the video on the page" "" "The README names profile goal describe in its capabilities table, in" "\"Use it on your own code\" and in the examiner's section. It plays the" "video from GitHub's own upload of the release's file, shows the CI" "badge, gives each capability's code, and counts 3,811 test cases. The" "plan ticks S11a, S11d and E7, with ruling 62, and D5 looks back." "" "Decision: D5" "Decision: D7" > /tmp/receipts-s7/msg.txt && awk 'length > 72 { print "too wide:", NR; bad = 1 } END { exit bad }' /tmp/receipts-s7/msg.txt && git commit -q -F /tmp/receipts-s7/msg.txt -- README.md docs/plans/2026-12-06-receipts-build.md .worklog/README.md && git log --oneline -1 && uv run --locked python -m scripts.guards; echo "guard exit: $?"
+workdir: /tmp
+timeout: 300000
+```
+
+```
+Traceback (most recent call last):
+  File "/tmp/receipts-s7/edit_s11_close_a_d.py", line 44, in <module>
+    assert plan.rstrip("\n").endswith("reading too."), plan[-60:]
+AssertionError: r's limits, so a dead provider pauses goal reading
+    too.
+
+guard exit: 1
+```
+
+*[left out]*
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && git status --short; uv run --locked python -m scripts.guards 2>&1 | tail -n 8; echo "guard exit: ${pipestatus[1]}"; [ -n "${ANTHROPIC_API_KEY:-}" ] && echo "key in my shell: set" || echo "key in my shell: unset"
+workdir: /tmp
+timeout: 300000
+```
+
+```
+ M README.md
+ M docs/plans/2026-12-06-receipts-build.md
+guards: 609 files checked.
+guard exit: 0
+key in my shell: set
+```
+
+→ `shell`
+
+```
+command: export RECEIPTS_HOME="$(mktemp -d)"; cd "$RECEIPTS_HOME" && export COLUMNS=110 && uv run --quiet --project ~/projects/proxify-hackathon-2026 receipts init --handle smoke --goal python-backend 2>&1 | tail -n 2; time uv run --quiet --project ~/projects/proxify-hackathon-2026 receipts profile goal describe "a Slack bot that summarizes threads" 2>&1; uv run --quiet --project ~/projects/proxify-hackathon-2026 receipts gap 2>&1
+workdir: /tmp
+timeout: 300000
+```
+
+```
+Created profile smoke and made it active.
+Next: receipts profile skill set SKILL LEVEL for each skill you have, then receipts gap.
+Goal set to "a Slack bot that summarizes threads", read by claude-sonnet-5-5:
+                                                                                                              
+ Skill                Target      Why                                                                         
+ ──────────────────────────────────────────────────────────────────────────────────────────────────────────── 
+ Node.js              2 Working   A Slack bot is commonly built as a Node.js service that listens for events  
+                                  and posts replies.                                                          
+ JavaScript           2 Working   Handling Slack events and API calls is everyday JavaScript work.            
+ API                  2 Working   The bot reads thread messages and posts summaries through the Slack Web API 
+                                  and event subscriptions.                                                    
+ OpenAI API           2 Working   Summarizing a thread means sending its messages to an LLM API and handling  
+                                  the response.                                                               
+ Prompt Engineering   2 Working   Summary quality depends on prompts that handle multi-speaker threads,       
+                                  length, and format.                                                         
+ JSON                 1 Basics    Slack payloads and LLM responses are JSON that the bot must parse and       
+                                  build.                                                                      
+ Python               2 Working   Python is a common alternative for the bot, with a strong ecosystem of      
+                                  Slack and LLM libraries.                                                    
+ AWS Lambda           1 Basics    A serverless function is a simple way to host the bot's webhook endpoint.   
+                                                                                                              
+Next: receipts gap.
+uv run --quiet --project ~/projects/proxify-hackathon-2026 receipts profile    1.58s user 0.34s system 34% cpu 5.488 total
+Gap for smoke → a Slack bot that summarizes threads
+                                                                     
+ Skill                Now   Target   Why                    Transfer 
+ ─────────────────────────────────────────────────────────────────── 
+ API                  0     2        goal                            
+ JavaScript           0     2        goal                            
+ Node.js              0     2        goal                            
+```
+
+… 7 more lines
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && python3 - "$PWD" <<'PYEOF'
+import subprocess, sys
+from pathlib import Path
+root = Path(sys.argv[1])
+plan = root / "docs/plans/2026-12-06-receipts-build.md"
+log = root / ".worklog/README.md"
+text = plan.read_text(encoding="utf-8")
+assert " ".join(text.split()).endswith("pauses goal reading too.")
+assert "\n62. " not in text
+text = text.rstrip("\n") + "\n" + (
+    "62. **S11a, day 5 night:** the README plays the video from GitHub's own upload of the release's"
+    " file, because a release asset only downloads. The YouTube link stays in the submission form"
+    " alone, as it always has, and the release link stays under the player.\n"
+)
+plan.write_text(text, encoding="utf-8")
+lines = text.split("\n")
+start = next(i + 1 for i, line in enumerate(lines) if line.startswith("62. **S11a, day 5 night:**"))
+subprocess.run(["python3", "/tmp/receipts-s7/rewrap.py", str(plan), str(start)], check=True)
+new = "- **Looking back:** Right call: skills.json never changed; 12 goal templates, and E7 for the rest."
+assert len(new) <= 100
+… 7 more lines
+workdir: /tmp
+```
+
+```
+2026-12-06-receipts-build.md: rewrapped lines 807-807 into 3
+ok
+     199
+-### S11 Before submitting (day 5 night). `Decision: D5`, `Decision: D7`, `Decision: D11`
++### S11 Before submitting (day 5 night). `Decision: D5`, `Decision: D6`, `Decision: D7`, `Decision: D10`, `Decision: D11`
+-  capabilities table, and the test count explained
++  capabilities table, and the test count explained (ruling 62)
++62. **S11a, day 5 night:** the README plays the video from GitHub's own upload of the release's
++    file, because a release asset only downloads. The YouTube link stays in the submission form
++    alone, as it always has, and the release link stays under the player.
+.......................................                                  [100%]
+```
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && grep -n -E '^- \[.\] (E7 free-text|S11a|S11d)' docs/plans/2026-12-06-receipts-build.md | cut -c1-80 && printf '%s\n' "docs: name describe in the README, and play the video on the page" "" "The README names profile goal describe in its capabilities table, in" "\"Use it on your own code\" and in the examiner's section. It plays the" "video from GitHub's own upload of the release's file, shows the CI" "badge, gives each capability's code, and counts 3,811 test cases. The" "plan ticks S11a, S11d and E7, with ruling 62, and D5 looks back." "" "Decision: D5" "Decision: D7" > /tmp/receipts-s7/msg.txt && awk 'length > 72 { print "too wide:", NR; bad = 1 } END { exit bad }' /tmp/receipts-s7/msg.txt && git commit -q -F /tmp/receipts-s7/msg.txt -- README.md docs/plans/2026-12-06-receipts-build.md .worklog/README.md && git log --oneline -1 && git status --short | wc -l; uv run --locked python -m scripts.guards; echo "guard exit: $?"; uv run --quiet --script scripts/githooks/commit_msg.py --range 7dd9ebb..HEAD; gh run list --repo jkrgS/receipts --limit 3 --json headSha,workflowName,status,conclusion --jq '.[] | "\(.headSha[0:7]) \(.workflowName) \(.status) \(.conclusion)"'; date '+%H:%M %Z'
+workdir: /tmp
+timeout: 300000
+```
+
+```
+329:- [x] E7 free-text goals (S11d)
+402:- [x] S11a: the README: the video plays on the page, a CI badge, a "Code" co
+406:- [x] S11d: E7, a goal in the learner's own words, read by the LLM, with a k
+0a9d542 docs: name describe in the README, and play the video on the page
+       0
+guards: 609 files checked.
+guard exit: 0
+commit-msg: checked 1 commit
+7dd9ebb CI in_progress 
+3a4bdad CI completed success
+f695759 CI completed success
+23:31 EET
+```
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && gh workflow run evals.yml --repo jkrgS/receipts --ref main && sleep 6 && gh workflow run evals.yml --repo jkrgS/receipts --ref main && sleep 12 && gh run list --repo jkrgS/receipts --workflow evals.yml --limit 3 --json databaseId,headSha,status,createdAt --jq '.[] | "\(.databaseId) \(.headSha[0:7]) \(.status) \(.createdAt)"'
+workdir: /tmp
+timeout: 120000
+```
+
+```
+https://github.com/jkrgS/receipts/actions/runs/48166228448
+https://github.com/jkrgS/receipts/actions/runs/48166250458
+48166250458 7dd9ebb in_progress 2026-12-08T21:31:59Z
+48166228448 7dd9ebb in_progress 2026-12-08T21:31:51Z
+48120074160 b23220d completed 2026-12-08T17:35:18Z
+```
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && for id in 48166228448 48166250458; do gh run watch "$id" --repo jkrgS/receipts --exit-status --interval 15 > /dev/null 2>&1; echo "run $id exit: $?"; gh run view "$id" --repo jkrgS/receipts --log 2>/dev/null | grep -E 'Models:|\| [a-z-]+ \| (pass|needs_work|not_evidence) \||Accuracy:' | sed -E 's/^.*Run the examiner on the labelled cases\t[0-9TZ:.-]+ //' > "/tmp/receipts-s7/evals-$id.txt"; grep -E 'Models:|Accuracy:' "/tmp/receipts-s7/evals-$id.txt"; awk -F'|' 'NF > 7 { right += ($5 ~ /✓/); retries += $7; if ($6 !~ /sonnet/) other++ } END { print "rows right:", right, "retries:", retries, "not sonnet:", other + 0 }' "/tmp/receipts-s7/evals-$id.txt"; done; id=$(gh run list --repo jkrgS/receipts --workflow CI --limit 1 --json databaseId --jq '.[0].databaseId'); gh run view "$id" --repo jkrgS/receipts --json headSha,conclusion --jq '"CI \(.headSha[0:7]): \(.conclusion)"'
+workdir: /tmp
+timeout: 2400000
+```
+
+```
+run 48166228448 exit: 0
+Models: anthropic:claude-sonnet-5-5, falling back to anthropic:claude-haiku-5-5
+Accuracy: 13 of 13
+rows right: 13 retries: 0 not sonnet: 0
+run 48166250458 exit: 0
+Models: anthropic:claude-sonnet-5-5, falling back to anthropic:claude-haiku-5-5
+Accuracy: 13 of 13
+rows right: 13 retries: 0 not sonnet: 0
+CI 7dd9ebb: success
+```
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && sed -n '/^## Evals/,/^## How it/p' README.md | grep -v '^| [a-z]' ; grep -n -F -- '- **Looking back:** Paid off' .worklog/README.md
+workdir: /tmp
+```
+
+```
+## Evals
+
+The examiner is checked against 13 labelled cases in [`evals/cases/`](evals/cases/): four that
+pass, four that need work, two that aren't evidence, two whose text tries to instruct the
+examiner, and one false alarm, whose code holds phrases the injection guard flags only as data. The
+[`evals.yml`](.github/workflows/evals.yml) workflow runs them on GitHub by hand, with the key from
+the repository's secrets, and its `model` input measures one model alone. With a key of your own,
+`uv run python -m evals.examiner` runs them too.
+
+The last run was on 8 Dec 2026, with `anthropic:claude-sonnet-5-5` falling back to
+`anthropic:claude-haiku-5-5` ([run
+48120037498](https://github.com/jkrgS/receipts/actions/runs/48120037498)):
+
+| Case | Expected | Outcome | Right | Model | Retries | Seconds |
+|---|---|---|---|---|---|---|
+
+Accuracy: 13 of 13, each on the first try, and no case needed the fallback model.
+
+The fallback model alone, `anthropic:claude-haiku-5-5` with nothing behind it, also scored 13 of 13,
+three cases after one retry ([run
+48120074160](https://github.com/jkrgS/receipts/actions/runs/48120074160)).
+
+## How it's built
+122:- **Looking back:** Paid off: 13 of 13 evals first try; Haiku alone, the fallback, also scored 13.
+```
+
+→ `write`
+
+```
+path: /tmp/receipts-s7/edit_s11e.py
+content: """S11e: the README's Evals section from the two new runs of the default pair, and D7 looks back."""
+
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(sys.argv[1])
+README = ROOT / "README.md"
+LOG = ROOT / ".worklog/README.md"
+PLAN = ROOT / "docs/plans/2026-12-06-receipts-build.md"
+RUNS = "https://github.com/jkrgS/receipts/actions/runs"
+LATEST, SECOND, EARLIER = "48166250458", "48166228448", "48120037498"
+
+
+def edit(path: Path, old: str, new: str) -> None:
+    text = path.read_text(encoding="utf-8")
+    assert text.count(old) == 1, (path.name, old[:80])
+    path.write_text(text.replace(old, new), encoding="utf-8")
+
+
+… 34 more lines
+```
+
+```
+Created file successfully: /tmp/receipts-s7/edit_s11e.py
+```
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && python3 /tmp/receipts-s7/edit_s11e.py "$PWD" && sed -n '/^The last run was on 8 Dec 2026/,/^## How it/p' README.md | grep -v '^| [a-z]' && wc -l < .worklog/README.md && uv run --locked pytest tests/test_conventions.py -q -p no:cacheprovider 2>&1 | tail -n 1 && printf '%s\n' "docs: show two more eval runs on the code as submitted" "" "The README's Evals section holds the table of the newest run of the" "default pair on the submitted code, 13 of 13 on the first try, and" "links one more run on the same code and the earlier one, with the same" "result. D7 looks back on all three, and the plan ticks S11e." "" "Decision: D7" > /tmp/receipts-s7/msg.txt && awk 'length > 72 { print "too wide:", NR; bad = 1 } END { exit bad }' /tmp/receipts-s7/msg.txt && git commit -q -F /tmp/receipts-s7/msg.txt -- README.md .worklog/README.md docs/plans/2026-12-06-receipts-build.md && git log --oneline -1 && git status --short | wc -l
+workdir: /tmp
+```
+
+```
+README.md: rewrapped lines 148-148 into 3
+README.md: rewrapped lines 168-168 into 5
+ok
+The last run was on 8 Dec 2026, on the code as submitted, with `anthropic:claude-sonnet-5-5` falling
+back to `anthropic:claude-haiku-5-5` ([run
+48166250458](https://github.com/jkrgS/receipts/actions/runs/48166250458)):
+
+| Case | Expected | Outcome | Right | Model | Retries | Seconds |
+|---|---|---|---|---|---|---|
+
+Accuracy: 13 of 13, each on the first try, and no case needed the fallback model. The same pair
+scored 13 of 13 on the first try in two more runs: [run
+48166228448](https://github.com/jkrgS/receipts/actions/runs/48166228448) on the same code, and [run
+48120037498](https://github.com/jkrgS/receipts/actions/runs/48120037498) before the guard learned to
+normalize text.
+
+The fallback model alone, `anthropic:claude-haiku-5-5` with nothing behind it, also scored 13 of 13,
+three cases after one retry ([run
+48120074160](https://github.com/jkrgS/receipts/actions/runs/48120074160)).
+
+## How it's built
+     199
+.......................................                                  [100%]
+a4c4c7f docs: show two more eval runs on the code as submitted
+       0
+```
+
+→ `subagent`
+
+```
+agent: reviewer
+sessionID: ses_dac4627cdffe3w8pxXIAhZ3E1Z
+description: Review S11a and S11e docs
+prompt: E7 is pushed (`7dd9ebb`), and CI is green there. Next, review `7dd9ebb..a4c4c7f` on `s9`, 2 planner commits, docs only.
+
+- **`0a9d542`: S11a, and E7 in the README.**
+  - The README names `profile goal describe` in three places:
+    - the capabilities table: the Skill profile and Agent feature rows, and a new Code column linking each capability's modules;
+    - the paragraph under "Use it on your own code";
+    - the examiner's section, in a new bullet.
+  - The intro says goals come "from a list or in your own words".
+  - A CI badge, as a reference-style link, because the inline form passed 100 columns.
+  - The test count reads 3,811 test cases.
+  - The video plays on the page. It is a GitHub user-attachments upload of the release's same file, and the release link stays under it.
+    - I checked this signed out: an unauthenticated render through GitHub's markdown API, in the repo's context, turns the link into a `<video>` element, and the signed URL it gives returns `206 video/mp4` with no credentials.
+    - The YouTube link appears nowhere in the repository; ruling 62 names YouTube but gives no link, as the logs' README does.
+  - The plan ticks S11a, S11d and E7's box, and adds ruling 62. S11's header names every decision its commits carry (D5, D6, D7, D10 and D11).
+  - D5 looks back. The log stays at 199 lines.
+- **`a4c4c7f`: S11e.**
+  - I ran the evals on GitHub twice at `7dd9ebb` (the default pair): runs 48166250458 and 48166228448. Both gave 13 of 13, every case on Sonnet's first try.
+  - The README's table is the first run's rows, copied from its log, and both other runs are linked.
+  - D7 looks back, and the plan ticks S11e.
+  - You can't read run logs, so I compared them myself: 13 rows, all right, all `claude-sonnet-5-5` with 0 retries, and "Accuracy: 13 of 13" in each.
+… 11 more lines
+```
+
+```
+The subagent is working in the background (sessionID: ses_dac4627cdffe3w8pxXIAhZ3E1Z). You will receive a <background-result kind="subagent"> message when it goes idle, and again after each later round of work.
+DO NOT sleep, poll, proactively check on its progress, or duplicate this subagent's work.
+Work on non-overlapping tasks, or briefly tell the user what you launched and end your response.
+To send it follow-ups or change its instructions while it runs, call subagent again with this sessionID.
+```
+
+*[left out]*
+
+→ `shell`
+
+```
+error: Tool execution interrupted
+```
+
+**Review S11a and S11e docs**
+
+<background-result kind="subagent" sessionID="ses_dac4627cdffe3w8pxXIAhZ3E1Z" state="completed" description="Review S11a and S11e docs">
+**Verdict: fix first.** I found one minor. Every link resolves, every other claim holds against the code, and the conventions test and the commit rules passed.
+
+**Minor**
+1. **`README.md:76` gives an example that fails without a key.** "Use it on your own code" shows `receipts profile goal describe "a Slack bot that summarizes threads"` as the way to describe a goal.
+   - Those words name no skill, so without a key a reader who copies the line gets "No skill in the graph matches …".
+   - Round 1's E7 major asked that every use of the example in the README name skills, and the hint and `goals` were changed to do so.
+   - The examiner's bullet (`README.md:104-108`) is fine: it shows the same example, then the fallback with `"a FastAPI service with Redis"`.
+   - Fix: in line 76, use `"a FastAPI service with Redis"`. Or keep the Slack text and add "(with a key; without one, name a tool or two, as in `"a FastAPI service with Redis"`)".
+
+**The other new lines hold**
+- **Intro:** "a role, a project or a new stack, from a list or in your own words" is true: the templates and `stack:` come from `catalog.goal`, and own goals from `describe`.
+- **The describe bullet:**
+  - "up to eight, each with a level and a reason" matches `GoalReading` (1 to 8 skills) and `GoalSkill` (a level of 1 to 3 and a `why`).
+  - "A name the graph doesn't have goes back to it, three tries at most" matches `validate_goal`'s `ModelRetry`, with three tries as for a verdict.
+  - The fallback sentence and its FastAPI and Redis example match `match_words` and the CLI test's output.
+- **Capability rows:** the Skill profile and Agent feature rows list `profile goal describe`. Both "What you get" texts match §3a and examiner §10.
+- **The Code links:** all eleven paths exist. Each maps to the capability's own code:
+  - profile → `domain/profile.py`, `domain/own_goals.py`, `service/profiles.py`;
+  - gap → `domain/gap.py`;
+  - path → `domain/path.py`;
+  - progress → `domain/progress.py`, `domain/replan.py`, `evidence/detectors/`;
+  - agent → `examiner/service.py`, `grounding.py`, `limits.py`.
+- **The badge:** the reference-style CI badge points at `ci.yml`.
+- **The test count:** "3,811 test cases" matches the run at `7dd9ebb`.
+- **The video:** the player links GitHub's upload of the file, and the release link stays under it. The repository holds no YouTube link; ruling 62 names the service without one.
+- **The evals:** both new runs, 48166250458 (the table's) and 48166228448, ran `evals.yml` on `7dd9ebb` by `workflow_dispatch` on 8 Dec and succeeded. That matches "on the code as submitted". Run 48120037498 is on `b23220d`, which is before S11c's normalization, as the README says. The rows are your copy from the log, which I can't read.
+- **Work log:** D5's "12 goal templates" is right (7 + 5), D7's "13 of 13 in each of 3 runs" is right, and the log stays at 199 lines.
+- **Plan:** S11a, S11d, S11e and E7 are ticked. S11's header names every decision its commits carry, and ruling 62 records the video choice.
+
+**Checks** (at `a4c4c7f`, working tree clean)
+- Conventions test: passed (39 tests).
+- Commit rules over `7dd9ebb..a4c4c7f`: passed (2 commits).
+- Guard: your run at `a4c4c7f`, clean.
+
+Once line 76 is fixed, I expect `7dd9ebb..` to be ready to push.
+</background-result>
+
+*[left out]*
+
+→ `edit`
+
+```
+path: ~/projects/proxify-hackathon-2026/README.md
+oldString: `receipts goals` lists the roles and projects; `stack:<skill>` aims at a new stack, as in
+`stack:fastapi`; and `receipts profile goal describe "a Slack bot that summarizes threads"` takes a
+goal in your own words, which the examiner reads onto the skill graph. receipts keeps its data in
+your user data folder, or in `--home` or `RECEIPTS_HOME`.
+newString: `receipts goals` lists the roles and projects; `stack:<skill>` aims at a new stack, as in `stack:fastapi`; and `receipts profile goal describe "a FastAPI service with Redis"` takes a goal in your own words: the examiner reads it onto the skill graph, and when it can't, as without a key, the skills it names stand in. receipts keeps its data in your user data folder, or in `--home` or `RECEIPTS_HOME`.
+```
+
+```
+Edited README.md (1 replacement)
+```
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && python3 /tmp/receipts-s7/rewrap.py README.md "$(grep -n '^`receipts goals` lists the roles' README.md | cut -d: -f1)" && sed -n '/^`receipts goals` lists the roles/,/^$/p' README.md && uv run --locked pytest tests/test_conventions.py -q -p no:cacheprovider 2>&1 | tail -n 1 && git diff --stat && printf '%s\n' "docs: give describe an example that works without a key" "" "The S11a review found that \"Use it on your own code\" showed profile" "goal describe with words that name no skill, which fail without a key." "It now uses \"a FastAPI service with Redis\", which the examiner reads" "with a key and whose named skills stand in without one, and says so." "" "Decision: D5" "Decision: D7" > /tmp/receipts-s7/msg.txt && awk 'length > 72 { print "too wide:", NR; bad = 1 } END { exit bad }' /tmp/receipts-s7/msg.txt && git commit -q -F /tmp/receipts-s7/msg.txt -- README.md && git log --oneline -1 && git status --short | wc -l && uv run --locked python -m scripts.guards; echo "guard exit: $?"; uv run --quiet --script scripts/githooks/commit_msg.py --range 7dd9ebb..HEAD
+workdir: /tmp
+timeout: 300000
+```
+
+```
+README.md: rewrapped lines 75-75 into 5
+`receipts goals` lists the roles and projects; `stack:<skill>` aims at a new stack, as in
+`stack:fastapi`; and `receipts profile goal describe "a FastAPI service with Redis"` takes a goal in
+your own words: the examiner reads it onto the skill graph, and when it can't, as without a key, the
+skills it names stand in. receipts keeps its data in your user data folder, or in `--home` or
+`RECEIPTS_HOME`.
+
+.......................................                                  [100%]
+ README.md | 7 ++++---
+ 1 file changed, 4 insertions(+), 3 deletions(-)
+d309f3a docs: give describe an example that works without a key
+       0
+guards: 609 files checked.
+guard exit: 0
+commit-msg: checked 3 commits
+```
+
+→ `subagent`
+
+```
+agent: reviewer
+sessionID: ses_dac4627cdffe3w8pxXIAhZ3E1Z
+description: Re-review S11a/S11e round 2
+prompt: S11a and S11e, round 2. Review `a4c4c7f..d309f3a`: 1 planner commit, which fixes your minor.
+
+- `README.md:74-78`, "Use it on your own code", now shows `receipts profile goal describe "a FastAPI service with Redis"`. It says the examiner reads it onto the skill graph, and that when it can't, as without a key, the skills it names stand in. That holds both ways, per `match_words` and the CLI test's keyless output.
+- The examiner's bullet keeps the Slack example, then the fallback, as you found it fine.
+
+**One more data point, not part of the range.** The owner ran `profile goal describe "a Slack bot that summarizes threads"` against the real model on their own machine. Sonnet read it on the first try and named the same 8 skills, at the same levels, as my earlier run. Only the wording of the reasons differed, which is the case for storing targets that ruling 61 makes.
+
+At `d309f3a` I ran:
+- the guard: "guards: 609 files checked.", exit 0;
+- the conventions test, which passed;
+- the commit rules over `7dd9ebb..d309f3a`, which passed (3 commits).
+
+Check the fixed line against the code. Report any finding. If there's none, approve, and confirm that `7dd9ebb..d309f3a` is ready to push.
+```
+
+```
+The subagent is working in the background (sessionID: ses_dac4627cdffe3w8pxXIAhZ3E1Z). You will receive a <background-result kind="subagent"> message when it goes idle, and again after each later round of work.
+DO NOT sleep, poll, proactively check on its progress, or duplicate this subagent's work.
+Work on non-overlapping tasks, or briefly tell the user what you launched and end your response.
+To send it follow-ups or change its instructions while it runs, call subagent again with this sessionID.
+```
+
+*[left out]*
+
+→ `read`
+
+```
+path: ~/projects/proxify-hackathon-2026/agent-logs/README.md
+```
+
+```
+Read file ~/projects/proxify-hackathon-2026/agent-logs/README.md, lines 1-77
+1: # Agent logs
+2: 
+3: Every agent session that built receipts, from kick-off until these transcripts were made, as one
+4: Markdown transcript each. [`sessions.md`](sessions.md) lists them in the order they started, with
+5: each one's agent, model and parent. `scripts/agent_logs/` made them from opencode's own exports
+6: (architecture §10).
+7: 
+8: ## How the work ran
+9: 
+10: - **Two planner sessions**, on Claude Opus 5.5:
+11:   - [01](01-hackathon-go-beyond-your-stack.md) wrote the PRD, the specs and the build plan, and ran
+12:     slices S1 to S3 and S4's build;
+13:   - [15](15-continuing-a-stalled-plan-from-prior-session.md) took over when the first one stopped,
+14:     and ran S4's review to S10. On the last night, S9 closed three gaps that an assessment of the
+15:     entry against the brief named: CI runs the hackathon guards, the examiner has a circuit breaker
+16:     and a daily token budget, and property tests check the planning rules. S10 closed three more
+17:     that a second assessment named: an injection guard that catches more wordings without flagging a
+18:     learner's own prompts, evals of each model alone, and a coverage floor in CI.
+19: - **Each slice** of the [build plan](../docs/plans/2026-12-06-receipts-build.md):
+20:   1. A fresh Sonnet 5.5 builder worked from the specs alone.
+21:   2. An Opus 5.5 reviewer checked the range read-only and reported every finding.
+22:   3. The planner settled the spec side of each finding, recorded as a ruling.
+23:   4. A builder fixed the code: a new session in the early slices, and later the slice's own
+24:      builder, in its own session.
+25:   5. The review ran again until it approved with zero findings.
+26: 
+27:   Then came the push, and CI. Claude Haiku 5.5 took the small jobs: pinning CI's actions, the
+28:   key-check workflow, and rounds of one-line fixes.
+29: - Every subagent session is a child of the planner session that started it; `sessions.md` names
+```
+
+… 48 more lines
+
+*[left out]*
+
+**Re-review S11a/S11e round 2**
+
+<background-result kind="subagent" sessionID="ses_dac4627cdffe3w8pxXIAhZ3E1Z" state="completed" description="Re-review S11a/S11e round 2">
+**Verdict: approve.** I found nothing, so `7dd9ebb..d309f3a` is ready to push.
+
+The fixed line (`README.md:75-79`) holds against the code:
+- **With a key**, `describe_goal` sends `"a FastAPI service with Redis"` to `read_goal`, so "the examiner reads it onto the skill graph" is true.
+- **Without one**, `_run_checked` returns the offline failure before any call. `match_words` then names FastAPI and Redis, both at level 2. That matches "as without a key, the skills it names stand in", and the CLI test's keyless output (`FROM_WORDS`) pins it.
+- **The examiner's bullet** still shows the Slack example first, then this fallback, which reads correctly in both cases.
+
+**Checks** (at `d309f3a`, working tree clean)
+- Conventions test: passed (39 tests).
+- Commit rules over `7dd9ebb..d309f3a`: passed (3 commits).
+- Guard: your run at `d309f3a`, clean.
+
+S11 still has S11f, the logs' new render, and its "Done when" box open.
+</background-result>
+
+*[left out]*
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && echo "branch: $(git branch --show-current), head: $(git log --oneline -1)" && git status --short | wc -l && git push origin s9:main 2>&1 | tail -n 1; sleep 15; id="$(gh run list --repo jkrgS/receipts --limit 5 --json databaseId,headSha,workflowName --jq '.[] | select(.headSha | startswith("d309f3a")) | select(.workflowName == "CI") | .databaseId' | head -n 1)"; echo "run: $id"; gh run watch "$id" --repo jkrgS/receipts --exit-status --interval 20 > /tmp/receipts-s7/ci-watch.txt 2>&1; echo "exit: $?"; gh run view "$id" --repo jkrgS/receipts --json conclusion,jobs --jq '{conclusion, steps: [.jobs[].steps[] | select(.name | test("Format|Lint|Types|Tests|Commit|Guards")) | "\(.name): \(.conclusion)"]}'; gh run view "$id" --repo jkrgS/receipts --log 2>/dev/null | grep -E 'Required test coverage' | sed -E 's/^.*Z //'; date '+%H:%M %Z'
+workdir: /tmp
+timeout: 1200000
+```
+
+```
+branch: s9, head: d309f3a docs: give describe an example that works without a key
+       0
+   7dd9ebb..d309f3a  s9 -> main
+run: 48167373840
+exit: 0
+{"conclusion":"success","steps":["Format: success","Lint: success","Types: success","Tests: success","Commit rules: success","Guards: success"]}
+Required test coverage of 98.0% reached. Total coverage: 99.26%
+23:41 EET
+```
+
+*[left out]*
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && sed -n '/^### S11 Before submitting/,/^## Video script/p' docs/plans/2026-12-06-receipts-build.md | grep -n -E '^- \[.\]' | cut -c1-110; grep -n -E '^- \[ \]' docs/plans/2026-12-06-receipts-build.md | cut -c1-100; sed -n '1,12p' /tmp/receipts-s7/edit_close_s10.py | grep -c 'Done when'; sed -n '1,30p' /tmp/receipts-s7/refresh_commits.py | head -n 12
+workdir: /tmp
+```
+
+```
+7:- [x] S11a: the README: the video plays on the page, a CI badge, a "Code" column in the
+9:- [x] S11b: five more project goals, each checkable from code at every step (planning §2, ruling 59)
+10:- [x] S11c: the guard normalizes text before it matches (examiner §4 and §9, ruling 60)
+11:- [x] S11d: E7, a goal in the learner's own words, read by the LLM, with a keyword match as the
+15:- [x] S11e: two more eval runs of the default pair, and the README's Evals section from them
+16:- [ ] S11f: the agent logs rendered again, read by the privacy review before they are committed
+17:- [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
+328:- [ ] E6 `receipts scan`
+363:- [ ] Submission form: repo link, stack "Python", video link
+411:- [ ] S11f: the agent logs rendered again, read by the privacy review before they are committed
+412:- [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
+1
+"""Refresh each decision's Commits line in the work log from the pushed history."""
+
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+LOG = Path(".worklog/README.md")
+pushed = sys.argv[1]
+text = LOG.read_text(encoding="utf-8")
+sections = re.split(r"(?m)^(?=### D\d+\. )", text)
+out = []
+```
+
+*[left out]*
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && cat -n scripts/agent_logs/render.py | sed -n '1,126p'; grep -n -E '^## 10\.' docs/specs/2026-12-06-receipts-architecture.md; sed -n '/^## 10\. Agent logs/,$p' docs/specs/2026-12-06-receipts-architecture.md | grep -n -i -E 'render|trim|20 lines|30 lines|fence|backtick|output' | cut -c1-160 | head -n 30; ls tests/scripts 2>/dev/null | grep -i -E 'agent|render|scrub' ; ls tests | head -n 30
+workdir: /tmp
+```
+
+```
+     1	"""Render scrubbed items as a Markdown transcript, and the sessions as an index."""
+     2	
+     3	import re
+     4	from collections.abc import Mapping, Sequence
+     5	from dataclasses import dataclass
+     6	from datetime import UTC, datetime
+     7	
+     8	from scripts.agent_logs.curate import Call, Item, Left, Said
+     9	
+    10	INPUT_LINES = 20
+    11	OUTPUT_LINES = 30
+    12	LEFT_OUT = "*[left out]*"
+    13	NO_PARENT = "none"
+    14	
+    15	
+    16	@dataclass(frozen=True, slots=True)
+    17	class Page:
+    18	    """One session's transcript, with its text scrubbed already."""
+    19	
+    20	    number: int
+    21	    title: str
+    22	    agent: str
+    23	    model: str
+    24	    started_ms: float
+    25	    parent: int | None
+    26	    items: tuple[Item, ...]
+    27	
+    28	    @property
+    29	    def name(self) -> str:
+    30	        """The transcript's file name: its number, then the title as a slug."""
+```
+
+… 145 more lines
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && start=$(grep -n -E '^## 10\. Agent logs' docs/specs/2026-12-06-receipts-architecture.md | cut -d: -f1) && sed -n "$((start + 74)),$((start + 95))p;$((start + 124)),$((start + 140))p" docs/specs/2026-12-06-receipts-architecture.md; ls tests/agent_logs; wc -l tests/agent_logs/test_render*.py 2>/dev/null
+workdir: /tmp
+```
+
+```
+  the first assistant message's, then to `unknown`. Then each message, in order:
+  - a user's text as a quote, under `**User**`, or `**User**` alone when it has no text;
+  - a synthetic message, such as a subagent's report, as it is, under `**{its description}**`;
+  - an assistant's text as it is; each tool call as `` → `{tool}` ``, then its input as
+    `key: value` lines in a fenced block, each value trimmed to 20 lines and ended with
+    `… {n} more lines` inside the block when trimmed, a value that isn't text dumped as JSON; then
+    its output in a fenced block trimmed to 30 lines, with `… {n} more lines` after it when
+    trimmed. A call that failed (`state.status` `error`) shows `error: {state.error.message}` as
+    its output's first line. A file in the output shows as `[file: {its name or type}]`, never its
+    address, and an output part of any other type as `[left out]`;
+  - a completed compaction's summary under `**Context compacted**`; and an agent or model switch
+    as one line, `*Switched to the {agent} agent.*` or `*Switched to the model {provider/id}.*`.
+
+  Reasoning parts, idle markers and system messages are never shown. What curation leaves out, and
+  a tool call that scrubbing step 5 drops, shows as one line for each run of them, `*[left out]*`,
+  so a reader sees where something is missing; what is never shown doesn't split a run. A fence
+  has one backtick more than the longest run of backticks inside it, at least three.
+- **Index.** `sessions.md`, a table of the sessions in order (number, title linked to its
+  transcript, agent, model, parent's number), with `[`, `]` and `|` escaped. `README.md` beside it
+  is written by hand in S8, and the script never touches it. A run first removes the files an
+  earlier run wrote: `sessions.md`, and each file named as a transcript is, two or three digits, a
+  `-`, then lowercase letters, digits and `-`, and `.md`, so a hand-written `2026-notes.md` stays.
+- each scrubbing step, in order: a per-user folder masked, with `/private` before it and without,
+  and one that is already masked left alone; an email that holds the account name masked whole, a
+  noreply address masked whole so it drops nothing, a private key masked through its end line and
+  without one, the account name replaced in any case and only where nothing touches it, and a tool
+  call dropped for a denylisted name in its input and for one in its output;
+- a transcript's lines: a slug made from the scrubbed title, its edge dashes dropped, `session`,
+  `Untitled session`, the `unknown` fallback, a trimmed input and a trimmed output, a failed call,
+  a file part, and a user message with no text; one `*[left out]*` line for a run, two when a kept
+```
+
+… 27 more lines
+
+*[left out]*
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && ls README.md pyproject.toml >/dev/null && python3 -I - docs/specs/2026-12-06-receipts-architecture.md <<'PYEOF'
+import sys
+from pathlib import Path
+p = Path(sys.argv[1])
+t = p.read_text(encoding="utf-8")
+old = "`README.md␀src/receipts/cli.py␀`"
+assert t.count(old) == 1
+p.write_text(t.replace(old, "`README.md␀pyproject.toml␀`"), encoding="utf-8")
+print("ok")
+PYEOF
+python3 /tmp/receipts-s7/rewrap.py docs/specs/2026-12-06-receipts-architecture.md "$(grep -n '^  From S11f a transcript and the index hold only text' docs/specs/2026-12-06-receipts-architecture.md | cut -d: -f1)" && uv run --locked pytest tests/test_conventions.py -q -p no:cacheprovider 2>&1 | tail -n 1 && printf '%s\n' "docs(specs): name real files in the control-picture example" "" "Decision: D11" > /tmp/receipts-s7/msg.txt && git commit -q -F /tmp/receipts-s7/msg.txt -- docs/specs/2026-12-06-receipts-architecture.md && git log --oneline -2 && uv run --quiet --script scripts/githooks/commit_msg.py --range d309f3a..HEAD
+workdir: /tmp
+```
+
+```
+ok
+2026-12-06-receipts-architecture.md: rewrapped lines 1509-1516 into 8
+.......................................                                  [100%]
+d8458e4 docs(specs): name real files in the control-picture example
+d383319 docs(specs): render control characters as their control pictures
+commit-msg: checked 2 commits
+```
+
+→ `subagent`
+
+```
+agent: general
+model: anthropic/claude-sonnet-5-5#high
+description: Build S11f control pictures
+prompt: You are the builder for a small part of slice S11f of `receipts`, a Python 3.13 CLI in `~/projects/proxify-hackathon-2026`, on branch `s9`. Stay on that branch.
+
+Read `AGENTS.md` first and follow it exactly. It holds:
+- the hackathon's hard rules: Python only, no secrets or personal data, never rewrite history;
+- the repo's rules: idioms, modules of 200 lines at most with tests included, and the commit format with `Decision:` trailers.
+
+**The task** is the renderer fix in the plan's S11f box (`docs/plans/2026-12-06-receipts-build.md`, ruling 63). The spec is in two commits, `d383319` and `d8458e4` (HEAD); read both diffs of architecture §10 first.
+
+`scripts/agent_logs/render.py` turns opencode session exports into Markdown transcripts. A reviewer's `git ls-files -z` put NUL bytes into one transcript, which can make the file read as binary. From now on, `render_page` and `render_index` return only text:
+- each C0 control character other than tab and newline (U+0000 to U+001F) shows as its Unicode control picture (U+2400 to U+241F);
+- DEL (U+007F) shows as U+2421;
+- both go through one module-level `str.translate` table, `CONTROL_PICTURES`.
+
+**Build**
+1. Write the tests first, in `tests/agent_logs/`, and see them fail. They cover what §10's test list now names:
+   - a NUL byte in a call's output;
+   - an escape (U+001B) and a DEL in a message's text;
+   - a control character in a session's title, in the transcript's heading and in the index;
+   - tabs and newlines unchanged.
+
+… 27 more lines
+```
+
+```
+The subagent is working in the background (sessionID: ses_da85aa3f9ffenZ0JyTYxrDlxnS). You will receive a <background-result kind="subagent"> message when it goes idle, and again after each later round of work.
+DO NOT sleep, poll, proactively check on its progress, or duplicate this subagent's work.
+Work on non-overlapping tasks, or briefly tell the user what you launched and end your response.
+To send it follow-ups or change its instructions while it runs, call subagent again with this sessionID.
+```
+
+*[left out]*
+
+**Build S11f control pictures**
+
+<background-result kind="subagent" sessionID="ses_da85aa3f9ffenZ0JyTYxrDlxnS" state="completed" description="Build S11f control pictures">
+- **Commit:** `64879cd` on `s9`, `fix(agent): render control characters as their control pictures`. I changed the scope from `agent-logs` to `agent`, because the commit-msg hook only allows scopes like `agent` (earlier agent-logs commits use `agent` too). The `--range d8458e4..HEAD` check exits 0.
+- **Gates (all exit 0):**
+  - `uv sync --locked`: "Checked 44 packages".
+  - `ruff format --check`: "475 files already formatted".
+  - `ruff check`: "All checks passed!".
+  - `mypy`: "Success: no issues found in 464 source files".
+  - `pytest`: all pass, 3862 tests collected, no existing test or golden file changed.
+  - `GITHUB_ACTIONS=true pytest --cov`: "Required test coverage of 98.0% reached. Total coverage: 99.26%".
+  - `scripts.guards`: "610 files checked".
+- **Failed first:** with `CONTROL_PICTURES` missing, the new test file failed to import. With the table defined but not applied, the new tests failed: 5 named tests and 31 parametrized cases (every control character except tab and newline).
+- **Mutation, DEL dropped from the table:** 4 tests fail (the escape and DEL message test, the title test, the DEL case, and the table-keys test).
+- **Mutation, table applied in `render_page` only:** the title-in-index test fails.
+- **Files and size:** the new tests are in `tests/agent_logs/test_render_text.py` (60 lines, pure ASCII, every control character written as an escape). `render.py` is 130 lines.
+- **Left alone:** `agent-logs/` and the specs.
+</background-result>
+
+*[left out]*
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && date '+%H:%M %Z' && git log --oneline d309f3a..HEAD && git status --short | wc -l && uv sync --locked 2>&1 | tail -n 1 && uv run --locked python -m scripts.guards; echo "guard exit: $?"; uv run --quiet --script scripts/githooks/commit_msg.py --range d309f3a..HEAD; git show --stat HEAD | tail -n 4; git show HEAD -- scripts/agent_logs/render.py | grep -E '^[-+]' | grep -v -E '^(\+\+\+|---)'
+workdir: /tmp
+timeout: 300000
+```
+
+```
+00:04 EET
+64879cd fix(agent): render control characters as their control pictures
+d8458e4 docs(specs): name real files in the control-picture example
+d383319 docs(specs): render control characters as their control pictures
+       0
+Checked 44 packages in 8ms
+guards: 610 files checked.
+guard exit: 0
+commit-msg: checked 3 commits
+
+ scripts/agent_logs/render.py         |  8 +++--
+ tests/agent_logs/test_render_text.py | 60 ++++++++++++++++++++++++++++++++++++
+ 2 files changed, 66 insertions(+), 2 deletions(-)
++CONTROL_PICTURES = str.maketrans(
++    {code: chr(0x2400 + code) for code in range(0x20) if chr(code) not in "\t\n"} | {0x7F: "\u2421"}
++)
+-    return "\n\n".join([f"# {page.title}", header, *_render_items(page.items)]) + "\n"
++    text = "\n\n".join([f"# {page.title}", header, *_render_items(page.items)]) + "\n"
++    return text.translate(CONTROL_PICTURES)
+-    return "# Sessions\n\n" + "\n".join(rows) + "\n"
++    return ("# Sessions\n\n" + "\n".join(rows) + "\n").translate(CONTROL_PICTURES)
+```
+
+→ `subagent`
+
+```
+agent: reviewer
+sessionID: ses_dac4627cdffe3w8pxXIAhZ3E1Z
+description: Review S11f renderer fix
+prompt: S11f's renderer fix. `origin/main` is `d309f3a`, and CI is green there. Review `d309f3a..64879cd` on `s9`, 3 commits.
+
+**Why.** I rendered the agent logs again for S11f, and the privacy review's round 7 found nothing private. It did find one defect: an earlier review of yours ran `git ls-files -z`, and the renderer copied that command's 26 NUL bytes into `agent-logs/51-review-s8a-range.md`, all on one line. A NUL byte can make GitHub or an editor treat the whole transcript as binary. I scanned every transcript: no other control character appears in any of them, no ANSI escape and no carriage return. `str.splitlines` in the renderer's trimming already turns most of them into line breaks; NUL isn't a line break. I discarded that render, so `agent-logs/` is at `HEAD` again, and I'll render again once this range is pushed.
+
+- **`d383319`, `d8458e4` (planner):** architecture §10. `render_page` and `render_index` return their text through one `str.translate` table, `CONTROL_PICTURES`. Each C0 control character but tab and newline shows as its control picture (U+2400 to U+241F), and DEL as U+2421. §10's test list gains the cases, and ruling 63 says why the call is shown this way rather than cut. The second commit only puts two real files in the example.
+- **`64879cd` (builder):**
+  - `render.py` and a new `tests/agent_logs/test_render_text.py`.
+  - Tests first: 5 tests and 31 parametrized cases failed before the change.
+  - 3,862 tests pass, with 99.26% coverage.
+  - Two mutations are killed: DEL dropped from the table, and the table applied in `render_page` only.
+  - It used the scope `agent`, which the hook allows, like the earlier agent-logs commits.
+
+**Judge in particular:**
+- Whether translating the whole rendered page could change anything a reader relies on. For example, could a control picture land inside a fence's backtick count, or does anything in the page need a control character?
+- Whether the table is exactly the spec's: 31 C0 entries, then DEL.
+- That no existing test or golden file changed.
+
+At `64879cd` I ran:
+- `uv sync --locked`, which exited 0;
+- the guard: "guards: 610 files checked.", exit 0;
+… 3 more lines
+```
+
+```
+The subagent is working in the background (sessionID: ses_dac4627cdffe3w8pxXIAhZ3E1Z). You will receive a <background-result kind="subagent"> message when it goes idle, and again after each later round of work.
+DO NOT sleep, poll, proactively check on its progress, or duplicate this subagent's work.
+Work on non-overlapping tasks, or briefly tell the user what you launched and end your response.
+To send it follow-ups or change its instructions while it runs, call subagent again with this sessionID.
+```
+
+*[left out]*
+
+**Review S11f renderer fix**
+
+<background-result kind="subagent" sessionID="ses_dac4627cdffe3w8pxXIAhZ3E1Z" state="completed" description="Review S11f renderer fix">
+**Verdict: fix first.** I found one minor and one nit. Every gate I could run passed, and the renderer fix matches the spec.
+
+**Minor**
+1. **`README.md:27` gives a stale test count.** It still says "3,811 test cases", but the suite now runs **3,849**: 3,811 plus the 38 cases in `test_render_text.py`. Earlier rounds kept this count current (`e347bd5`, `0b89180`, `818fe13`). Fix: a planner commit that sets it to 3,849, or to the count after S11f's render if more tests land first.
+   - The builder's "3,862 tests pass" doesn't match either of my runs, which both gave 3,849 passed and 13 deselected. Ask the builder where the other 13 came from before you trust its other numbers. They may be the 13 deselected eval tests counted as passing.
+
+**Nit**
+1. **The test helper's annotation differs from its neighbour's.** `tests/agent_logs/test_render_text.py:10` annotates `_render(*items: Call | Said, ...)`, while `test_render.py` uses `*items: Item` for the same helper. Fix: import and use `Item`, so the two files read alike.
+
+**Your three questions**
+- **Can translating the whole page change anything a reader relies on?** No.
+  - `fence()` counts only runs of backticks, and no control picture is a backtick. So a fence's length is the same before and after, and translating after fencing can't unbalance one.
+  - Tab and newline are left alone, so line structure, quotes and fences are unchanged.
+  - The translation is one character for one character, so it can't join text into a new match for the check. `find_problems` runs on the translated text, so the check still sees exactly what is written.
+  - File names come from `slugify`, which drops every character other than `a-z0-9`, so a control character in a title never reaches a name.
+  - Nothing in a page needs a control character. A carriage return in an untrimmed message shows as `␍`, as §10 now says.
+- **Is the table exactly the spec's?** Yes, but the count in your question is off. There are 30 C0 entries (U+0000 to U+001F without tab and newline) plus DEL, so 31 in all. `test_the_table_maps_only_the_controls_but_tab_and_newline` pins that set, and the parametrized test checks all 31 pictures, U+2421 for DEL included.
+- **Did any existing test or golden file change?** No. The only test change in the range is the new `test_render_text.py`.
+
+**Also checked**
+- §10's test list matches the new tests: a NUL in an output, an escape and a DEL in a message, a carriage return, a control character in an input and in a title (heading and index), and tabs and newlines kept.
+- Ruling 63 and the S11f box agree with §10. The box stays open until the render lands, which is correct.
+
+**Gates** (at `64879cd`, working tree clean)
+- ruff format: passed (475 files)
+- ruff check: passed
+- mypy: passed (464 files)
+- pytest: passed (3,849 tests)
+- `GITHUB_ACTIONS=true uv run --locked pytest --cov`: passed (3,849 tests), 99.26% against the 98% floor. `render.py` is fully covered apart from one partial branch it already had (`98->89`).
+- Commit rules over `d309f3a..64879cd`: passed (3 commits)
+- Lock and guard: your run at `64879cd`, both clean.
+
+Once the count is fixed and the nit tidied, I expect `d309f3a..` to be ready to push.
+</background-result>
+
+*[left out]*
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && for c in e347bd5 0b89180 818fe13; do git log -1 --format='%h %s | %(trailers:key=Decision,valueonly,separator=%x2C)' "$c"; done && python3 -I - README.md <<'PYEOF'
+import sys
+from pathlib import Path
+p = Path(sys.argv[1])
+t = p.read_text(encoding="utf-8")
+old = "| Checks | ruff, mypy `--strict`, 3,811 test cases with no network,"
+assert t.count(old) == 1
+p.write_text(t.replace(old, "| Checks | ruff, mypy `--strict`, 3,849 test cases with no network,"), encoding="utf-8")
+print("ok")
+PYEOF
+git diff -U0 README.md | grep -E '^[-+][^-+]' | cut -c1-80 && uv run --locked pytest tests/test_conventions.py -q -p no:cacheprovider 2>&1 | tail -n 1 && printf '%s\n' "docs: count 3,849 test cases in the README" "" "The S11f renderer fix added 38 test cases; the review of it found the" "README's count still at 3,811." "" "Decision: D4" > /tmp/receipts-s7/msg.txt && awk 'length > 72 { print "too wide:", NR; bad = 1 } END { exit bad }' /tmp/receipts-s7/msg.txt && git commit -q -F /tmp/receipts-s7/msg.txt -- README.md && git log --oneline -1 && git status --short | wc -l
+workdir: /tmp
+```
+
+```
+e347bd5 docs: count the 3,348 tests the README names | 
+0b89180 docs: count the 3,395 tests the README names | 
+818fe13 docs: count the 3,509 tests the README names | 
+ok
+-| Checks | ruff, mypy `--strict`, 3,811 test cases with no network, property te
++| Checks | ruff, mypy `--strict`, 3,849 test cases with no network, property te
+.......................................                                  [100%]
+23683ba docs: count 3,849 test cases in the README
+       0
+```
+
+→ `subagent`
+
+```
+agent: general
+model: anthropic/claude-sonnet-5-5#high
+sessionID: ses_da85aa3f9ffenZ0JyTYxrDlxnS
+description: S11f: helper annotation nit
+prompt: The review found one nit in your commit. HEAD is now `23683ba`, a planner commit that only updates the README's test count; leave it alone.
+
+**The nit.** `tests/agent_logs/test_render_text.py:10` annotates its helper as `_render(*items: Call | Said, ...)`, while `test_render.py` annotates the same helper with `*items: Item`. Import `Item` from `scripts.agent_logs.curate` and use it, so the two files read alike. Drop any import that becomes unused.
+
+Make one commit, `test(agent): annotate the render helper's items as Item`, ending with `Decision: D11`, committing only that file. Run every gate as before, including the guard. Then run `uv run --quiet --script scripts/githooks/commit_msg.py --range 23683ba..HEAD`.
+
+Your report said 3,862 tests. The reviewer's runs give 3,849 passed and 13 deselected. Report the exact final line `pytest` prints, and say whether your 3,862 was the collected count.
+
+**Report** in under 6 lines.
+```
+
+```
+The subagent is working in the background (sessionID: ses_da85aa3f9ffenZ0JyTYxrDlxnS). You will receive a <background-result kind="subagent"> message when it goes idle, and again after each later round of work.
+DO NOT sleep, poll, proactively check on its progress, or duplicate this subagent's work.
+Work on non-overlapping tasks, or briefly tell the user what you launched and end your response.
+To send it follow-ups or change its instructions while it runs, call subagent again with this sessionID.
+```
+
+*[left out]*
+
+**S11f: helper annotation nit**
+
+<background-result kind="subagent" sessionID="ses_da85aa3f9ffenZ0JyTYxrDlxnS" state="completed" description="S11f: helper annotation nit">
+- Commit `1012d63`: `test(agent): annotate the render helper's items as Item`. It imports `Item` and annotates `*items: Item`. `Call` and `Said` are still used, so no import was dropped. The `--range 23683ba..HEAD` check exits 0.
+- Gates, all exit 0:
+  - `uv sync --locked`: "Checked 44 packages".
+  - `ruff format --check`: "475 files already formatted".
+  - `ruff check`: "All checks passed!".
+  - `mypy`: "Success: no issues found in 464 source files".
+  - `scripts.guards`: "610 files checked".
+  - Coverage run: "Total coverage: 99.26%".
+- Final `pytest` line: `3849 passed, 13 deselected in 160.77s (0:02:40)`. The `GITHUB_ACTIONS=true --cov` run printed `3849 passed, 13 deselected in 185.83s (0:03:05)`.
+- My 3,862 was the collected count (3,849 plus 13 deselected), not the passed count. The reviewer's numbers are right.
+</background-result>
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && date '+%H:%M %Z' && git log --oneline d309f3a..HEAD && git status --short | wc -l && uv sync --locked 2>&1 | tail -n 1 && uv run --locked python -m scripts.guards; echo "guard exit: $?"; uv run --quiet --script scripts/githooks/commit_msg.py --range d309f3a..HEAD; git show HEAD -- tests/agent_logs/test_render_text.py | grep -E '^[-+]' | grep -v -E '^(\+\+\+|---)'
+workdir: /tmp
+timeout: 300000
+```
+
+```
+00:13 EET
+1012d63 test(agent): annotate the render helper's items as Item
+23683ba docs: count 3,849 test cases in the README
+64879cd fix(agent): render control characters as their control pictures
+d8458e4 docs(specs): name real files in the control-picture example
+d383319 docs(specs): render control characters as their control pictures
+       0
+Checked 44 packages in 13ms
+guards: 610 files checked.
+guard exit: 0
+commit-msg: checked 5 commits
+-from scripts.agent_logs.curate import Call, Said
++from scripts.agent_logs.curate import Call, Item, Said
+-def _render(*items: Call | Said, title: str = "Plan the slice") -> str:
++def _render(*items: Item, title: str = "Plan the slice") -> str:
+```
+
+→ `subagent`
+
+```
+agent: reviewer
+sessionID: ses_dac4627cdffe3w8pxXIAhZ3E1Z
+description: Re-review S11f round 2
+prompt: S11f, round 2. Review `64879cd..1012d63`, 2 commits that fix your minor and your nit.
+
+- **`23683ba` (planner):** the README's Checks row reads 3,849 test cases.
+- **`1012d63` (builder):** `test_render_text.py` imports `Item` and annotates `*items: Item`; `Call` and `Said` stay in use. The builder confirms its 3,862 was the collected count. Its final `pytest` line is `3849 passed, 13 deselected`, which matches your runs.
+
+You were right about the table's count: 30 C0 entries plus DEL.
+
+At `1012d63` I ran:
+- `uv sync --locked`, which exited 0;
+- the guard: "guards: 610 files checked.", exit 0;
+- the commit rules over `d309f3a..1012d63`, which passed (5 commits).
+
+Run the gates you need at `1012d63`. Report any finding. If there's none, approve, and confirm that `d309f3a..1012d63` is ready to push.
+```
+
+```
+The subagent is working in the background (sessionID: ses_dac4627cdffe3w8pxXIAhZ3E1Z). You will receive a <background-result kind="subagent"> message when it goes idle, and again after each later round of work.
+DO NOT sleep, poll, proactively check on its progress, or duplicate this subagent's work.
+Work on non-overlapping tasks, or briefly tell the user what you launched and end your response.
+To send it follow-ups or change its instructions while it runs, call subagent again with this sessionID.
+```
+
+*[left out]*
+
+**Re-review S11f round 2**
+
+<background-result kind="subagent" sessionID="ses_dac4627cdffe3w8pxXIAhZ3E1Z" state="completed" description="Re-review S11f round 2">
+**Verdict: approve.** I found nothing, so `d309f3a..1012d63` is ready to push.
+
+Both fixes hold:
+- **README count:** the Checks row (`README.md:27`) now says 3,849 test cases, which matches every full run at `64879cd`. `1012d63` only changes an annotation, so the count still holds.
+- **Annotation:** `test_render_text.py` imports `Item` and annotates `_render(*items: Item, …)`, as `test_render.py` does. `Call` and `Said` are still used, so nothing is left unused.
+- **The builder's 3,862:** you've confirmed it was the collected count, and the final 3,849 matches my runs.
+
+`23683ba` carries `Decision: D4`. That's consistent with `67c57f4`, which also edited the Checks row under D4.
+
+**Gates** (at `1012d63`, working tree clean)
+- ruff format: passed (475 files)
+- ruff check: passed
+- mypy: passed (464 files)
+- `tests/agent_logs` and the conventions test: passed. They cover the file that changed and the README's line width.
+- I didn't rerun the full suite or the coverage gate. Neither commit touches source code or adds or removes a test, so the full runs at `64879cd` still stand: 3,849 passed, and 99.26% coverage with `GITHUB_ACTIONS=true`.
+- Commit rules over `d309f3a..1012d63`: passed (5 commits)
+- Lock and guard: your run at `1012d63`, both clean.
+
+S11f's box stays open until the new render is committed after the privacy review.
+</background-result>
+
+*[left out]*
+
+→ `shell`
+
+```
+command: cd ~/projects/proxify-hackathon-2026 && echo "branch: $(git branch --show-current), head: $(git log --oneline -1)" && git status --short | wc -l && git push origin s9:main 2>&1 | tail -n 1; sleep 15; id="$(gh run list --repo jkrgS/receipts --limit 5 --json databaseId,headSha,workflowName --jq '.[] | select(.headSha | startswith("1012d63")) | select(.workflowName == "CI") | .databaseId' | head -n 1)"; echo "run: $id"; gh run watch "$id" --repo jkrgS/receipts --exit-status --interval 20 > /tmp/receipts-s7/ci-watch.txt 2>&1; echo "exit: $?"; gh run view "$id" --repo jkrgS/receipts --json conclusion,jobs --jq '{conclusion, steps: [.jobs[].steps[] | select(.name | test("Format|Lint|Types|Tests|Commit|Guards")) | "\(.name): \(.conclusion)"]}'; gh run view "$id" --repo jkrgS/receipts --log 2>/dev/null | grep -E 'Required test coverage' | sed -E 's/^.*Z //'; date '+%H:%M %Z'
+workdir: /tmp
+timeout: 1200000
+```
+
+```
+branch: s9, head: 1012d63 test(agent): annotate the render helper's items as Item
+       0
+   d309f3a..1012d63  s9 -> main
+run: 48174121420
+exit: 0
+{"conclusion":"success","steps":["Format: success","Lint: success","Types: success","Tests: success","Commit rules: success","Guards: success"]}
+Required test coverage of 98.0% reached. Total coverage: 99.26%
+00:17 EET
+```
