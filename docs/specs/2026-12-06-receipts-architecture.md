@@ -1288,7 +1288,9 @@ It fails closed: whatever it can't place, read or check is left out, or stops th
     so a mistyped cut can't leave its target in.
 - **Scrubbing**, in this order, on every string a transcript shows: titles, texts, tool inputs and
   outputs, reports and summaries.
-  1. `/Users/<name>` and `/home/<name>` become `~`.
+  1. `/Users/<name>` and `/home/<name>` become `~`, and macOS's per-user folder,
+     `/var/folders/<a>/<b>`, becomes `/var/folders/…`, because macOS derives `<a>` and `<b>` from
+     the account. pytest's `tmp_path` lives there, so builders' test runs print it.
   2. Each match of the check skill's email pattern, except at `example.com`, `example.org` and
      `example.net`, and `git@github.com`, becomes `<email>`. An address goes whole, so a GitHub
      noreply address takes its account id with it, an address that holds the account name goes
@@ -1335,11 +1337,11 @@ It fails closed: whatever it can't place, read or check is left out, or stops th
   is written by hand in S8, and the script never touches it. A run first removes the files an
   earlier run wrote: `sessions.md`, and each file named as a transcript is, two or three digits, a
   `-`, then lowercase letters, digits and `-`, and `.md`, so a hand-written `2026-notes.md` stays.
-- **Check.** Before writing anything, it runs the email, home-path, secret and denylist patterns,
-  and the account name in any case, over everything it would write, file names included. When one
-  still matches, it writes nothing and exits 1, naming the session, or the index, and the kind of
-  pattern, never the text matched. An account named `user` would make every run refuse, since the
-  `<user>` marker holds it: the tool fails closed.
+- **Check.** Before writing anything, it runs the email, home-path, per-user folder, secret and
+  denylist patterns, and the account name in any case, over everything it would write, file names
+  included. When one still matches, it writes nothing and exits 1, naming the session, or the index,
+  and the kind of pattern, never the text matched. An account named `user` would make every run
+  refuse, since the `<user>` marker holds it: the tool fails closed.
 - **Messages.** A run that succeeds prints `Wrote {n} transcripts to {out}.`, with the home folder
   shown as `~`. Any failure, to find git or opencode, to export, to parse an export whose shape
   doesn't match, to read a list or to write, ends the run with one `agent-logs: {reason}` line on
@@ -1362,10 +1364,11 @@ Tests (`tests/agent_logs/`, with a fake exporter, fake lists and no opencode):
   list holds it; a planner's tool call kept while its message's text is left out; a cut message
   and a cut tool call in a subagent's session; the cut list winning; and a message of an unknown
   type left out with its marker;
-- each scrubbing step, in order: an email that holds the account name masked whole, a noreply
-  address masked whole so it drops nothing, a private key masked through its end line and without
-  one, the account name replaced in any case and only where nothing touches it, and a tool call
-  dropped for a denylisted name in its input and for one in its output;
+- each scrubbing step, in order: a per-user folder masked, with `/private` before it and without,
+  and one that is already masked left alone; an email that holds the account name masked whole, a
+  noreply address masked whole so it drops nothing, a private key masked through its end line and
+  without one, the account name replaced in any case and only where nothing touches it, and a tool
+  call dropped for a denylisted name in its input and for one in its output;
 - a transcript's lines: a slug made from the scrubbed title, its edge dashes dropped, `session`,
   `Untitled session`, the `unknown` fallback, a trimmed input and a trimmed output, a failed call,
   a file part, and a user message with no text; one `*[left out]*` line for a run, two when a kept

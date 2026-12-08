@@ -646,3 +646,10 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     showed that the binding rule skipped the functions in between, so it now resolves a name as
     Python does: the scope that reads it, the functions and lambdas around it, then the module,
     with a class body seen only by its own code.
+46. **Agent logs, day 5:** a last read of the transcripts before publishing found macOS's
+    per-user folder, `/var/folders/<a>/<b>`, in 71 lines, mostly pytest's `tmp_path` in the
+    builders' test runs. macOS derives both parts from the account, so the tool masks them as
+    `/var/folders/…`, and the check skill's guard looks for them. The same read found three of the
+    planner's research calls into other entries that the first cut list missed, loops over their
+    READMEs, and the planner's reads of its machine's git and shell settings; the cut list now
+    holds them, and the transcripts were searched for every repository those calls named.
