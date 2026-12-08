@@ -1047,7 +1047,9 @@ overwriting the file, and a missing folder; no goal; and an empty path.
     each at a level from 1 to 5 (a skill it lacks is at 0), and 20 to 120 minutes a day; one of the
     catalog's goals; overrides whose added skills (levels 1 to 5) and removed skills never share a
     skill (planning §4); and, for a path, a receipt for each of some of its steps, with any proof,
-    an exam pending or not, and a skip or not.
+    an exam pending or not, and a skip or not. Profiles and overrides draw mostly from the goals'
+    skills, their prerequisites and the transfer pairs: drawn evenly from the graph's 100 skills,
+    they would rarely reach the prerequisite and transfer rules.
   - **Gap** (planning §4): each item's `current` is the profile's level and its `target` is above
     it; no skill is in two items, nor in both the items and `covered`; a removed skill is in
     neither; each goal target above the profile's level, unless removed, is an item whose target
@@ -1059,19 +1061,24 @@ overwriting the file, and a missing folder; no goal; and an empty path.
     step's; each item has steps at every level from `current + 1` to its `target`, and no other
     skill has a step; a step with a transfer is at level 1 or 2 and has
     `max(10, round(template.minutes * (1 - discount)))` minutes, and every other step its
-    template's; and the path is the same when the gap's items come in any other order.
+    template's; a step at level 1 or 2 carries its item's transfer; and the path is the same when
+    the gap's items come in any other order.
   - **Progress** (planning §6): `sessions` is the ceiling of the division; `eta` is `None` exactly
     when nothing remains, and never moves earlier when more remains; the done and remaining
     minutes add up to the path's total; `next` is the first TODO step, and every step before it is
     DONE or SKIPPED; the proof counts add up to the receipts on the path without a skip; a skill's
     proven level `L` means each of its steps at `L` or below holds an evidenced, examined or
-    defended receipt without a skip; and `path_diff` against the path's own keys adds and removes
-    nothing, while against any old keys its `added` and `kept` split the new keys and `carried`
-    holds only DONE or SKIPPED steps.
+    defended receipt without a skip, and it is the highest level the skill can prove; and
+    `path_diff` against the path's own keys adds and removes nothing, while against any old keys
+    its `added` and `kept` split the new keys, each part is in path order, and `carried` is exactly
+    the DONE and SKIPPED steps.
   - A counterexample that Hypothesis finds is a bug in the code or in the property: the builder
     stops and reports it, and never weakens a property to make it pass.
   - `tests/domain/conftest.py` registers and loads one Hypothesis profile, so runs repeat and
     write nothing: `derandomize=True`, `database=None`, `deadline=None`, `max_examples=100`.
+    `database=None` still leaves a constants cache, which Hypothesis fills while the test modules
+    are collected, so the conftest also points Hypothesis's home at a temporary folder
+    (`hypothesis.configuration.set_hypothesis_home_dir`), removed when the run ends.
 
 ## 8. Tooling
 
