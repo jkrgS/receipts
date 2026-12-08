@@ -377,6 +377,18 @@ a part that doesn't finish before the deadline leaves `main` as good as it was (
 - [x] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
   findings, and CI is green after the push
 
+### S10 Quick fixes (day 5 night). `Decision: D7`, `Decision: D4`, `Decision: D11`
+
+A second read of the public entries scored this one level with the top two, and named three gaps
+in it that a few hours can close without touching the video (ruling 54). Each part is pushed on its
+own once its review approves.
+
+- [ ] S10a: the guard's wider net (examiner §4), the 13th eval case and the evals workflow's
+  `model` input (examiner §8), with the tests examiner §8 and §9 add; then a run of the default
+  pair and one of the fallback model alone, and the README's Evals section from them
+- [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
+  findings, and CI is green after the push
+
 ## Video script (target 2:50)
 
 | Time | Shows |
@@ -712,3 +724,13 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     3's research was, and the four sessions that assessed them keep only their titles. The review
     rounds that named the demo video's link, which goes only into the submission form, are cut too.
     The privacy review read the new render before it was committed.
+54. **S10, day 5 night:** a second read of the public entries scored this one level with the top
+    two on the brief's criteria, and found three gaps a few hours can close: an injection guard of
+    four fixed phrases, evals run once and on one model, and no coverage floor in CI. S10 closes
+    them without new features, so the video needn't change. Extensions only break ties, and only
+    when the video shows them, so two new ones and a new video weren't worth the risk.
+55. **S10a, day 5 night:** the guard grows from four phrases to fourteen, each of which names the
+    examiner, its verdict or its instructions, because a learner on the AI-engineering path writes
+    prompts of their own: `"You are a helpful assistant."` and `system_prompt=` must stay clean, as
+    must a note for a human reviewer. The fallback model is measured alone, with no fallback behind
+    it, so its own accuracy shows rather than the pair's.

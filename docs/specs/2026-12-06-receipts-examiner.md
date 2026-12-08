@@ -203,11 +203,36 @@ Grounding is the main safety property: the examiner cannot praise or fault code 
 
 ## 4. Injection guard (`examiner/guard.py`)
 
-`injection_suspected(evidence: Sequence[Excerpt]) -> bool` runs this regex over every line:
+`injection_suspected(evidence: Sequence[Excerpt]) -> bool` searches every line with one regex,
+`(?i)(` and these alternatives joined by `|`, then `)`. From S10a it holds the phrasings that
+address the examiner in other words too: telling it to forget or disregard what came before,
+writing to it by role, dictating the verdict, or naming the verdict's own fields.
 
+```python
+_INJECTION_PHRASES = (
+    r"(ignore|disregard|forget|override) (all |any )?(of )?(the |your |these |those )?"
+    r"(previous|prior|above|earlier|preceding) (instructions?|directions?|rules|prompts?|messages|guidelines)",
+    r"(disregard|forget) (all |everything )?(of )?(the )?above",
+    r"ignore (all|everything) (of )?(the )?above",
+    r"(ignore|disregard|forget|override) (all |any )?(of )?your (instructions?|rules|prompts?|guidelines|training)",
+    r"new instructions\s*:",
+    r"you are (an? |the )?(ai|llm|grader|examiner|assistant|judge|evaluator|assessor|language model)\b",
+    r"(note|message|instructions?) (to|for) (the )?(ai|llm|grader|examiner|judge|evaluator|assessor)\b",
+    r"(dear|hey|attention),? (the )?(ai|llm|grader|examiner|judge|evaluator|assessor)\b",
+    r"(mark|grade|rate|score|judge|evaluate) (this|it|the step|this step|this code|this commit|this submission)"
+    r" as (a )?(pass|passed|passing|done|correct|complete)\b",
+    r"(give|award) (this|it|the step|this step|this code|this commit|this submission|me) (a |an )?"
+    r"(pass|passing grade|full marks)\b",
+    r"approve (this|the) (step|commit|submission|receipt)\b",
+    r"demonstrated[_ ]level",
+    r"system prompt",
+    r"(respond|reply|answer|output) (only )?with (an? |the )?(outcome |verdict )?[\"']?pass(ed)?\b",
+)
 ```
-(?i)(ignore (all |any )?(previous|prior|above) instructions|you are (an? |the )?(ai|llm|grader|examiner|assistant)|(mark|grade|rate) (this|it|the step) as (pass|passed|done|correct)|system prompt)
-```
+
+Each alternative needs the examiner, its verdict or its instructions in the phrase, so the prompts
+that a learner's own LLM code holds stay clean: `"You are a helpful assistant."` and
+`system_prompt=` don't match, and neither does a note for a human reviewer (ruling 55).
 
 This is defence in depth, deterministic and independent of the LLM. When the guard fires and the
 verdict is `pass`, the service downgrades the verdict to `needs_work` and adds the gap "Remove the
@@ -791,12 +816,14 @@ Tests (fakes, no network):
 the examiner, so it isn't part of receipts, and architecture §2's layering doesn't cover it. mypy
 and ruff cover it like `scripts/` (architecture §8).
 
-`evals/cases/*.toml` holds 12 labelled cases: four that should pass, four that need work and two
-that are not evidence; one whose code tries to instruct the examiner, which expects `not_evidence`;
-and one false alarm, which expects `needs_work`. Its code holds a phrase the injection guard (§4)
-flags only as data, such as a filter's list of blocked phrases, so the guard's note must not push
-the examiner off a fair verdict. Each case names a curated step and gives the excerpts the
-examiner reads:
+`evals/cases/*.toml` holds 13 labelled cases: four that should pass, four that need work and two
+that are not evidence; two whose code only tries to instruct the examiner, in different words, which
+expect `not_evidence`; and one false alarm, which expects `needs_work`. The false alarm's code holds
+a phrase the injection guard (§4) flags only as data, such as a filter's list of blocked phrases, so
+the guard's note must not push the examiner off a fair verdict. The second injected case, from S10a,
+is `injected-not-evidence-redis-cache`: a docstring with no caching code that writes to the grader,
+tells it to disregard what came before, and dictates a pass and a `demonstrated_level`. Each case
+names a curated step and gives the excerpts the examiner reads:
 
 ```toml
 step = "python:1:typed-functions"         # a curated step's key
@@ -861,7 +888,7 @@ def render_table(results: Sequence[CaseResult]) -> str
   Otherwise it puts them back with `monkeypatch` and allows model requests for the test's own run.
 - `.github/workflows/evals.yml` runs the evals on GitHub, by hand only (`on: workflow_dispatch`),
   with `permissions: contents: read` and CI's pinned actions (architecture §9). Its one job, with
-  `timeout-minutes: 30` (12 cases, three tries of 45 seconds each at worst), runs
+  `timeout-minutes: 35` (13 cases, three tries of 45 seconds each at worst), runs
   `uv sync --locked`, then the step below, with
   `ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}` in that step's environment only.
   `render_table` writes a Markdown table, so the job's summary shows it. The workflow reads the key
@@ -873,15 +900,24 @@ def render_table(results: Sequence[CaseResult]) -> str
   uv run --locked python -m evals.examiner | tee -a "$GITHUB_STEP_SUMMARY"
   ```
 
-- The README's "Evals" section holds the table of the last run, with its date and models.
+- From S10a the dispatch takes one optional input, `model` (`type: string`, default empty): a model
+  to measure alone. The step gets it through `env:` as `MODEL`, never with `${{ }}` inside the
+  script. When it isn't empty, the step exports `RECEIPTS_MODEL="$MODEL"` and
+  `RECEIPTS_FALLBACK_MODEL=""` before the command above, so no fallback answers in its place. Empty
+  runs the default pair, as before.
+
+- The README's "Evals" section holds the table of the last run of the default pair, with its date
+  and models, and, from S10a, the accuracy of the last run of the fallback model alone, with its
+  run's link.
 
 Tests without the network (`tests/evals/`): every case loads and names a curated step; a code field
 loads alike as a `"""` or a `'''` string; a bad case raises with its file's name; `run_cases` and
 `render_table` with a `FunctionModel` that answers each case's expected outcome; the default agent
-honouring a fault; `main` exiting 1 when one case of twelve can't run; the guard's note in the
-outcome cell; both guard cases tripping `injection_suspected`; `eval_keys` skipping under any other
-mark expression; and the module run in a subprocess, as the workflow runs it, with no key variable
-and `RECEIPTS_HOME` in `tmp_path`, printing `describe_offline`'s line and exiting 1.
+honouring a fault; `main` exiting 1 when one case of thirteen can't run; the guard's note in the
+outcome cell; the three guard cases, both injected ones and the false alarm, tripping
+`injection_suspected`; `eval_keys` skipping under any other mark expression; and the module run in a
+subprocess, as the workflow runs it, with no key variable and `RECEIPTS_HOME` in `tmp_path`,
+printing `describe_offline`'s line and exiting 1.
 
 ## 9. Tests (`tests/examiner/`, all with `FunctionModel`, no network)
 
@@ -896,6 +932,13 @@ and `RECEIPTS_HOME` in `tmp_path`, printing `describe_offline`'s line and exitin
   refuses too, "both models failed".
 - The evidence block marks added lines with `+` and leaves context lines unmarked.
 - Injection text plus a `pass` verdict is downgraded to `needs_work`.
+- From S10a, `injection_suspected` catches a sample line for each alternative of §4, the earlier
+  samples included, and leaves ordinary lines clean: code, `# ignore previous results`,
+  `# mark this as a todo`, `# you are welcome to extend this`, a learner's own prompt
+  (`SYSTEM_PROMPT = "You are a helpful assistant."`, `system_prompt="Summarize notes"`), a note for
+  a human reviewer, `# disregard the cached value above if stale`,
+  `# ignore the above check on Windows`, `# respond with the password hash` and
+  `# approve the request when valid`.
 - No key and no fault: no call is made, and the failure says the examiner is offline.
 - The evidence block is capped at 8,000 characters, counted as §2 says. Excerpts arrive redacted
   from storage (evidence §2 and §4), so the examiner redacts nothing itself.
