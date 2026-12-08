@@ -48,7 +48,8 @@ src/receipts/
     detectors/__init__.py  imports every detector module; re-exports the framework, run_file(), run_commit(), build_context()
     detectors/framework.py Match, FileContext, Detector, CommitDetector, REGISTRY, COMMIT_REGISTRY, detector(), commit_detector()
     detectors/syntax.py    the shared AST helpers: imports(), format_dotted(), list_decorators(), find_routes(), walk_scoped()
-    detectors/sqltext.py   find_sql_texts(): SQL text in Python calls
+    detectors/sqltext.py   find_sql_texts(); match_sql_calls(), match_sql_texts() from S7: SQL text in Python calls
+    detectors/bindings.py  walk_bound(): the binding rule that SQL text and ai.llm_call share, from S7
     detectors/files.py     the path globs and the helpers for files that aren't Python
     detectors/run.py       run_file(), run_commit(), build_context(): substantive lines, overlap, excerpts
     detectors/<family>.py  the detector families of evidence §3: python, fastapi, rest, testing, sql, databases, infra, services, notes

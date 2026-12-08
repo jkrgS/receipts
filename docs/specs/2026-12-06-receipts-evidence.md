@@ -132,8 +132,9 @@ Detectors find patterns in a file a commit touched, or in a commit's subject. Th
 by concern, so no module passes 200 lines:
 
 - `framework.py`: the types below, the two registries, and the decorators that fill them.
-- `syntax.py`: the AST helpers that several detector modules share (§3); `sqltext.py`: the SQL
-  text helpers; `files.py`: the path globs and the helpers for files that aren't Python.
+- `syntax.py`: the AST helpers that several detector modules share (§3); `sqltext.py`: the SQL text
+  helpers; `files.py`: the path globs and the helpers for files that aren't Python; from S7,
+  `bindings.py`: the binding rule that SQL text and `ai.llm_call` share.
 - `run.py`: `run_file` and `run_commit`, and the public `build_context(path, text)` that gives
   the `FileContext` a file's detectors read.
 - One module per family of detectors, as §3 lists them.
@@ -393,7 +394,7 @@ paths of the three Docker detectors.
 | Id | Slice | Matches |
 |---|---|---|
 | `git.conventional_commit` | S7 | a commit subject that matches `^(feat\|fix\|docs\|refactor\|test\|chore\|perf\|ci\|build\|style\|revert)(\([\w./-]+\))?!?: .{4,}` |
-| `ai.llm_call` | S7 | in a file that imports `anthropic`, `openai` or `pydantic_ai`: a call of `messages.create(…)`, `responses.create(…)` or `chat.completions.create(…)`; or a call of a method named `run`, `run_sync` or `run_stream` on an `Agent(…)` call, or on a name that the same function, or else the module, binds to one |
+| `ai.llm_call` | S7 | in a file that imports `anthropic`, `openai` or `pydantic_ai`: a call of `messages.create(…)`, `responses.create(…)` or `chat.completions.create(…)`; or a call of a method named `run`, `run_sync` or `run_stream` on an `Agent(…)` call, or on a name that the same function, or else the module, binds to one, by the rule SQL text follows: exactly one binding |
 | `ai.openai_call` | S7 | in a file that imports `openai`: a call of `responses.create(…)` or `chat.completions.create(…)` |
 | `ai.structured_output` | S7 | an `Agent(…)` call with an `output_type` keyword; or, in a file that imports `openai`, a call of `responses.create`, `responses.parse`, `chat.completions.create` or `chat.completions.parse` with a `response_format` or `text_format` keyword |
 | `ai.failure_handling` | S7 | a `try` statement with a handler for an exception whose dotted name starts with `anthropic.`, `openai.` or `pydantic_ai.`, or that the file imports from one of those packages, where each element of a handler's tuple counts; or a call or import of `ModelFallback` or `FallbackModel` |
