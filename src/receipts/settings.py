@@ -16,6 +16,7 @@ from receipts.errors import ReceiptsError
 DEFAULT_MODEL = "anthropic:claude-sonnet-5-5"
 DEFAULT_FALLBACK_MODEL = "anthropic:claude-haiku-5-5"
 DEFAULT_LLM_TIMEOUT_S = 45.0
+DEFAULT_LLM_DAILY_TOKENS = 300_000
 
 _MODEL_FORM = re.compile(r"[a-z][a-z0-9-]*:\S+")
 _KEY_VARIABLES = {"anthropic": "ANTHROPIC_API_KEY", "openai": "OPENAI_API_KEY"}
@@ -78,6 +79,20 @@ def _read_timeout(env: Mapping[str, str]) -> float:
     return seconds
 
 
+def _read_daily_tokens(env: Mapping[str, str]) -> int:
+    if (value := _read(env, "RECEIPTS_LLM_DAILY_TOKENS")) is None:
+        return DEFAULT_LLM_DAILY_TOKENS
+    try:
+        tokens = int(value)
+    except ValueError:
+        tokens = 0
+    if tokens <= 0:
+        raise _make_error(
+            "RECEIPTS_LLM_DAILY_TOKENS", f"must be a whole number above 0, not '{value}'"
+        )
+    return tokens
+
+
 def _read_choice[Choice: StrEnum](
     env: Mapping[str, str], variable: str, choices: type[Choice]
 ) -> Choice | None:
@@ -99,6 +114,7 @@ class Settings:
     llm_timeout_s: float
     fault: Fault | None
     exam_mode: ExamMode
+    llm_daily_tokens: int = DEFAULT_LLM_DAILY_TOKENS
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] = os.environ) -> Self:
@@ -116,6 +132,7 @@ class Settings:
             llm_timeout_s=_read_timeout(env),
             fault=_read_choice(env, "RECEIPTS_LLM_FAULT", Fault),
             exam_mode=_read_choice(env, "RECEIPTS_EXAM_MODE", ExamMode) or ExamMode.INLINE,
+            llm_daily_tokens=_read_daily_tokens(env),
         )
 
     @property
