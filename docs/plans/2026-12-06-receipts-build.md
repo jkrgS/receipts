@@ -383,7 +383,7 @@ A second read of the public entries scored this one level with the top two, and 
 in it that a few hours can close without touching the video (ruling 54). Each part is pushed on its
 own once its review approves.
 
-- [ ] S10a: the guard's wider net (examiner §4), the 13th eval case and the evals workflow's
+- [x] S10a: the guard's wider net (examiner §4), the 13th eval case and the evals workflow's
   `model` input (examiner §8), with the tests examiner §8 and §9 add; then a run of the default
   pair and one of the fallback model alone, and the README's Evals section from them
 - [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no

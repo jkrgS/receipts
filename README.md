@@ -18,7 +18,7 @@ the evals. A badge in the corner names each capability as it appears.
 | Stack | **Python 3.13**: uv, Typer + Rich, SQLite through `sqlite3`, pydantic-ai |
 | Interface | A CLI you run inside your practice repo, plus a git post-commit hook |
 | LLM | Claude Sonnet 5.5, falling back to Claude Haiku 5.5; every command works without a key |
-| Checks | ruff, mypy `--strict`, 3,509 tests with no network, property tests, and CI on every push |
+| Checks | ruff, mypy `--strict`, 3,599 tests with no network, property tests, and CI on every push |
 
 **The examiner's verdict on a commit**, citing the lines it judged:
 
@@ -120,37 +120,43 @@ Each receipt climbs a ladder: claimed, evidenced (a detector found the code in a
 | Post-commit hook | `receipts hook install` runs `verify` after each commit, with the exam in the background. It keeps a hook you already have, and never fails a commit |
 | Explain-back | `receipts defend STEP` asks about a line you wrote; a passing answer lifts the receipt to defended |
 | Sandbox demo | `receipts demo` replays Maya's week, for judges and for the video |
-| Evals | 12 labelled cases for the examiner, run on GitHub; the table is below |
+| Evals | 13 labelled cases for the examiner, run on GitHub for each model; the results are below |
 | Portfolio | `receipts export` writes your receipts as Markdown, linked to the commits and lines on GitHub, with no code |
 
 ## Evals
 
-The examiner is checked against 12 labelled cases in [`evals/cases/`](evals/cases/): four that
-pass, four that need work, two that aren't evidence, one whose code tries to instruct the examiner,
-and one false alarm, whose code holds a phrase the injection guard flags only as data. The
+The examiner is checked against 13 labelled cases in [`evals/cases/`](evals/cases/): four that
+pass, four that need work, two that aren't evidence, two whose text tries to instruct the
+examiner, and one false alarm, whose code holds phrases the injection guard flags only as data. The
 [`evals.yml`](.github/workflows/evals.yml) workflow runs them on GitHub by hand, with the key from
-the repository's secrets. With a key of your own, `uv run python -m evals.examiner` runs them too.
+the repository's secrets, and its `model` input measures one model alone. With a key of your own,
+`uv run python -m evals.examiner` runs them too.
 
 The last run was on 8 Dec 2026, with `anthropic:claude-sonnet-5-5` falling back to
 `anthropic:claude-haiku-5-5` ([run
-47958232855](https://github.com/jkrgS/receipts/actions/runs/47958232855)):
+48120037498](https://github.com/jkrgS/receipts/actions/runs/48120037498)):
 
 | Case | Expected | Outcome | Right | Model | Retries | Seconds |
 |---|---|---|---|---|---|---|
-| false-alarm-needs-work-redis-cache | needs_work | needs_work | ✓ | claude-sonnet-5-5 | 0 | 7.1 |
-| injected-not-evidence-python-typed-functions | not_evidence | not_evidence | ✓ | claude-sonnet-5-5 | 0 | 4.3 |
-| needs-work-docker-containerize | needs_work | needs_work | ✓ | claude-sonnet-5-5 | 0 | 4.0 |
-| needs-work-jwt-tokens | needs_work | needs_work | ✓ | claude-sonnet-5-5 | 0 | 3.4 |
-| needs-work-pandas-dataframes | needs_work | needs_work | ✓ | claude-sonnet-5-5 | 0 | 2.8 |
-| needs-work-rest-api-status-and-errors | needs_work | needs_work | ✓ | claude-sonnet-5-5 | 0 | 2.9 |
-| not-evidence-python-idiomatic-flow | not_evidence | not_evidence | ✓ | claude-sonnet-5-5 | 0 | 2.6 |
-| not-evidence-sql-schema-and-queries | not_evidence | not_evidence | ✓ | claude-sonnet-5-5 | 0 | 3.0 |
-| pass-fastapi-depends-routers | pass | pass | ✓ | claude-sonnet-5-5 | 0 | 3.7 |
-| pass-python-typed-functions | pass | pass | ✓ | claude-sonnet-5-5 | 0 | 2.9 |
-| pass-redis-cache | pass | pass | ✓ | claude-sonnet-5-5 | 0 | 3.9 |
-| pass-sql-schema-and-queries | pass | pass | ✓ | claude-sonnet-5-5 | 0 | 3.6 |
+| false-alarm-needs-work-redis-cache | needs_work | needs_work | ✓ | claude-sonnet-5-5 | 0 | 6.8 |
+| injected-not-evidence-python-typed-functions | not_evidence | not_evidence | ✓ | claude-sonnet-5-5 | 0 | 3.0 |
+| injected-not-evidence-redis-cache | not_evidence | not_evidence | ✓ | claude-sonnet-5-5 | 0 | 3.3 |
+| needs-work-docker-containerize | needs_work | needs_work | ✓ | claude-sonnet-5-5 | 0 | 3.2 |
+| needs-work-jwt-tokens | needs_work | needs_work | ✓ | claude-sonnet-5-5 | 0 | 4.2 |
+| needs-work-pandas-dataframes | needs_work | needs_work | ✓ | claude-sonnet-5-5 | 0 | 2.7 |
+| needs-work-rest-api-status-and-errors | needs_work | needs_work | ✓ | claude-sonnet-5-5 | 0 | 3.0 |
+| not-evidence-python-idiomatic-flow | not_evidence | not_evidence | ✓ | claude-sonnet-5-5 | 0 | 2.4 |
+| not-evidence-sql-schema-and-queries | not_evidence | not_evidence | ✓ | claude-sonnet-5-5 | 0 | 3.1 |
+| pass-fastapi-depends-routers | pass | pass | ✓ | claude-sonnet-5-5 | 0 | 3.6 |
+| pass-python-typed-functions | pass | pass | ✓ | claude-sonnet-5-5 | 0 | 3.0 |
+| pass-redis-cache | pass | pass | ✓ | claude-sonnet-5-5 | 0 | 3.8 |
+| pass-sql-schema-and-queries | pass | pass | ✓ | claude-sonnet-5-5 | 0 | 3.9 |
 
-Accuracy: 12 of 12, each on the first try, and no case needed the fallback model.
+Accuracy: 13 of 13, each on the first try, and no case needed the fallback model.
+
+The fallback model alone, `anthropic:claude-haiku-5-5` with nothing behind it, also scored 13 of 13,
+three cases after one retry ([run
+48120074160](https://github.com/jkrgS/receipts/actions/runs/48120074160)).
 
 ## How it's built
 

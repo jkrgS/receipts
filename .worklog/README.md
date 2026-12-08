@@ -119,7 +119,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
   Grounding stops invented praise. Trade-off: one more dependency, pinned.
 - **Agent's role:** the agent read the current pydantic-ai docs (fallback, timeouts, testing) first.
 - **Commits:** `795b321`, `7536431`, `658c489`, `39d46e1`, `13d1010`, `496df98`, `3468e34`, `60ea669`, `bd17b53`, `a172c8b`, `896bbb7`, `7035720`, `695d07b`, `533360e`, `5d5ecea`, `dc465d6`, `2d2af55`, `e2da7a2`, `9c94545`, `d3b1645`, `dbd736d`, `579873a`, `e0da829`, `29257be`, `76384e3`, `abfcf97`, `a5bfb29`, `15bb647`, `09cc1c6`, `9dc3483`, `cdee25d`, `cb84441`, `51d11e8`, `9d5aa7b`, `ff31d6c`, `5653154`, `77423d8`, `ea37326`, `1cedebc`, `f406b41`, `6b8ce9c`, `5c41359`, `c89e4e4`, `fcf1ee5`, `aea7278`, `faec30a`, `0f19d63`, `80fc448`, `499609a`, `c7d9439`, `5dc9db8`, `98687e8`, `3b9b3ea`, `deb0e49`, `4ccab63`, `9c598e8`, `a832638`, `23586d1`, `ce30547`, `e46e8bb`, `047c0f9`, `d6dd6ab`, `3386fcc`, `b298d0b`, `281153e`, `7dbd693`, `af23a84`, `d99b680`, `abb6ff8`, `12c691e`, `1eac983`, `54d1836`, `27d11a1`, `8041e07`, `ac2397c`, `b365c17`, `bcc088b`, `abb0b88`, `04b1c52`, `8ab311b`, `969c042`, `2426ce6`, `ffeb390`, `9f85949`, `ff97402`, `dd7ef24`, `78bba97`, `92b9645`, `83f30f4`, `363187f`, `e69fb71`, `22d504a`, `67cf0c2`, `31d909e`, `6b915c0`, `52e3cd3`, `5a4d09e`, `6dad0d1`, `5f6ec98`, `8da4ea1`, `17669d7`, `2b2af0a`, `32ca4d0`, `1d1d97a`, `a6b48e4`, `790a27d`, `84884cc`, `0a54744`, `b697c99`, `5bf22c5`, `1f85480`
-- **Looking back:** Paid off: 12 of 12 evals, each on the first try, and no fallback needed.
+- **Looking back:** Paid off: 13 of 13 evals first try; Haiku alone, the fallback, also scored 13.
 
 ### D8. Specs first, then a fresh Sonnet session per slice, guarded by tools
 
