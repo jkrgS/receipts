@@ -8,11 +8,12 @@ from receipts.evidence.detectors.framework import Match
 
 HTTP_VERBS = frozenset({"get", "post", "put", "patch", "delete"})
 FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
-_SCOPES = (*FUNCTIONS, ast.ClassDef)
-_NESTED = (*_SCOPES, ast.Lambda)
+SCOPES = (*FUNCTIONS, ast.ClassDef)
+_NESTED = (*SCOPES, ast.Lambda)
 
 type Function = ast.FunctionDef | ast.AsyncFunctionDef
 type Definition = Function | ast.ClassDef
+type Scope = ast.Module | Definition | ast.Lambda | ast.With | ast.AsyncWith
 
 
 def find_import_nodes(tree: ast.Module, *modules: str) -> Iterator[ast.Import | ast.ImportFrom]:
@@ -103,16 +104,13 @@ def walk_scoped(tree: ast.Module) -> Iterator[tuple[ast.AST, str]]:
     while stack:
         node, scope = stack.pop()
         yield node, scope
-        inner = node.name if isinstance(node, _SCOPES) else scope
+        inner = node.name if isinstance(node, SCOPES) else scope
         stack.extend((child, inner) for child in reversed(list(ast.iter_child_nodes(node))))
 
 
 def map_scopes(tree: ast.Module) -> dict[int, str]:
     """Map the id of every node to its nearest function or class, or `<module>`."""
     return {id(node): scope for node, scope in walk_scoped(tree)}
-
-
-type Scope = ast.Module | Definition | ast.Lambda | ast.With | ast.AsyncWith
 
 
 def walk_own_nodes(scope: Scope) -> Iterator[ast.AST]:

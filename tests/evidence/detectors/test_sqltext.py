@@ -50,6 +50,36 @@ def texts(source: str) -> list[str]:
             'sql = "A"\nh = lambda sql: c.execute(sql)', [], id="lambda-parameter-hides-the-name"
         ),
         pytest.param(
+            'sql = "A"\ndef f():\n    sql = "B"\n    def g(c):\n        c.execute(sql)',
+            ["B"],
+            id="nested-function-reads-the-function-around",
+        ),
+        pytest.param(
+            'def f():\n    sql = "B"\n    return lambda c: c.execute(sql)',
+            ["B"],
+            id="lambda-reads-the-function-around",
+        ),
+        pytest.param(
+            'sql = "A"\nclass K:\n    sql = "B"\n    h = lambda c: c.execute(sql)',
+            ["A"],
+            id="lambda-in-a-class-reads-the-module",
+        ),
+        pytest.param(
+            'sql = "A"\nclass K:\n    sql = "B"\n    def f(self, c):\n        c.execute(sql)',
+            ["A"],
+            id="method-reads-the-module",
+        ),
+        pytest.param(
+            'sql = "A"\ndef f():\n    global sql\n    def g(c):\n        c.execute(sql)',
+            [],
+            id="nested-function-reads-a-global-declaration",
+        ),
+        pytest.param(
+            'def f():\n    sql = "B"\n    def g(c):\n        nonlocal sql\n        c.execute(sql)',
+            [],
+            id="nonlocal-is-never-sql-text",
+        ),
+        pytest.param(
             'class K:\n    sql = "A"\n    r = conn.execute(sql)', ["A"], id="class-name-in-a-class"
         ),
         pytest.param('execute("SELECT 1")', [], id="a-function-not-a-method"),

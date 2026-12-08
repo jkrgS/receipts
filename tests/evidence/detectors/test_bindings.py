@@ -55,7 +55,47 @@ def resolve_at_call(source: str, name: str = "x") -> int | None:
             id="method-never-sees-the-class",
         ),
         pytest.param(
-            "x = 1\nclass K:\n    x = 2\n    h = lambda: probe()\n", 2, id="lambda-in-a-class-body"
+            "x = 1\nclass K:\n    x = 2\n    h = lambda: probe()\n",
+            1,
+            id="lambda-in-a-class-body-never-sees-the-class",
+        ),
+        pytest.param(
+            "x = 1\nclass K:\n    x = 2\n    def f(self):\n        probe()\n",
+            1,
+            id="method-reads-the-module-not-the-class",
+        ),
+        pytest.param(
+            "class K:\n    x = 2\n    h = lambda: probe()\n",
+            None,
+            id="lambda-in-a-class-body-with-no-module-binding",
+        ),
+        pytest.param(
+            "def f():\n    x = 2\n    class K:\n        probe()\n", 2, id="class-in-a-function"
+        ),
+        pytest.param(
+            "x = 1\ndef f():\n    x = 2\n    class K:\n        x = 3\n        h = lambda: probe()",
+            2,
+            id="lambda-in-a-class-reads-the-function-around-the-class",
+        ),
+        pytest.param(
+            "def f():\n    x = 2\n    def g():\n        return lambda: probe()\n",
+            2,
+            id="lambda-in-a-nested-function",
+        ),
+        pytest.param(
+            "x = 1\ndef f():\n    global x\n    probe()\n",
+            None,
+            id="global-makes-it-the-scopes-own",
+        ),
+        pytest.param(
+            "def f():\n    x = 1\n    def g():\n        nonlocal x\n        probe()\n",
+            None,
+            id="nonlocal-makes-it-the-scopes-own",
+        ),
+        pytest.param(
+            "x = 1\ndef f():\n    global x\n    def g():\n        probe()\n",
+            None,
+            id="nested-function-reads-the-global-declaration",
         ),
     ],
 )
@@ -65,7 +105,48 @@ def test_a_name_resolves_to_the_value_it_is_bound_to_once(
     assert resolve_at_call(source) == expected
 
 
-def test_a_nested_function_falls_back_to_the_module_not_to_the_function_around_it() -> None:
-    source = "x = 1\ndef outer():\n    x = 2\n    def inner():\n        probe()\n"
-
-    assert resolve_at_call(source) == 1
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        pytest.param(
+            "x = 1\ndef outer():\n    x = 2\n    def inner():\n        probe()\n",
+            2,
+            id="the-function-around-wins-over-the-module",
+        ),
+        pytest.param(
+            "x = 1\ndef outer():\n    y = 2\n    def inner():\n        probe()\n",
+            1,
+            id="falls-back-to-the-module-when-no-function-binds-it",
+        ),
+        pytest.param(
+            "def a():\n    x = 3\n    def b():\n        x = 2\n        def c():\n"
+            "            probe()\n",
+            2,
+            id="the-nearest-function-wins",
+        ),
+        pytest.param(
+            "def a():\n    x = 3\n    def b():\n        def c():\n            probe()\n",
+            3,
+            id="skips-a-function-that-does-not-bind-it",
+        ),
+        pytest.param(
+            "x = 1\ndef outer():\n    x = 2\n    x = 3\n    def inner():\n        probe()\n",
+            None,
+            id="only-the-scope-that-resolves-counts",
+        ),
+        pytest.param(
+            "x = 1\ndef outer(x):\n    def inner():\n        probe()\n",
+            None,
+            id="a-parameter-of-the-function-around",
+        ),
+        pytest.param(
+            "x = 1\ndef outer():\n    x = 2\n    def inner():\n        x = 4\n        probe()\n",
+            4,
+            id="the-scope-read-from-wins",
+        ),
+    ],
+)
+def test_a_nested_function_sees_the_functions_around_it_before_the_module(
+    source: str, expected: int | None
+) -> None:
+    assert resolve_at_call(source) == expected

@@ -2,10 +2,10 @@
 
 import ast
 from collections import defaultdict
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterator
 from functools import partial
 
-from receipts.evidence.detectors.syntax import FUNCTIONS, Definition, walk_own_nodes
+from receipts.evidence.detectors.syntax import SCOPES, Definition, walk_own_nodes
 
 type Reader[T] = Callable[[ast.expr], T | None]
 type Resolver[T] = Callable[[str], T | None]
@@ -14,44 +14,35 @@ type Bindings[T] = dict[str, list[T | None]]
 
 def walk_bound[T](tree: ast.Module, read: Reader[T]) -> Iterator[tuple[ast.AST, Resolver[T]]]:
     """Yield each node of a scope's own body with a resolver from a name to its read value."""
-    module = _collect_bindings(tree, read)
-    scopes = (
-        node
-        for node in ast.walk(tree)
-        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef)
-    )
-    for scope in (tree, *scopes):
-        local = module if scope is tree else _collect_bindings(scope, read)
-        resolve: Resolver[T] = partial(_resolve, local, module)
-        yield from _walk_lambdas(walk_own_nodes(scope), resolve)
+    yield from _walk_scope(tree, read, None)
 
 
-def _walk_lambdas[T](
-    nodes: Iterable[ast.AST], resolve: Resolver[T]
+def _walk_scope[T](
+    scope: ast.Module | Definition | ast.Lambda, read: Reader[T], outer: Resolver[T] | None
 ) -> Iterator[tuple[ast.AST, Resolver[T]]]:
-    """Yield each node with the resolver, and a lambda's body with one its parameters shadow."""
-    for node in nodes:
-        yield node, resolve
-        if isinstance(node, ast.Lambda):
-            hidden = partial(_resolve_unhidden, set(_list_parameters(node.args)), resolve)
-            yield from _walk_lambdas(walk_own_nodes(node), hidden)
+    """Yield a scope's own nodes, then each nested scope's, resolving names as Python does."""
+    own: Resolver[T] = partial(_resolve, _collect_bindings(scope, read), outer)
+    seen_by_nested = outer if isinstance(scope, ast.ClassDef) else own
+    for node in walk_own_nodes(scope):
+        yield node, own
+        if isinstance(node, (*SCOPES, ast.Lambda)):
+            yield from _walk_scope(node, read, seen_by_nested)
 
 
-def _resolve_unhidden[T](hidden: set[str], resolve: Resolver[T], name: str) -> T | None:
-    """Return what the outer resolver gives for a name, unless a parameter hides it."""
-    return None if name in hidden else resolve(name)
-
-
-def _resolve[T](local: Bindings[T], module: Bindings[T], name: str) -> T | None:
-    """Return the value of a name bound once: the function's binding if any, else the module's."""
-    values = local.get(name) or module.get(name) or []
+def _resolve[T](bindings: Bindings[T], outer: Resolver[T] | None, name: str) -> T | None:
+    """Return a name's value if the scope binds it once, else ask the scope around it, if any."""
+    values = bindings.get(name)
+    if values is None:
+        return outer(name) if outer else None
     return values[0] if len(values) == 1 else None
 
 
-def _collect_bindings[T](scope: ast.Module | Definition, read: Reader[T]) -> Bindings[T]:
+def _collect_bindings[T](
+    scope: ast.Module | Definition | ast.Lambda, read: Reader[T]
+) -> Bindings[T]:
     """Map each name a scope binds to its bindings: a value `read` makes, or None for any other."""
     bound: defaultdict[str, list[T | None]] = defaultdict(list)
-    if isinstance(scope, FUNCTIONS):
+    if not isinstance(scope, ast.Module | ast.ClassDef):
         for name in _list_parameters(scope.args):
             bound[name].append(None)
     nodes = list(walk_own_nodes(scope))

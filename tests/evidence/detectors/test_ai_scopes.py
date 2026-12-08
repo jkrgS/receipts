@@ -57,6 +57,29 @@ PYDANTIC = "from pydantic_ai import Agent\n"
             id="class-binding-hides-the-modules-agent",
         ),
         pytest.param(
+            PYDANTIC
+            + "agent = Agent('m')\nclass K:\n    agent = make()\n    h = lambda: agent.run('x')\n",
+            ["K"],
+            id="lambda-in-a-class-reads-the-modules-agent",
+        ),
+        pytest.param(
+            PYDANTIC + "class K:\n    a = Agent('m')\n    h = lambda: a.run('x')\n",
+            [],
+            id="lambda-in-a-class-never-sees-the-class-agent",
+        ),
+        pytest.param(
+            PYDANTIC + "def f():\n    a = Agent('m')\n    def g():\n        return a.run('x')\n",
+            ["g"],
+            id="nested-function-runs-the-agent-of-the-function-around",
+        ),
+        pytest.param(
+            PYDANTIC
+            + "agent = Agent('m')\ndef f():\n    agent = make()\n    def g():\n"
+            + "        agent.run(1)\n",
+            [],
+            id="the-function-around-hides-the-modules-agent",
+        ),
+        pytest.param(
             PYDANTIC + "class K:\n    a = Agent('m')\n    def f(self):\n        a.run('x')\n",
             [],
             id="method-never-sees-the-class-agent",
