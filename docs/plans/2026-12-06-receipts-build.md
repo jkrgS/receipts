@@ -339,9 +339,9 @@ Specs: architecture §1, §8 and §10; the check skill's guards (`.claude/skills
 
 ### S8 Submission (day 5 evening, before Wed 09:00 CET)
 
-- [ ] README: stack, run locally, the five capabilities with their commands, LLM setup, failure
+- [x] README: stack, run locally, the five capabilities with their commands, LLM setup, failure
   demo, evals, extensions
-- [ ] Work log: Commits and Looking back filled in for every decision; About table finished; under
+- [x] Work log: Commits and Looking back filled in for every decision; About table finished; under
   200 lines
 - [ ] Session logs in `agent-logs/`: the owner brings the denylist up to date, then
   `scripts/agent_logs/` (architecture §10) renders every session from kick-off on. The planner
