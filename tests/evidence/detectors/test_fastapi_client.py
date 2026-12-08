@@ -33,7 +33,10 @@ from tests.evidence.detectors.cases import find_spans, find_symbols
             id="with-statement",
         ),
         pytest.param("app/main.py", "client = TestClient(app)\n", [], id="not-a-test-file"),
-        pytest.param("tests/conftest.py", "client = TestClient(app)\n", [], id="conftest"),
+        pytest.param(
+            "tests/conftest.py", "client = TestClient(app)\n", ["<module>"], id="conftest"
+        ),
+        pytest.param("conftest/a.py", "client = TestClient(app)\n", [], id="conftest-folder-only"),
         pytest.param("test_a/b.py", "client = TestClient(app)\n", [], id="test-folder-only"),
         pytest.param("tests/test_api.js", "client = TestClient(app)\n", [], id="not-python"),
         pytest.param("tests/test_api.py", "client = httpx.Client(app)\n", [], id="another-client"),

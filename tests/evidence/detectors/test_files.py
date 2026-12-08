@@ -14,7 +14,12 @@ from receipts.evidence.detectors.files import (
     [
         pytest.param("test_a.py", True, id="prefix"),
         pytest.param("tests/a_test.py", True, id="suffix-in-a-folder"),
+        pytest.param("conftest.py", True, id="conftest"),
+        pytest.param("tests/api/conftest.py", True, id="conftest-in-a-folder"),
         pytest.param("a.py", False, id="plain"),
+        pytest.param("my_conftest.py", False, id="longer-conftest-name"),
+        pytest.param("conftest.pyi", False, id="conftest-other-extension"),
+        pytest.param("conftest/a.py", False, id="conftest-folder-only"),
         pytest.param("test_a.txt", False, id="other-extension"),
         pytest.param("tests/a.py", False, id="folder-name-only"),
     ],

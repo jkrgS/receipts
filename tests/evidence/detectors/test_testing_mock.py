@@ -58,6 +58,12 @@ from tests.evidence.detectors.cases import find_spans, find_symbols
         pytest.param("test_a.py", "from . import mock\n", [], id="relative-import"),
         pytest.param("test_a.py", "from x.unittest import mock\n", [], id="another-package"),
         pytest.param("test_a.py", "# import unittest.mock\n", [], id="comment"),
+        pytest.param(
+            "tests/conftest.py", "def test_x(mocker):\n    pass\n", ["test_x"], id="conftest"
+        ),
+        pytest.param(
+            "conftest.py", "from unittest import mock\n", ["<module>"], id="conftest-import"
+        ),
         pytest.param("app/a.py", "def test_x(mocker):\n    pass\n", [], id="not-a-test-file"),
         pytest.param("app/a.py", "import unittest.mock\n", [], id="import-in-a-source-file"),
         pytest.param("test_a.js", "import unittest.mock\n", [], id="not-python"),

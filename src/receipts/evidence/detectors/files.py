@@ -11,9 +11,9 @@ COMPOSE_FILES = ("compose.y*ml", "docker-compose.y*ml")
 
 
 def is_test_file(path: str) -> bool:
-    """Return whether the last part of the path is `test_*.py` or `*_test.py`."""
+    """Return whether the last part of the path is `test_*.py`, `*_test.py` or `conftest.py`."""
     name = get_file_name(path)
-    return fnmatchcase(name, "test_*.py") or fnmatchcase(name, "*_test.py")
+    return fnmatchcase(name, "test_*.py") or fnmatchcase(name, "*_test.py") or name == "conftest.py"
 
 
 def is_dockerfile(path: str) -> bool:
