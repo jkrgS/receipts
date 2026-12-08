@@ -87,9 +87,9 @@ def receipt_views() -> st.SearchStrategy[ReceiptView]:
 
 @st.composite
 def receipts_for(draw: st.DrawFn, path: LearningPath) -> dict[str, ReceiptView]:
-    """A receipt for each of some steps of the path."""
-    keys = [step.key for step in path.steps]
-    held = draw(st.lists(st.sampled_from(keys), unique=True)) if keys else []
+    """A receipt for each of some steps of the path, and for some keys that aren't on it."""
+    pool = [step.key for step in path.steps] + [f"off:{number}:path" for number in range(3)]
+    held = draw(st.lists(st.sampled_from(pool), unique=True))
     return {key: draw(receipt_views()) for key in held}
 
 
@@ -102,7 +102,7 @@ def old_keys_for(draw: st.DrawFn, path: LearningPath) -> Sequence[str]:
 
 @dataclass(frozen=True, slots=True)
 class ProgressCase:
-    """A plan with the receipts held on its path and the keys of an older revision."""
+    """A plan with the receipts held, on its path or not, and the keys of an older revision."""
 
     plan: Plan
     receipts: dict[str, ReceiptView]
@@ -111,6 +111,6 @@ class ProgressCase:
 
 @st.composite
 def progress_cases(draw: st.DrawFn) -> ProgressCase:
-    """A generated plan, receipts for some of its steps, and some old step keys."""
+    """A generated plan, receipts for some of its steps and some keys off it, and old step keys."""
     plan = draw(plans())
     return ProgressCase(plan, draw(receipts_for(plan.path)), draw(old_keys_for(plan.path)))

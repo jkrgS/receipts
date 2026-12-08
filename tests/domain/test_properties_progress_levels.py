@@ -5,6 +5,7 @@ from datetime import date
 from hypothesis import given
 
 from receipts.domain.progress import Proof, ReceiptView, StepState, path_diff, progress
+from tests.domain.oracles import expect_states
 from tests.domain.strategies import ProgressCase, progress_cases
 
 TODAY = date(2026, 12, 7)
@@ -54,11 +55,8 @@ def test_a_diff_splits_the_new_keys_and_carries_only_settled_steps(case: Progres
     path, receipts = case.plan.path, case.receipts
     keys = [step.key for step in path.steps]
     diff = path_diff(case.old_keys, path, receipts)
-    settled = [
-        entry.step.key
-        for entry in progress(path, receipts, case.plan.profile.daily_minutes, TODAY).steps
-        if entry.state in (StepState.DONE, StepState.SKIPPED)
-    ]
+    states = expect_states(path, receipts)
+    settled = [key for key in keys if states[key] in (StepState.DONE, StepState.SKIPPED)]
 
     assert set(diff.added).isdisjoint(diff.kept)
     assert set(diff.added) | set(diff.kept) == set(keys)
