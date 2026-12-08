@@ -4068,3 +4068,5529 @@ What I checked holds:
 - I didn't run the secrets, personal-data and denylist guards: the shell refuses `git grep`, and the denylist is off-limits. I'm relying on your run, which found all of them clean.
 
 Once the nit is fixed and the gates pass again, I expect the range to be ready to push, with `agent-logs/` committed after it.
+
+**User**
+
+> Round 8. Review `55523fe..250b59c`, 2 commits by the planner.
+>
+> - **`de458a7`** fixes your nit. `docs/conventions.md` now says that the width rule skips the transcripts, and that ruff's formatter, which also formats Python blocks in Markdown, leaves them alone. That matches §10's "`docs/conventions.md` says so".
+> - **`250b59c`** corrects a count:
+>   - The PRD (§3, "Nobody else does it") and D1 in the work log said the day-3 research read 16 rival entries.
+>   - A recount from the session exports found it touched 22: it searched 16 entries' READMEs for the idea, and read the opening of 8, 2 of them among the 16. Two of the 22 have no README.
+>   - So both now say 20. The work log stays at 199 lines.
+>
+> `agent-logs/` is re-rendered and still untracked. My four guards over the whole tree, `agent-logs/` included, are clean.
+>
+> Never read `.git/info/*`, and never run the tool or `opencode`. Run every other gate at `250b59c` with `agent-logs/` in place, and the commit rules over the range.
+>
+> Report every finding by severity, nits included. Approve only with zero findings and every gate passing. If you approve, confirm that `a215a5b..250b59c` is ready to push, with `agent-logs/` committed after it.
+
+→ `shell`
+
+```
+command: git diff 55523fe..250b59c
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+diff --git a/.worklog/README.md b/.worklog/README.md
+index a704731..8e73807 100644
+--- a/.worklog/README.md
++++ b/.worklog/README.md
+@@ -25,10 +25,10 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
+   evidence from the learner's own commits, checked by detectors and an LLM examiner.
+ - **Choice:** evidence from commits ("receipts").
+ - **Why:** learners already commit, so the proof costs them nothing, and a receipt links to real
+-  code a reviewer can open. None of the 16 public rival entries I could read does this. Trade-off:
++  code a reviewer can open. None of the 20 public rival entries I could read does this. Trade-off:
+   detectors only cover code skills, so the other skills use a written note as their artifact.
+ - **Agent's role:** I asked for three options that stand out from the crowd. The agent read the
+-  starter kit and 16 rival READMEs, proposed three concepts and recommended this one. I chose it.
++  starter kit and 20 rival READMEs, proposed three concepts and recommended this one. I chose it.
+ - **Commits:** `caa5264`, `7536431`, `bfe3f76`, `ddb27c7`, `8b7808f`, `12798fd`, `9b704f0`, `73ace99`, `4801a2d`, `2af4652`, `f6c5139`, `99365a9`, `b60a10e`, `9e9682a`, `1b0f4f9`, `65b2250`, `a5d827a`, `00f9ada`, `13d1010`, `d6545a9`, `02b65f4`, `cd2ffcb`, `55706f3`, `5ea9e8c`, `6bf1983`, `9a79815`, `482ab70`, `03cafff`, `f06efd0`, `f7c3299`, `9ca1a12`, `8f827da`, `1184a15`, `56e7b51`, `ede90fa`, `cbf8504`, `f1c6014`, `bcb4458`, `365ef13`, `693ca5e`, `2491de2`, `4310bab`, `e1c31f1`, `2627571`, `b290fd7`, `8041e07`, `ff97402`, `5f27404`, `8a09ce8`, `6b915c0`, `546ed65`, `52e3cd3`, `5a4d09e`, `46fc1b7`, `29f936b`, `ea5bcfe`, `4045bfc`, `43180be`, `bed869c`, `a404797`, `db62ba7`, `2d81a3e`, `251a71f`, `bc083e5`, `6dad0d1`, `5f6ec98`, `8da4ea1`, `a3e7002`, `126f289`, `cc90a55`, `d69786b`, `a7fb207`, `293908b`, `794edc8`, `cd43600`, `ce2f4ee`, `8b4e03e`, `0256fd2`
+ - **Looking back:** Held up: 48 detectors cover every curated step; notes cover the other skills.
+ 
+diff --git a/docs/conventions.md b/docs/conventions.md
+index d6b2e0f..40fb1b7 100644
+--- a/docs/conventions.md
++++ b/docs/conventions.md
+@@ -54,9 +54,10 @@ about 12 lines: the whole log must stay under 200 lines.
+ 
+ - Prose wraps at 100 characters, as the code does. Table rows (lines that start with `|`), `#`
+   headings, fenced code blocks and frontmatter are exempt, because they can't always break without
+-  changing what they say. So are the work log's "Commits" lines: they list hashes, and its
+-  200-line cap counts every line. The starter kit's files under `docs/challenge/` keep their text
+-  as it came, and the session transcripts under `agent-logs/` are records, not prose.
++  changing what they say. So are the work log's "Commits" lines: they list hashes, and its 200-line
++  cap counts every line. The starter kit's files under `docs/challenge/` keep their text as it came,
+```
+
+… 18 more lines
+
+→ `shell`
+
+```
+command: git log --format='--- %h %s%n%b' 55523fe..250b59c
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+--- 250b59c docs: count the 20 rival READMEs the day-3 research read
+The PRD and D1 said 16 rival entries. A recount found 22: the research
+searched 16 entries' READMEs for the idea and read the opening of 8,
+2 of them among the 16. Two of the 22 have no README, so 20 READMEs
+were read, and none of them verifies progress from committed code.
+
+--- de458a7 docs: say in the conventions that ruff leaves the agent logs alone
+Section 10 says the conventions note both exemptions of agent-logs/,
+but they named only the width rule. They now say that ruff's
+formatter, which also formats Python blocks in Markdown, leaves the
+transcripts alone too.
+
+Decision: D11
+
+```
+
+→ `shell`
+
+```
+command: git status --short
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+?? agent-logs/
+```
+
+→ `read`
+
+```
+path: ~/projects/proxify-hackathon-2026/.worklog/README.md
+offset: 195
+```
+
+```
+Read file ~/projects/proxify-hackathon-2026/.worklog/README.md, lines 195-199
+195: 
+196: ## Anything else
+197: 
+198: The smaller choices are the rulings in the
+199: [build plan](../docs/plans/2026-12-06-receipts-build.md), slice by slice.
+```
+
+→ `shell`
+
+```
+command: uv run --quiet --script scripts/githooks/commit_msg.py --range a215a5b..250b59c
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+commit-msg: checked 11 commits
+```
+
+→ `shell`
+
+```
+command: uv run --quiet --script scripts/githooks/commit_msg.py --range 55523fe..250b59c
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+commit-msg: checked 2 commits
+```
+
+→ `shell`
+
+```
+command: uv run --locked ruff format --check .
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+431 files already formatted
+```
+
+→ `shell`
+
+```
+command: uv run --locked ruff check .
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+All checks passed!
+```
+
+→ `shell`
+
+```
+command: uv run --locked mypy
+workdir: ~/projects/proxify-hackathon-2026
+timeout: 300000
+```
+
+```
+Success: no issues found in 420 source files
+```
+
+→ `shell`
+
+```
+command: uv run --locked pytest -q
+workdir: ~/projects/proxify-hackathon-2026
+timeout: 900000
+```
+
+```
+........................................................................ [  2%]
+........................................................................ [  4%]
+........................................................................ [  6%]
+........................................................................ [  8%]
+........................................................................ [ 10%]
+........................................................................ [ 12%]
+........................................................................ [ 15%]
+........................................................................ [ 17%]
+........................................................................ [ 19%]
+........................................................................ [ 21%]
+........................................................................ [ 23%]
+........................................................................ [ 25%]
+........................................................................ [ 27%]
+........................................................................ [ 30%]
+........................................................................ [ 32%]
+........................................................................ [ 34%]
+........................................................................ [ 36%]
+........................................................................ [ 38%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 45%]
+........................................................................ [ 47%]
+........................................................................ [ 49%]
+........................................................................ [ 51%]
+........................................................................ [ 53%]
+........................................................................ [ 55%]
+........................................................................ [ 58%]
+........................................................................ [ 60%]
+........................................................................ [ 62%]
+........................................................................ [ 64%]
+```
+
+… 17 more lines
+
+→ `shell`
+
+```
+command: GITHUB_ACTIONS=true uv run --locked pytest -q
+workdir: ~/projects/proxify-hackathon-2026
+timeout: 900000
+```
+
+```
+........................................................................ [  2%]
+........................................................................ [  4%]
+........................................................................ [  6%]
+........................................................................ [  8%]
+........................................................................ [ 10%]
+........................................................................ [ 12%]
+........................................................................ [ 15%]
+........................................................................ [ 17%]
+........................................................................ [ 19%]
+........................................................................ [ 21%]
+........................................................................ [ 23%]
+........................................................................ [ 25%]
+........................................................................ [ 27%]
+........................................................................ [ 30%]
+........................................................................ [ 32%]
+........................................................................ [ 34%]
+........................................................................ [ 36%]
+........................................................................ [ 38%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 45%]
+........................................................................ [ 47%]
+........................................................................ [ 49%]
+........................................................................ [ 51%]
+........................................................................ [ 53%]
+........................................................................ [ 55%]
+........................................................................ [ 58%]
+........................................................................ [ 60%]
+........................................................................ [ 62%]
+........................................................................ [ 64%]
+```
+
+… 17 more lines
+
+→ `glob`
+
+```
+pattern: **/*.{js,mjs,cjs,jsx,ts,tsx,php,go,rb,java,kt,kts,rs,ex,exs,cs,swift,dart}
+path: ~/projects/proxify-hackathon-2026
+hidden: true
+```
+
+```
+No files found
+```
+
+**Verdict: fix first.** One minor is left, so `a215a5b..250b59c` isn't ready to push yet. Every gate passed with `agent-logs/` in place.
+
+**Minor**
+1. `.worklog/README.md:28` and `:31`: D1 now says the agent "read" 20 rival READMEs. Your recount, and `250b59c`'s own message, show that most of them were searched, not read.
+   - 16 READMEs were searched for the idea.
+   - The research read the opening of 8 entries: 2 are among the 16, and 2 have no README. So only 6 READMEs were opened, and 14 were only searched.
+   - Judges read the work log against the history and the logs, and ruling 46 cut those research calls from the transcripts. A reader can't check the claim there, so it should be exact.
+   - Fix: line 31 could read "searched or read 20 rival READMEs", and line 28 "None of the 20 public rival entries I checked does this". The log stays at 199 lines. The PRD's "Of the 20 public entries reviewed" (`docs/prds/receipts.prd.md:64`) is accurate as it stands.
+
+What I checked holds:
+- `docs/conventions.md:57-60` now names both exemptions, the width rule and ruff's formatter. That backs §10's "`docs/conventions.md` says so".
+- The arithmetic holds: 16 + 8 − 2 = 22 entries, and 22 − 2 without a README = 20.
+
+**Gates** (at `250b59c`, with `agent-logs/` untracked in the tree)
+- ruff format: passed (431 files)
+- ruff check: passed
+- mypy: passed (420 files)
+- pytest: passed (3,348 tests)
+- pytest with `GITHUB_ACTIONS=true`: passed (3,348 tests)
+- Commit rules: passed over `55523fe..250b59c` (2 commits) and over `a215a5b..250b59c` (11 commits).
+- Python only: passed; no file of another stack in the tree.
+- The work log is 199 lines, under the 200 cap.
+- I didn't run the secrets, personal-data and denylist guards: the shell refuses `git grep`, and the denylist is off-limits. I'm relying on your run, which found all of them clean.
+
+Once that wording is fixed and the gates pass again, I expect the range to be ready to push, with `agent-logs/` committed after it.
+
+**User**
+
+> Round 9. Review `250b59c..6924309`, 2 commits by the planner. This is the last range before the push.
+>
+> - **`ac9fb2f`** fixes your minor, with one correction to your arithmetic. The 8 READMEs whose opening was read all exist. The 2 entries with no README are among the 16 that were searched. So of the 20 READMEs, 8 were opened and 12 were only searched.
+>   - D1 now says the agent "checked 20 rival READMEs", and line 28 says "None of the 20 public rival entries checked does this".
+>   - "recommended this one" became "recommended one", so the line fits in 100 characters.
+>   - The log stays at 199 lines.
+> - **`6924309`** commits `agent-logs/`: 56 transcripts, `sessions.md` and the hand-written `README.md`, exactly as a separate privacy reviewer approved them after three rounds. Don't review the transcripts' content; that review is done.
+>   - What is yours here is the plan. Its session-logs box is ticked, and its text now says how the logs were checked. The three "Checkpoint" boxes are ticked too, since the demo video shows all five capabilities working. Judge both.
+>   - Also check that every gate passes with the logs committed. That covers the conventions test, ruff's exclusion, Python only, and `README.md`'s link to `agent-logs/`.
+>
+> With `agent-logs/` staged, my guards over the whole tree are clean: secrets 0, personal data 0, and no file matches the denylist.
+>
+> Never read `.git/info/*`, and never run the tool or `opencode`. Run every other gate at `6924309`, and the commit rules over the range.
+>
+> Report every finding by severity, nits included. Approve only with zero findings and every gate passing. If you approve, confirm that `a215a5b..6924309` is ready to push.
+
+→ `shell`
+
+```
+command: git diff 250b59c..6924309 -- . ":(exclude)agent-logs"
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+diff --git a/.worklog/README.md b/.worklog/README.md
+index 8e73807..5eefdf3 100644
+--- a/.worklog/README.md
++++ b/.worklog/README.md
+@@ -25,10 +25,10 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
+   evidence from the learner's own commits, checked by detectors and an LLM examiner.
+ - **Choice:** evidence from commits ("receipts").
+ - **Why:** learners already commit, so the proof costs them nothing, and a receipt links to real
+-  code a reviewer can open. None of the 20 public rival entries I could read does this. Trade-off:
++  code a reviewer can open. None of the 20 public rival entries checked does this. Trade-off:
+   detectors only cover code skills, so the other skills use a written note as their artifact.
+ - **Agent's role:** I asked for three options that stand out from the crowd. The agent read the
+-  starter kit and 20 rival READMEs, proposed three concepts and recommended this one. I chose it.
++  starter kit and checked 20 rival READMEs, proposed three concepts and recommended one. I chose it.
+ - **Commits:** `caa5264`, `7536431`, `bfe3f76`, `ddb27c7`, `8b7808f`, `12798fd`, `9b704f0`, `73ace99`, `4801a2d`, `2af4652`, `f6c5139`, `99365a9`, `b60a10e`, `9e9682a`, `1b0f4f9`, `65b2250`, `a5d827a`, `00f9ada`, `13d1010`, `d6545a9`, `02b65f4`, `cd2ffcb`, `55706f3`, `5ea9e8c`, `6bf1983`, `9a79815`, `482ab70`, `03cafff`, `f06efd0`, `f7c3299`, `9ca1a12`, `8f827da`, `1184a15`, `56e7b51`, `ede90fa`, `cbf8504`, `f1c6014`, `bcb4458`, `365ef13`, `693ca5e`, `2491de2`, `4310bab`, `e1c31f1`, `2627571`, `b290fd7`, `8041e07`, `ff97402`, `5f27404`, `8a09ce8`, `6b915c0`, `546ed65`, `52e3cd3`, `5a4d09e`, `46fc1b7`, `29f936b`, `ea5bcfe`, `4045bfc`, `43180be`, `bed869c`, `a404797`, `db62ba7`, `2d81a3e`, `251a71f`, `bc083e5`, `6dad0d1`, `5f6ec98`, `8da4ea1`, `a3e7002`, `126f289`, `cc90a55`, `d69786b`, `a7fb207`, `293908b`, `794edc8`, `cd43600`, `ce2f4ee`, `8b4e03e`, `0256fd2`
+ - **Looking back:** Held up: 48 detectors cover every curated step; notes cover the other skills.
+ 
+diff --git a/docs/plans/2026-12-06-receipts-build.md b/docs/plans/2026-12-06-receipts-build.md
+index a6a7498..55f08df 100644
+--- a/docs/plans/2026-12-06-receipts-build.md
++++ b/docs/plans/2026-12-06-receipts-build.md
+@@ -158,7 +158,7 @@ Specs: architecture §1–3, §5, §6 and §7; planning §7; evidence §1 (the p
+ - [x] The flow test of architecture §6, with its numbers
+ - [x] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
+   findings, and CI is green after the owner pushes
+-- [ ] **Checkpoint:** capabilities 1–3 work in the terminal, ready for the owner to try.
++- [x] **Checkpoint:** capabilities 1–3 work in the terminal, ready for the owner to try.
+ 
+ ### S5 Evidence: git and the detectors (day 4 evening, about 3 h). `Decision: D1`, `Decision: D2`
+ 
+```
+
+… 38 more lines
+
+→ `shell`
+
+```
+command: git log --format='--- %h %s%n%b' 250b59c..6924309
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+--- 6924309 docs(agent): add the session logs, read for privacy first
+The 56 transcripts and sessions.md that scripts/agent_logs/ rendered
+from every session of the build, with a README on how the work ran,
+what was left out and how to read them. A fresh reviewer read every
+transcript before they were committed, round after round, until it
+found nothing to hold back.
+
+The plan ticks the logs box, and the three checkpoints, since the demo
+video shows all five capabilities working.
+
+Decision: D11
+
+--- ac9fb2f docs(worklog): say D1's research checked the 20 READMEs
+Of the 20 rival READMEs, the day-3 research read the opening of 8 and
+only searched the other 12 for the idea. So D1 now says the agent
+checked them, rather than read them, and the line on what none of
+them does says checked too.
+
+```
+
+→ `shell`
+
+```
+command: git diff --stat 250b59c..6924309
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+ .worklog/README.md                                 |     4 +-
+ agent-logs/01-hackathon-go-beyond-your-stack.md    | 24569 ++++++++++++++++
+ agent-logs/02-build-slice-s1.md                    |  4034 +++
+ agent-logs/03-review-slice-s1.md                   |  1065 +
+ agent-logs/04-pin-ci-actions-to-shas.md            |   163 +
+ agent-logs/05-fix-the-ci-only-cli-test.md          |   252 +
+ agent-logs/06-build-slice-s2.md                    |  7172 +++++
+ agent-logs/07-review-slice-s2.md                   |  1308 +
+ agent-logs/08-add-the-conventions-test.md          |   833 +
+ agent-logs/09-re-review-s2-to-close-it.md          |  4006 +++
+ agent-logs/10-review-the-s3-spec-draft.md          |  4526 +++
+ agent-logs/11-fix-three-s2-test-nits.md            |  1275 +
+ agent-logs/12-build-slice-s3.md                    |  6073 ++++
+ agent-logs/13-review-slice-s3.md                   |  2686 ++
+ agent-logs/14-build-slice-s4.md                    |  5686 ++++
+ ...continuing-a-stalled-plan-from-prior-session.md | 28511 +++++++++++++++++++
+ agent-logs/16-review-s4-range.md                   |  3466 +++
+ agent-logs/17-review-s5b-spec-draft.md             |  2185 ++
+ agent-logs/18-probe-pydantic-ai-2-79-behaviour.md  |  2705 ++
+ agent-logs/19-fix-s4-review-findings.md            |  1875 ++
+ agent-logs/20-restore-escaped-signs.md             |   358 +
+ agent-logs/21-review-s6-spec-draft.md              |  2159 ++
+ agent-logs/22-fix-s4-re-review-findings.md         |   516 +
+ agent-logs/23-build-slice-s5.md                    |  3305 +++
+ agent-logs/24-review-s7-spec-draft.md              |  2311 ++
+ agent-logs/25-review-s5-range.md                   |  4025 +++
+ agent-logs/26-fix-s5-review-findings.md            |  3296 +++
+ agent-logs/27-add-key-check-workflow.md            |   228 +
+ agent-logs/28-fix-s5-round-2-findings.md           |   637 +
+ agent-logs/29-fix-two-s5-test-nits.md              |   721 +
+```
+
+… 31 more lines
+
+→ `shell`
+
+```
+command: git status --short
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+(no output, exit code 0)
+```
+
+→ `grep`
+
+```
+pattern: agent-logs
+path: ~/projects/proxify-hackathon-2026/README.md
+```
+
+```
+Found 1 matches
+~/projects/proxify-hackathon-2026/README.md:
+  Line 148:   and `.claude/` the configuration, and [agent-logs/](agent-logs/) the sessions.
+```
+
+→ `grep`
+
+```
+pattern: \]\(([^)#]+)
+path: ~/projects/proxify-hackathon-2026/agent-logs/README.md
+```
+
+```
+Found 6 matches
+~/projects/proxify-hackathon-2026/agent-logs/README.md:
+  Line 4: Markdown transcript each. [`sessions.md`](sessions.md) lists them in the order they started, with
+
+  Line 11:   - [01](01-hackathon-go-beyond-your-stack.md) wrote the PRD, the specs and the build plan, and ran
+
+  Line 13:   - [15](15-continuing-a-stalled-plan-from-prior-session.md) took over when the first one stopped,
+
+  Line 15: - **Each slice** of the [build plan](../docs/plans/2026-12-06-receipts-build.md):
+
+  Line 43:   the [decision log](../.worklog/README.md) records instead. The planner's tool calls and the
+
+  Line 57:   ([56](56-privacy-review-of-agent-logs.md)). Its reports, the planner's later prompts to it and
+```
+
+→ `grep`
+
+```
+pattern: owner (reads|approves|read)|approval|fresh reviewer
+path: ~/projects/proxify-hackathon-2026/docs/plans/2026-12-06-receipts-build.md
+```
+
+```
+Found 4 matches
+~/projects/proxify-hackathon-2026/docs/plans/2026-12-06-receipts-build.md:
+  Line 40: 4. **Push.** The owner approves each push. The next slice starts once the review approves and the
+
+  Line 348:   the keep list ended empty (ruling 48). The owner handed the approval to the planner and the
+
+  Line 349:   reading to a fresh reviewer, which read every transcript before anything was published, round
+
+  Line 661: 48. **Agent logs, day 5:** a fresh reviewer read every transcript before they were committed. The
+```
+
+→ `shell`
+
+```
+command: uv run --quiet --script scripts/githooks/commit_msg.py --range a215a5b..6924309
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+commit-msg: checked 13 commits
+```
+
+→ `shell`
+
+```
+command: uv run --quiet --script scripts/githooks/commit_msg.py --range 250b59c..6924309
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+commit-msg: checked 2 commits
+```
+
+→ `shell`
+
+```
+command: uv run --locked ruff format --check .
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+431 files already formatted
+```
+
+→ `shell`
+
+```
+command: uv run --locked ruff check .
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+All checks passed!
+```
+
+→ `shell`
+
+```
+command: uv run --locked mypy
+workdir: ~/projects/proxify-hackathon-2026
+timeout: 300000
+```
+
+```
+Success: no issues found in 420 source files
+```
+
+→ `glob`
+
+```
+pattern: **/*.{js,mjs,cjs,jsx,ts,tsx,php,go,rb,java,kt,kts,rs,ex,exs,cs,swift,dart}
+path: ~/projects/proxify-hackathon-2026
+hidden: true
+```
+
+```
+No files found
+```
+
+→ `glob`
+
+```
+pattern: **/{package.json,composer.json,go.mod,Cargo.toml}
+path: ~/projects/proxify-hackathon-2026
+hidden: true
+```
+
+```
+No files found
+```
+
+→ `shell`
+
+```
+command: uv run --locked pytest -q
+workdir: ~/projects/proxify-hackathon-2026
+timeout: 900000
+```
+
+```
+........................................................................ [  2%]
+........................................................................ [  4%]
+........................................................................ [  6%]
+........................................................................ [  8%]
+........................................................................ [ 10%]
+........................................................................ [ 12%]
+........................................................................ [ 15%]
+........................................................................ [ 17%]
+........................................................................ [ 19%]
+........................................................................ [ 21%]
+........................................................................ [ 23%]
+........................................................................ [ 25%]
+........................................................................ [ 27%]
+........................................................................ [ 30%]
+........................................................................ [ 32%]
+........................................................................ [ 34%]
+........................................................................ [ 36%]
+........................................................................ [ 38%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 45%]
+........................................................................ [ 47%]
+........................................................................ [ 49%]
+........................................................................ [ 51%]
+........................................................................ [ 53%]
+........................................................................ [ 55%]
+........................................................................ [ 58%]
+........................................................................ [ 60%]
+........................................................................ [ 62%]
+........................................................................ [ 64%]
+```
+
+… 17 more lines
+
+→ `shell`
+
+```
+command: GITHUB_ACTIONS=true uv run --locked pytest -q
+workdir: ~/projects/proxify-hackathon-2026
+timeout: 900000
+```
+
+```
+........................................................................ [  2%]
+........................................................................ [  4%]
+........................................................................ [  6%]
+........................................................................ [  8%]
+........................................................................ [ 10%]
+........................................................................ [ 12%]
+........................................................................ [ 15%]
+........................................................................ [ 17%]
+........................................................................ [ 19%]
+........................................................................ [ 21%]
+........................................................................ [ 23%]
+........................................................................ [ 25%]
+........................................................................ [ 27%]
+........................................................................ [ 30%]
+........................................................................ [ 32%]
+........................................................................ [ 34%]
+........................................................................ [ 36%]
+........................................................................ [ 38%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 45%]
+........................................................................ [ 47%]
+........................................................................ [ 49%]
+........................................................................ [ 51%]
+........................................................................ [ 53%]
+........................................................................ [ 55%]
+........................................................................ [ 58%]
+........................................................................ [ 60%]
+........................................................................ [ 62%]
+........................................................................ [ 64%]
+```
+
+… 17 more lines
+
+**Verdict: fix first.** One minor and one nit, both in the plan's ticked boxes, so `a215a5b..6924309` isn't ready to push yet. Every gate passed with `agent-logs/` committed.
+
+**Minor**
+1. `docs/plans/2026-12-06-receipts-build.md:346-352`: the session-logs box changed its own requirement in the same commit that ticked it.
+   - Before, it said in bold that "**the owner approves them and reads the transcripts before anything is published.**" Now it says "The owner handed the approval to the planner and the reading to a fresh reviewer".
+   - Handing off the owner's own read of the transcripts is a real choice about the privacy boundary, and the plan puts a new choice in a ruling. Ruling 48 (line 661) says a fresh reviewer read every transcript, but not that this replaced the owner's own reading and approval.
+   - As it stands, the only record is the rewritten checkbox, and a judge comparing the plan's history sees the bold requirement disappear as it's ticked.
+   - Fix: add one sentence to ruling 48 saying that the owner handed the approval and the reading to the reviewer, and why. I can't verify that claim myself; it's yours to confirm.
+
+**Nit**
+1. `docs/plans/2026-12-06-receipts-build.md:220`: the S5b checkpoint, "capabilities 1–4 work with no LLM", is ticked because "the demo video shows all five capabilities working" (`6924309`). The video runs the real examiner, so it doesn't show the no-LLM case.
+   - What does show it is the `receipts demo --no-llm` test that S7c's box names (line 292), and which CI runs.
+   - Fix: cite that test in the box. The tick itself is right; the stated evidence doesn't cover "with no LLM".
+
+What I checked holds:
+- **D1 wording:** "checked 20 rival READMEs" and "None of the 20 public rival entries checked" are accurate. Your correction stands: 8 READMEs were opened and 12 only searched. The log stays at 199 lines.
+- **The other two checkpoints:** capabilities 1–3, and all five, are both shown in the video.
+- **Links:** the root `README.md:148` link to `agent-logs/` resolves, and so do the six links in `agent-logs/README.md`.
+- **Logs committed:** the conventions test passes with `agent-logs/` in the tree, and ruff's exclusion holds (431 files formatted, lint clean).
+
+**Gates** (at `6924309`, working tree clean, `agent-logs/` committed)
+- ruff format: passed (431 files)
+- ruff check: passed
+- mypy: passed (420 files)
+- pytest: passed (3,348 tests)
+- pytest with `GITHUB_ACTIONS=true`: passed (3,348 tests)
+- Commit rules: passed over `250b59c..6924309` (2 commits) and over `a215a5b..6924309` (13 commits).
+- Python only: passed; no source file or manifest of another stack.
+- I didn't run the secrets, personal-data and denylist guards: the shell refuses `git grep`, and the denylist is off-limits. I'm relying on your run, which found all of them clean.
+
+Once these two are fixed, the range should be ready to push.
+
+**User**
+
+> Round 10. Review `6924309..8a1f96a`, 1 commit by the planner.
+>
+> - **Your minor.** Ruling 48 now has the sentence you asked for: the owner handed the approval of the lists and the reading of the transcripts to the agents, as they did the rest of the submission. I confirm that's what happened.
+> - **A correction I found while writing it.** "read every transcript" overstated what the privacy reviewer did. It searched every transcript for each kind of private data and read around each hit; it read the risky parts in full, but not all 9.5 MB. So it now says "searched every transcript …" in three places:
+>   - ruling 48, twice;
+>   - the session-logs box;
+>   - `agent-logs/README.md`'s "The privacy review's findings" bullet, which is hand-written, so no re-render was needed.
+> - **Your nit.** S5b's checkpoint now cites the demo's run with no LLM in `tests/service/test_demo_week.py`, which CI runs, rather than the video.
+>
+> `6924309`'s commit message still says "read every transcript". It's history, so it stays; the plan and the README now say it exactly.
+>
+> The same rules apply as before. Run every gate at `8a1f96a`, and the commit rules over the range. Approve only with zero findings and every gate passing. If you approve, confirm that `a215a5b..8a1f96a` is ready to push.
+
+→ `shell`
+
+```
+command: git diff 6924309..8a1f96a
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+diff --git a/agent-logs/README.md b/agent-logs/README.md
+index daadc37..6c9fb6c 100644
+--- a/agent-logs/README.md
++++ b/agent-logs/README.md
+@@ -52,12 +52,13 @@ each one's agent, model and parent. `scripts/agent_logs/` made them from opencod
+   repositories, searched them, and read their public READMEs. Those calls are left out, so no
+   other codebase's text is in this repository.
+ - **Any tool call that touched a private name,** with its output.
+-- **The privacy review's findings.** Before these logs were published, a fresh reviewer read every
+-  transcript for anything private, over several rounds, and the planner fixed what it found
+-  ([56](56-privacy-review-of-agent-logs.md)). Its reports, the planner's later prompts to it and
+-  its own tool calls are left out, because they describe or quote what was taken out. Its first
+-  prompt stays, to show what it looked for. That prompt predates the owner's choice to leave out
+-  every exchange with the planner, so the three exchanges it expects to find are gone.
++- **The privacy review's findings.** Before these logs were published, a fresh reviewer searched
++  every transcript for anything private and read around each hit, over several rounds, and the
++  planner fixed what it found ([56](56-privacy-review-of-agent-logs.md)). Its reports, the planner's
++  later prompts to it and its own tool calls are left out, because they describe or quote what was
++  taken out. Its first prompt stays, to show what it looked for. That prompt predates the owner's
++  choice to leave out every exchange with the planner, so the three exchanges it expects to find are
++  gone.
+ - **Scrubbed text:** home paths read `~`, macOS's per-user folders `/var/folders/…`, the machine's
+   account name `<user>`, emails `<email>`, secrets `<secret>`, and private names `[private]`. The
+   email pattern is broad, so a few strings that only look like addresses, such as a Homebrew
+diff --git a/docs/plans/2026-12-06-receipts-build.md b/docs/plans/2026-12-06-receipts-build.md
+index 55f08df..3ec4fa5 100644
+--- a/docs/plans/2026-12-06-receipts-build.md
++++ b/docs/plans/2026-12-06-receipts-build.md
+@@ -217,7 +217,8 @@ and flow test) and §7.
+ - [x] The flow test of architecture §6 (`tests/cli/test_flow_receipts.py`), with its numbers
+```
+
+… 39 more lines
+
+→ `shell`
+
+```
+command: git log --format='--- %h %s%n%b' 6924309..8a1f96a
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+--- 8a1f96a docs(plan): record who approved and read the agent logs
+Ruling 48 now says that the owner handed the approval of the lists
+and the reading of the transcripts to the agents, as they did the rest
+of the submission. It also says how the reviewer read: it searched
+every transcript for anything private and read around each hit. The
+plan's box and the logs README say the same. S5b's checkpoint cites
+the demo's run with no LLM, which CI runs, rather than the video.
+
+Decision: D11
+
+```
+
+→ `shell`
+
+```
+command: git status --short
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+(no output, exit code 0)
+```
+
+→ `glob`
+
+```
+pattern: tests/service/test_demo_week.py
+path: ~/projects/proxify-hackathon-2026
+```
+
+```
+~/projects/proxify-hackathon-2026/tests/service/test_demo_week.py
+```
+
+→ `grep`
+
+```
+pattern: no_llm|--no-llm
+path: ~/projects/proxify-hackathon-2026/tests/service/test_demo_week.py
+```
+
+```
+Found 2 matches
+~/projects/proxify-hackathon-2026/tests/service/test_demo_week.py:
+  Line 22: def test_the_whole_demo_runs_with_no_llm_in_a_sandbox_and_leaves_the_learners_data_alone(
+
+  Line 37:         load_demo_script(), tmp_path / "demo", no_llm=True, show=show, wait=recorder.wait
+```
+
+→ `shell`
+
+```
+command: uv run --quiet --script scripts/githooks/commit_msg.py --range a215a5b..8a1f96a
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+commit-msg: checked 14 commits
+```
+
+→ `shell`
+
+```
+command: uv run --quiet --script scripts/githooks/commit_msg.py --range 6924309..8a1f96a
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+commit-msg: checked 1 commit
+```
+
+→ `shell`
+
+```
+command: uv run --locked ruff format --check .
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+431 files already formatted
+```
+
+→ `shell`
+
+```
+command: uv run --locked ruff check .
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+All checks passed!
+```
+
+→ `shell`
+
+```
+command: uv run --locked mypy
+workdir: ~/projects/proxify-hackathon-2026
+timeout: 300000
+```
+
+```
+Success: no issues found in 420 source files
+```
+
+→ `glob`
+
+```
+pattern: **/*.{js,mjs,cjs,jsx,ts,tsx,php,go,rb,java,kt,kts,rs,ex,exs,cs,swift,dart}
+path: ~/projects/proxify-hackathon-2026
+hidden: true
+```
+
+```
+No files found
+```
+
+→ `shell`
+
+```
+command: uv run --locked pytest -q
+workdir: ~/projects/proxify-hackathon-2026
+timeout: 900000
+```
+
+```
+........................................................................ [  2%]
+........................................................................ [  4%]
+........................................................................ [  6%]
+........................................................................ [  8%]
+........................................................................ [ 10%]
+........................................................................ [ 12%]
+........................................................................ [ 15%]
+........................................................................ [ 17%]
+........................................................................ [ 19%]
+........................................................................ [ 21%]
+........................................................................ [ 23%]
+........................................................................ [ 25%]
+........................................................................ [ 27%]
+........................................................................ [ 30%]
+........................................................................ [ 32%]
+........................................................................ [ 34%]
+........................................................................ [ 36%]
+........................................................................ [ 38%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 45%]
+........................................................................ [ 47%]
+........................................................................ [ 49%]
+........................................................................ [ 51%]
+........................................................................ [ 53%]
+........................................................................ [ 55%]
+........................................................................ [ 58%]
+........................................................................ [ 60%]
+........................................................................ [ 62%]
+........................................................................ [ 64%]
+```
+
+… 17 more lines
+
+→ `shell`
+
+```
+command: GITHUB_ACTIONS=true uv run --locked pytest -q
+workdir: ~/projects/proxify-hackathon-2026
+timeout: 900000
+```
+
+```
+........................................................................ [  2%]
+........................................................................ [  4%]
+........................................................................ [  6%]
+........................................................................ [  8%]
+........................................................................ [ 10%]
+........................................................................ [ 12%]
+........................................................................ [ 15%]
+........................................................................ [ 17%]
+........................................................................ [ 19%]
+........................................................................ [ 21%]
+........................................................................ [ 23%]
+........................................................................ [ 25%]
+........................................................................ [ 27%]
+........................................................................ [ 30%]
+........................................................................ [ 32%]
+........................................................................ [ 34%]
+........................................................................ [ 36%]
+........................................................................ [ 38%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 45%]
+........................................................................ [ 47%]
+........................................................................ [ 49%]
+........................................................................ [ 51%]
+........................................................................ [ 53%]
+........................................................................ [ 55%]
+........................................................................ [ 58%]
+........................................................................ [ 60%]
+........................................................................ [ 62%]
+........................................................................ [ 64%]
+```
+
+… 17 more lines
+
+**Verdict: approve.** I found nothing in this round and every gate passed, so `a215a5b..8a1f96a` is ready to push.
+
+`8a1f96a` fixes both round-9 findings:
+- **The minor:** ruling 48 now records that the owner handed the approval of the lists and the reading of the transcripts to the agents. You've confirmed that's what happened.
+- **The nit:** the S5b checkpoint now cites `tests/service/test_demo_week.py`, which runs the whole demo with no LLM. I confirmed the test exists, and CI runs it.
+
+Your correction from "read" to "searched … and read around each hit" is consistent in all three places: ruling 48, the session-logs box, and the bullet in `agent-logs/README.md`.
+
+**Gates** (at `8a1f96a`, working tree clean, `agent-logs/` committed)
+- ruff format: passed (431 files)
+- ruff check: passed
+- mypy: passed (420 files)
+- pytest: passed (3,348 tests)
+- pytest with `GITHUB_ACTIONS=true`: passed (3,348 tests)
+- Commit rules: passed over `6924309..8a1f96a` (1 commit) and over `a215a5b..8a1f96a` (14 commits).
+- Python only: passed; no file of another stack in the tree.
+- I didn't run the secrets, personal-data and denylist guards: the shell refuses `git grep`, and the denylist is off-limits. I'm relying on your run, which found all of them clean.
+
+**User**
+
+> A new slice: S9a. Review `8d3c61f..da6c11f`, 3 commits. `origin/main` is `8d3c61f`; the repository is public now, with a ruleset on `main`.
+>
+> - **`9d5bd8b` (planner):** the spec.
+>   - Architecture §9 adds **`scripts/guards.py`** and CI's step 4, "Guards".
+>   - §8 adds the script's per-file ignore, and §1 lists it.
+>   - The plan opens "S9 Score push", with ruling 49.
+>   - The check skill says CI runs the guards.
+>   - In the work log, D9 gains one line on the CI guards. D8 loses one, "block history rewrites and check trailers" becoming "block rewrites and check trailers", so the log stays at 199.
+> - **`c06ef67` (builder):** `scripts/guards.py`, `tests/test_guards.py`, `tests/test_guards_files.py`, the CI step and the per-file ignore.
+> - **`da6c11f` (planner):** the spec catches up on two things the builder did that it hadn't said:
+>   - the tests are split across two files, to stay within 200 lines;
+>   - `text_files` skips a tracked path the working tree no longer has.
+>
+> The builder reports killed mutations for the email exemption (8 tests fail) and for one kind (4 fail).
+>
+> Review the range against the specs, `AGENTS.md` and the hackathon rules. In particular:
+> - Is the guard at least as strict as the check skill's own commands, without false positives on this repository?
+> - Do the patterns really come from one place, or have they drifted?
+> - Does the CI step fail the job on a problem?
+> - The guard now gives you a way to run the secrets and personal-data checks yourself: `uv run --locked python -m scripts.guards`.
+>
+> Never read `.git/info/*`, and never run the agent-logs tool or `opencode`. Run every gate at `da6c11f`:
+> - lock, format, lint, types;
+> - the tests, also with `GITHUB_ACTIONS=true`;
+> - the commit rules over the range;
+> - the guard.
+>
+> Report every finding by severity, nits included. Approve only with zero findings and every gate passing. If you approve, confirm that `8d3c61f..da6c11f` is ready to push.
+
+→ `shell`
+
+```
+command: git log --format='--- %h %s%n%b' 8d3c61f..da6c11f
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+--- da6c11f docs(specs): name the guards' second test file, and the files they skip
+S9a's builder split the guards' tests in two to keep each within 200
+lines, and skips a tracked path that the working tree no longer has.
+Section 9 now says both.
+
+Decision: D9
+
+--- c06ef67 feat(ci): run the check skill's guards on every push
+Add scripts/guards.py, which runs the check skill's hackathon guards
+over the files git lists: no other stack's files, no secrets, emails,
+home paths or per-user folders, and a work log under 200 lines. It
+prints places, never the text matched, and takes its patterns from
+scripts.agent_logs.scrub.
+
+Add tests/test_guards.py and tests/test_guards_files.py, which keep
+OTHER_STACK identical to the skill's pattern and run the guards on the
+repository itself. Add a Guards step to CI after the commit rules, and
+the per-file ignore for git's argument lists. The private-names guard
+stays local, as the denylist never leaves .git/info.
+
+Decision: D9
+
+--- 9d5bd8b docs(specs): run the check skill's guards in CI
+Architecture section 9 adds scripts/guards.py and a CI step that runs
+it on every push: Python only, no secrets, no personal data, and the
+work log under 200 lines. The private-names guard stays local, since
+the denylist never leaves .git/info. The plan opens S9 with ruling 49,
+D9 notes the CI guards, and D8 loses a line to make room.
+
+Decision: D9
+```
+
+… 1 more lines
+
+→ `shell`
+
+```
+command: git diff --stat 8d3c61f..da6c11f
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+ .claude/skills/check/SKILL.md                  |   3 +-
+ .github/workflows/ci.yml                       |   2 +
+ .worklog/README.md                             |   4 +-
+ docs/plans/2026-12-06-receipts-build.md        |  14 +++
+ docs/specs/2026-12-06-receipts-architecture.md |  45 ++++++++-
+ pyproject.toml                                 |   2 +
+ scripts/guards.py                              | 100 ++++++++++++++++++++
+ tests/test_guards.py                           | 126 +++++++++++++++++++++++++
+ tests/test_guards_files.py                     |  90 ++++++++++++++++++
+ 9 files changed, 382 insertions(+), 4 deletions(-)
+```
+
+→ `shell`
+
+```
+command: git status --short
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+(no output, exit code 0)
+```
+
+→ `shell`
+
+```
+command: git diff 8d3c61f..da6c11f -- .claude .github .worklog docs pyproject.toml
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+diff --git a/.claude/skills/check/SKILL.md b/.claude/skills/check/SKILL.md
+index 76a6b99..6860a7c 100644
+--- a/.claude/skills/check/SKILL.md
++++ b/.claude/skills/check/SKILL.md
+@@ -23,7 +23,8 @@ report every result in one run. Never stop at the first failure.
+ 
+ These hold from the first commit. Each command prints locations only, never the matched text, so a
+ secret or a private name can't leak into the session log. Each guard passes when it prints
+-nothing, except the commit rules, which print how many commits they checked.
++nothing, except the commit rules, which print how many commits they checked. CI runs the same
++guards on every push, except the private names, with `uv run --locked python -m scripts.guards`.
+ 
+ **Python only.** An entry built in another stack is discarded.
+ 
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 4162ed4..eb617ea 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -44,3 +44,5 @@ jobs:
+             RANGE="$BEFORE_SHA..$PUSH_SHA"
+           fi
+           uv run --quiet --script scripts/githooks/commit_msg.py --range "$RANGE"
++      - name: Guards
++        run: uv run --locked python -m scripts.guards
+diff --git a/.worklog/README.md b/.worklog/README.md
+index b6f6044..db3fae3 100644
+--- a/.worklog/README.md
++++ b/.worklog/README.md
+@@ -129,8 +129,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
+ - **Options considered:** one long session that plans and codes; one model for everything; specs
+```
+
+… 132 more lines
+
+→ `read`
+
+```
+path: ~/projects/proxify-hackathon-2026/scripts/guards.py
+```
+
+```
+Read file ~/projects/proxify-hackathon-2026/scripts/guards.py, lines 1-100
+1: """The check skill's hackathon guards, which CI runs on every push; they name places, not text."""
+2: 
+3: import os
+4: import re
+5: import subprocess
+6: import sys
+7: from collections.abc import Mapping
+8: from pathlib import Path
+9: 
+10: from scripts.agent_logs.scrub import EMAIL, HOME_PATH, SECRET, USER_FOLDER
+11: 
+12: PREFIX = "guards:"
+13: # The check skill's Python-only pattern (.claude/skills/check/SKILL.md); a test keeps it identical.
+14: OTHER_STACK = re.compile(
+15:     r"\.(js|mjs|cjs|jsx|ts|tsx|php|go|rb|java|kts?|rs|exs?|cs|swift|dart)$"
+16:     r"|(^|/)(package\.json|composer\.json|go\.mod|Cargo\.toml)$"
+17: )
+18: WORKLOG = ".worklog/README.md"
+19: WORKLOG_LIMIT = 200
+20: BINARY_WINDOW = 8000
+21: EXEMPT_DOMAINS = frozenset({"example.com", "example.org", "example.net"})
+22: 
+23: 
+24: def _is_exempt(match: str) -> bool:
+25:     """Say whether an address, less the sentence's dots at its end, may stay in the repository."""
+26:     address = match.rstrip(".")
+27:     return address == "git@github.com" or address.rpartition("@")[2] in EXEMPT_DOMAINS
+28: 
+29: 
+```
+
+… 71 more lines
+
+→ `read`
+
+```
+path: ~/projects/proxify-hackathon-2026/tests/test_guards.py
+```
+
+```
+Read file ~/projects/proxify-hackathon-2026/tests/test_guards.py, lines 1-126
+1: """The check skill's guards over file texts: each kind, the exemptions, the order and the limit."""
+2: 
+3: import re
+4: from pathlib import Path
+5: 
+6: import pytest
+7: 
+8: from scripts.guards import OTHER_STACK, WORKLOG_LIMIT, find_problems
+9: from tests.agent_logs.private import AT, HOME, LINUX_HOME, SECRETS, VAR_FOLDERS
+10: 
+11: SKILL = Path(__file__).parents[1] / ".claude" / "skills" / "check" / "SKILL.md"
+12: 
+13: 
+14: @pytest.mark.parametrize(
+15:     ("text", "kind"),
+16:     [
+17:         (f"key = {SECRETS['github']}", "a secret"),
+18:         (f"mail bob{AT}corp.io now", "an email address"),
+19:         (f"at {HOME}ana/code", "a home path"),
+20:         (f"at {LINUX_HOME}ana/code", "a home path"),
+21:         (f"at {VAR_FOLDERS}ab/cd_ef/T/x", "a per-user folder"),
+22:     ],
+23: )
+24: def test_each_kind_is_reported_with_its_path_and_line_and_without_its_text(
+25:     text: str, kind: str
+26: ) -> None:
+27:     assert find_problems({"a/b.txt": f"fine\n{text}\n"}, None) == [f"a/b.txt:2: {kind}"]
+28: 
+29: 
+```
+
+… 97 more lines
+
+→ `read`
+
+```
+path: ~/projects/proxify-hackathon-2026/tests/test_guards_files.py
+```
+
+```
+Read file ~/projects/proxify-hackathon-2026/tests/test_guards_files.py, lines 1-90
+1: """The guards over a git repository: the files they read, the script, and the repository itself."""
+2: 
+3: import re
+4: import subprocess
+5: import sys
+6: from pathlib import Path
+7: 
+8: import pytest
+9: 
+10: from scripts.guards import find_problems, main, text_files
+11: from tests.agent_logs.private import SECRETS
+12: from tests.repos import TempRepo
+13: 
+14: ROOT = Path(__file__).parents[1]
+15: WORKLOG = ".worklog/README.md"
+16: 
+17: 
+18: def test_text_files_skips_a_binary_file_and_reads_a_non_utf8_one_with_replacements(
+19:     git_repo: TempRepo,
+20: ) -> None:
+21:     (git_repo.root / "bin.dat").write_bytes(b"a\x00b")
+22:     (git_repo.root / "late.dat").write_bytes(b"a" * 8000 + b"\x00")
+23:     (git_repo.root / "latin.txt").write_bytes(b"caf\xe9")
+24: 
+25:     files = text_files(git_repo.root)
+26: 
+27:     assert sorted(files) == ["late.dat", "latin.txt"]
+28:     assert files["latin.txt"] == "caf\ufffd"
+29: 
+```
+
+… 61 more lines
+
+→ `read`
+
+```
+path: ~/projects/proxify-hackathon-2026/.github/workflows/ci.yml
+```
+
+```
+Read file ~/projects/proxify-hackathon-2026/.github/workflows/ci.yml, lines 1-48
+1: name: CI
+2: 
+3: on:
+4:   push:
+5:     branches: [main]
+6:   pull_request:
+7: 
+8: permissions:
+9:   contents: read
+10: 
+11: jobs:
+12:   check:
+13:     runs-on: ubuntu-latest
+14:     steps:
+15:       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+16:         with:
+17:           fetch-depth: 0 # the commit check reads history
+18:       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+19:         with:
+20:           enable-cache: true
+21:       - run: uv sync --locked
+22:       - name: Format
+23:         run: uv run --locked ruff format --check .
+24:       - name: Lint
+25:         run: uv run --locked ruff check .
+26:       - name: Types
+27:         run: uv run --locked mypy
+28:       - name: Tests
+29:         run: uv run --locked pytest
+```
+
+… 19 more lines
+
+→ `shell`
+
+```
+command: uv sync --locked
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+error: Permission denied: shell
+```
+
+→ `shell`
+
+```
+command: uv run --locked python -m scripts.guards
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+error: Permission denied: shell
+```
+
+→ `shell`
+
+```
+command: uv run --quiet --script scripts/githooks/commit_msg.py --range 8d3c61f..da6c11f
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+commit-msg: checked 3 commits
+```
+
+→ `shell`
+
+```
+command: uv run --locked ruff format --check .
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+434 files already formatted
+```
+
+→ `shell`
+
+```
+command: uv run --locked ruff check .
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+All checks passed!
+```
+
+→ `shell`
+
+```
+command: uv run --locked mypy
+workdir: ~/projects/proxify-hackathon-2026
+timeout: 300000
+```
+
+```
+Success: no issues found in 423 source files
+```
+
+→ `shell`
+
+```
+command: uv run --locked pytest -q
+workdir: ~/projects/proxify-hackathon-2026
+timeout: 900000
+```
+
+```
+........................................................................ [  2%]
+........................................................................ [  4%]
+........................................................................ [  6%]
+........................................................................ [  8%]
+........................................................................ [ 10%]
+........................................................................ [ 12%]
+........................................................................ [ 14%]
+........................................................................ [ 16%]
+........................................................................ [ 19%]
+........................................................................ [ 21%]
+........................................................................ [ 23%]
+........................................................................ [ 25%]
+........................................................................ [ 27%]
+........................................................................ [ 29%]
+........................................................................ [ 31%]
+........................................................................ [ 33%]
+........................................................................ [ 36%]
+........................................................................ [ 38%]
+........................................................................ [ 40%]
+........................................................................ [ 42%]
+........................................................................ [ 44%]
+........................................................................ [ 46%]
+........................................................................ [ 48%]
+........................................................................ [ 50%]
+........................................................................ [ 53%]
+........................................................................ [ 55%]
+........................................................................ [ 57%]
+........................................................................ [ 59%]
+........................................................................ [ 61%]
+........................................................................ [ 63%]
+```
+
+… 18 more lines
+
+→ `shell`
+
+```
+command: GITHUB_ACTIONS=true uv run --locked pytest -q
+workdir: ~/projects/proxify-hackathon-2026
+timeout: 900000
+```
+
+```
+........................................................................ [  2%]
+........................................................................ [  4%]
+........................................................................ [  6%]
+........................................................................ [  8%]
+........................................................................ [ 10%]
+........................................................................ [ 12%]
+........................................................................ [ 14%]
+........................................................................ [ 16%]
+........................................................................ [ 19%]
+........................................................................ [ 21%]
+........................................................................ [ 23%]
+........................................................................ [ 25%]
+........................................................................ [ 27%]
+........................................................................ [ 29%]
+........................................................................ [ 31%]
+........................................................................ [ 33%]
+........................................................................ [ 36%]
+........................................................................ [ 38%]
+........................................................................ [ 40%]
+........................................................................ [ 42%]
+........................................................................ [ 44%]
+........................................................................ [ 46%]
+........................................................................ [ 48%]
+........................................................................ [ 50%]
+........................................................................ [ 53%]
+........................................................................ [ 55%]
+........................................................................ [ 57%]
+........................................................................ [ 59%]
+........................................................................ [ 61%]
+........................................................................ [ 63%]
+```
+
+… 18 more lines
+
+→ `shell`
+
+```
+command: uv run --locked pytest -q tests/test_guards.py tests/test_guards_files.py -v
+workdir: ~/projects/proxify-hackathon-2026
+timeout: 300000
+```
+
+```
+..........................................                               [100%]
+42 passed in 8.91s
+```
+
+**Verdict: fix first.** I found 1 blocker, 1 major, 2 minors and 1 nit, so `8d3c61f..da6c11f` is not ready to push. Every gate passed except two that the shell wouldn't let me run directly: the lock check and the guard.
+
+**Your three questions**
+- **As strict as the skill?** On content, yes, and stricter on emails. On "Python only", no: see the major.
+- **Patterns from one place?** The four regexes yes; the email exemption has its own second copy (minor 1).
+- **Does the CI step fail the job?** Yes. `uv run --locked python -m scripts.guards` exits 1 on any problem, so the step fails and the job with it. It runs only if the commit-rules step before it passed, which is fine since the job has already failed by then.
+
+**Blocker**
+1. `docs/plans/2026-12-06-receipts-build.md` (the S9a box under "S9 Score push") is still `[ ]` although S9a is built. It also names only `tests/test_guards.py`. `da6c11f` updated §9 for the second test file, but not the plan. Fix: tick the box, and name `tests/test_guards_files.py` and the per-file ignore.
+
+**Major**
+1. `scripts/guards.py:44` checks for other stacks' files only among the paths that `text_files` kept, so it is weaker than the skill's `git ls-files -co --exclude-standard | grep -E …`, which checks every listed path.
+   - `text_files` drops a file with a NUL byte in its first 8,000 bytes: a UTF-16 `.cs` or `.java` file, or any binary under a matched name.
+   - It also drops a tracked file deleted from the working tree, which the skill still lists from the index.
+   - No test covers either case.
+   - Fix (spec and code): match `OTHER_STACK` against the full listing, for example by giving `find_problems` the listed paths alongside the texts. Add tests with a binary `.js` and a deleted, still-tracked `app.ts`.
+
+**Minor**
+1. `scripts/guards.py:21-27` writes the email exemption a second time. `EXEMPT_DOMAINS` and its own `_is_exempt` sit beside `scrub.py`'s `EXEMPT_EMAILS` and `_is_exempt`, and only the scrub copy is pinned to the skill by a test.
+   - They have already drifted. Scrub strips a trailing `.` or `-` before it checks; the guard strips only `.`, so `ana@example.com-` passes the scrub but fails the guard.
+   - §9 and §10 also describe the rule differently.
+   - Fix: make one public exemption function in `scrub.py`, use it in both places, and have §9 point to §10's rule.
+2. `README.md:20` says "3,348 tests", but the suite now runs 3,390. `e347bd5` kept this count current before. Fix: update it.
+
+**Nit**
+1. `.worklog/README.md:132`: "block rewrites and check trailers" dropped the word "history", and now it doesn't say what is rewritten. Fix: "Permissions and git hooks block history rewrites and check trailers." That fits within 100 characters.
+
+What I checked holds:
+- **Content checks:** each line is matched against `SECRET`, `EMAIL`, `HOME_PATH` and `USER_FOLDER`, imported from `scrub.py`, which a test pins to the skill. Binary files are skipped as `git grep -I` skips them. Problems name places, never the text matched.
+- **Email strictness:** the guard exempts addresses one by one, where the skill's `grep -v` drops a whole line. So `an@example.com and <email>` is flagged, and so are `example.community` and `<email>`.
+- **`OTHER_STACK`:** pinned to the skill's pattern by a test.
+- **Work log:** counted as `wc -l` counts.
+- **Spec match:** §9's signatures and messages match the code.
+- **No false positives:** `test_the_repository_passes_its_own_guards` and the script test both come back clean on this repository.
+
+**Gates** (at `da6c11f`, working tree clean)
+- ruff format: passed (434 files)
+- ruff check: passed
+- mypy: passed (423 files)
+- pytest: passed (3,390 tests)
+- pytest with `GITHUB_ACTIONS=true`: passed (3,390 tests)
+- Commit rules over `8d3c61f..da6c11f`: passed (3 commits)
+- **Lock (`uv sync --locked`): not run; the shell refused it.** Every `uv run --locked` above would have failed on a stale lock, so the lock is current in practice.
+- **Guard (`uv run --locked python -m scripts.guards`): not run directly; the shell refused it.** `test_the_module_runs_as_a_script_from_the_repository_root` runs the same command as a subprocess at the repository root, and passed with empty stderr and a clean "files checked" line in both pytest runs. Run both commands yourself before approving the next round, or let me know which shell permission to allow.
+
+**User**
+
+> S9a, round 2. Review `da6c11f..0b89180`, 4 commits.
+>
+> - **`d5a763d` (planner)** amends the spec for your major and minor:
+>   - §9 now has `list_paths` and `text_files(root, paths)`, and `find_problems(paths, files, worklog_lines)`, which checks every listed path for other stacks.
+>   - §10's exemption becomes the public `is_exempt_email`, and the guard uses it.
+>   - The plan ticks the S9a box and names both test files and the per-file ignore (your blocker).
+>   - D8 reads "Permissions and git hooks block history rewrites and check trailers" (your nit). The log stays at 199 lines.
+> - **`6eb0871` (builder)** builds both fixes, test-first:
+>   - A binary `.js` and a deleted, still-tracked `app.ts` are each reported.
+>   - `ana@example.com-` passes.
+>   - The scrub tests pass unchanged.
+>   - Mutations: checking `sorted(files)` instead of `sorted(paths)` fails 3 tests; stripping only `.` fails the `-` case.
+> - **`f6ac258` (planner)**: §9 says `n` in "files checked" counts the listed paths. The builder asked which count was meant.
+> - **`0b89180` (planner)**: the README counts 3,395 tests (your minor 2).
+>
+> I ran the two gates your shell refuses, at `0b89180`:
+> - `uv sync --locked` printed "Checked 42 packages in 1ms" and exited 0;
+> - `uv run --locked python -m scripts.guards` printed "guards: 554 files checked." and exited 0.
+>
+> Never read `.git/info/*`. Run every gate you can at `0b89180`, and the commit rules over `8d3c61f..0b89180`. Report every finding by severity, nits included. Approve only with zero findings. If you approve, confirm that `8d3c61f..0b89180` is ready to push.
+
+→ `shell`
+
+```
+command: git diff da6c11f..0b89180
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+diff --git a/.worklog/README.md b/.worklog/README.md
+index db3fae3..7599926 100644
+--- a/.worklog/README.md
++++ b/.worklog/README.md
+@@ -129,7 +129,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
+ - **Options considered:** one long session that plans and codes; one model for everything; specs
+   from the strongest model, then each slice built by a cheaper model in a fresh session.
+ - **Choice:** the last. Opus 5.5 writes the specs; `/slice N` builds on Sonnet 5.5; `/review` runs a
+-  read-only Opus reviewer. Agent permissions and git hooks block rewrites and check trailers.
++  read-only Opus reviewer. Permissions and git hooks block history rewrites and check trailers.
+ - **Why:** a fresh session reads the spec instead of a long, drifting history, and costs less.
+   Rules that tools enforce don't depend on memory. Trade-off: specs must be exact; day 3 went there.
+ - **Agent's role:** the model split is my standing rule. The agent designed the slices, commands and
+diff --git a/README.md b/README.md
+index adaa6c8..c0b941c 100644
+--- a/README.md
++++ b/README.md
+@@ -17,7 +17,7 @@ and is retried, the hook, `defend`, and the evals.
+ | Stack | **Python 3.13**: uv, Typer + Rich, SQLite through `sqlite3`, pydantic-ai |
+ | Interface | A CLI you run inside your practice repo, plus a git post-commit hook |
+ | LLM | Claude Sonnet 5.5, falling back to Claude Haiku 5.5; every command works without a key |
+-| Checks | ruff, mypy `--strict`, 3,348 tests with no network, and CI on every push |
++| Checks | ruff, mypy `--strict`, 3,395 tests with no network, and CI on every push |
+ 
+ ## Try it in a minute
+ 
+diff --git a/docs/plans/2026-12-06-receipts-build.md b/docs/plans/2026-12-06-receipts-build.md
+index c19da19..95a26f4 100644
+--- a/docs/plans/2026-12-06-receipts-build.md
++++ b/docs/plans/2026-12-06-receipts-build.md
+```
+
+… 381 more lines
+
+→ `shell`
+
+```
+command: git log --format='--- %h %s%n%b' da6c11f..0b89180
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+--- 0b89180 docs: count the 3,395 tests the README names
+
+--- f6ac258 docs(specs): say that the guard counts the paths it lists
+The S9a builder printed the number of listed paths; section 9 now says
+that is what n counts.
+
+Decision: D9
+
+--- 6eb0871 fix(ci): check every listed path and share one email exemption
+The guards matched OTHER_STACK only against the files they could read
+as text, so a binary .js, or a tracked app.ts deleted from the working
+tree, passed, though the check skill's listing includes both. Split the
+work: list_paths lists the paths, text_files reads those that are text
+files, and find_problems checks OTHER_STACK against every listed path.
+
+The guard kept its own copy of the email exemption, which had drifted
+from the transcripts' (it stripped a dot, not a dash, at the end of an
+address). Make scrub's exemption public as is_exempt_email, use it in
+the mask and in the guard, and delete the copy. Transcripts are masked
+as before.
+
+Decision: D9
+
+--- d5a763d docs(specs): check every listed path, and share one email exemption
+The S9a review found the guard weaker than the check skill on other
+stacks, since it matched only the files it could read as text, and
+found the email exemption written twice. Section 9 now lists every
+path first and checks each one; both the guard and the transcripts use
+section 10's is_exempt_email. The plan ticks S9a, and D8 says "history
+rewrites" again.
+```
+
+… 3 more lines
+
+→ `shell`
+
+```
+command: git status --short
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+(no output, exit code 0)
+```
+
+→ `shell`
+
+```
+command: uv run --quiet --script scripts/githooks/commit_msg.py --range 8d3c61f..0b89180
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+commit-msg: checked 7 commits
+```
+
+→ `shell`
+
+```
+command: uv run --locked ruff format --check .
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+434 files already formatted
+```
+
+→ `shell`
+
+```
+command: uv run --locked ruff check .
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+All checks passed!
+```
+
+→ `shell`
+
+```
+command: uv run --locked mypy
+workdir: ~/projects/proxify-hackathon-2026
+timeout: 300000
+```
+
+```
+Success: no issues found in 423 source files
+```
+
+→ `shell`
+
+```
+command: uv run --locked python -m scripts.guards
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+error: Permission denied: shell
+```
+
+→ `shell`
+
+```
+command: uv run --locked pytest -q
+workdir: ~/projects/proxify-hackathon-2026
+timeout: 900000
+```
+
+```
+........................................................................ [  2%]
+........................................................................ [  4%]
+........................................................................ [  6%]
+........................................................................ [  8%]
+........................................................................ [ 10%]
+........................................................................ [ 12%]
+........................................................................ [ 14%]
+........................................................................ [ 16%]
+........................................................................ [ 19%]
+........................................................................ [ 21%]
+........................................................................ [ 23%]
+........................................................................ [ 25%]
+........................................................................ [ 27%]
+........................................................................ [ 29%]
+........................................................................ [ 31%]
+........................................................................ [ 33%]
+........................................................................ [ 36%]
+........................................................................ [ 38%]
+........................................................................ [ 40%]
+........................................................................ [ 42%]
+........................................................................ [ 44%]
+........................................................................ [ 46%]
+........................................................................ [ 48%]
+........................................................................ [ 50%]
+........................................................................ [ 53%]
+........................................................................ [ 55%]
+........................................................................ [ 57%]
+........................................................................ [ 59%]
+........................................................................ [ 61%]
+........................................................................ [ 63%]
+```
+
+… 18 more lines
+
+→ `shell`
+
+```
+command: GITHUB_ACTIONS=true uv run --locked pytest -q
+workdir: ~/projects/proxify-hackathon-2026
+timeout: 900000
+```
+
+```
+........................................................................ [  2%]
+........................................................................ [  4%]
+........................................................................ [  6%]
+........................................................................ [  8%]
+........................................................................ [ 10%]
+........................................................................ [ 12%]
+........................................................................ [ 14%]
+........................................................................ [ 16%]
+........................................................................ [ 19%]
+........................................................................ [ 21%]
+........................................................................ [ 23%]
+........................................................................ [ 25%]
+........................................................................ [ 27%]
+........................................................................ [ 29%]
+........................................................................ [ 31%]
+........................................................................ [ 33%]
+........................................................................ [ 36%]
+........................................................................ [ 38%]
+........................................................................ [ 40%]
+........................................................................ [ 42%]
+........................................................................ [ 44%]
+........................................................................ [ 46%]
+........................................................................ [ 48%]
+........................................................................ [ 50%]
+........................................................................ [ 53%]
+........................................................................ [ 55%]
+........................................................................ [ 57%]
+........................................................................ [ 59%]
+........................................................................ [ 61%]
+........................................................................ [ 63%]
+```
+
+… 18 more lines
+
+**Verdict: fix first.** I found one nit, so `8d3c61f..0b89180` isn't ready to push yet. Every gate I could run passed. The round-1 blocker, major, minors and nit are all fixed in the code and the spec.
+
+**Nit**
+1. `docs/specs/2026-12-06-receipts-architecture.md`, the §9 tests bullet: it still says `tests/test_guards_files.py` holds the tests "for `text_files` and `main`". Since `6eb0871` it also holds the `list_paths` test and the two other-stack cases: the binary `app.js` and the deleted, still-tracked `app.ts`. Fix: "for `list_paths`, `text_files` and `main`, and the listing's other-stack cases". That's a one-line planner edit.
+
+**What holds**
+- **Other stacks:** `find_problems` now matches `OTHER_STACK` against every listed path, not only the files it could read as text. A binary `.js` and a deleted, tracked `.ts` are each reported, both through `find_problems` and through a real repo, so this is now as strict as the skill's `git ls-files … | grep -E`. Your mutation (`sorted(files)` instead of `sorted(paths)`) matches what these tests pin.
+- **One email exemption:**
+  - `is_exempt_email` in `scrub.py` is the only copy, and both the scrub and the guard use it.
+  - The rule is still pinned to the skill through `EXEMPT_EMAILS`.
+  - `ana@example.com-` passes.
+  - The scrub's own behaviour is unchanged: it splits the same way and masks the same way.
+  - §9 now points to §10's rule, so the two can't drift.
+- **Spec match:** `list_paths`, `text_files(root, paths)`, `find_problems(paths, files, worklog_lines)` and `main` all match §9's signatures. "files checked" counts the listed paths, as `f6ac258` says.
+- **Plan and work log:** the S9a box is ticked and names both test files and the per-file ignore. D8 says "history rewrites" again, and the log stays at 199 lines.
+- **README:** 3,395 tests matches the pytest run.
+- **CI step:** unchanged. It still fails the job on any problem.
+
+**Gates** (at `0b89180`, working tree clean)
+- ruff format: passed (434 files)
+- ruff check: passed
+- mypy: passed (423 files)
+- pytest: passed (3,395 tests)
+- pytest with `GITHUB_ACTIONS=true`: passed (3,395 tests)
+- Commit rules over `8d3c61f..0b89180`: passed (7 commits)
+- **Lock and guard: the shell refused both again.**
+  - I'm relying on your run: `uv sync --locked` exited 0, and `python -m scripts.guards` checked 554 files and exited 0.
+  - Two things here back that up. Every `uv run --locked` above would have failed on a stale lock. `test_the_module_runs_as_a_script_from_the_repository_root` runs the guard as a subprocess at the repository root, and it passed in both pytest runs with empty stderr.
+
+Once the nit is fixed, I expect the range to be ready to push.
+
+**User**
+
+> S9a, round 3. Review `0b89180..c67e9cb`, 1 commit by the planner. It fixes your nit: §9's tests bullet now says `tests/test_guards_files.py` holds the tests for `list_paths`, `text_files` and `main`, and the listing's other-stack cases. Nothing else changed.
+>
+> Run every gate you can at `c67e9cb`, and the commit rules over `8d3c61f..c67e9cb`. Report every finding by severity, nits included. Approve only with zero findings. If you approve, confirm that `8d3c61f..c67e9cb` is ready to push.
+
+→ `shell`
+
+```
+command: git diff 0b89180..c67e9cb; git log --format='--- %h %s%n%b' 0b89180..c67e9cb; git status --short
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+diff --git a/docs/specs/2026-12-06-receipts-architecture.md b/docs/specs/2026-12-06-receipts-architecture.md
+index 02b9c4e..fd24f75 100644
+--- a/docs/specs/2026-12-06-receipts-architecture.md
++++ b/docs/specs/2026-12-06-receipts-architecture.md
+@@ -1285,12 +1285,13 @@ def main() -> int
+ - The patterns are §10's, from `scripts.agent_logs.scrub`, which a test already keeps identical to
+   the check skill's. `OTHER_STACK` is new, and a test keeps it identical to the skill's Python-only
+   pattern.
+-- Tests (`tests/test_guards.py`, and `tests/test_guards_files.py` for `text_files` and `main`, so
+-  each stays within 200 lines): each kind reported with its path and line and without its text; the
+-  exemptions, with `example.community` and `example.com.` at the end of a sentence; a line that
+-  holds two kinds; a binary `.js` and a deleted, still tracked `app.ts`, each reported as another
+-  stack's file; the work log at 199 and at 200 lines, and missing; a binary file and one that isn't
+-  UTF-8; `OTHER_STACK` against the skill; and the repository passing its own guards.
++- Tests (`tests/test_guards.py`, and `tests/test_guards_files.py` for `list_paths`, `text_files` and
++  `main`, and the listing's other-stack cases, so each stays within 200 lines): each kind reported
++  with its path and line and without its text; the exemptions, with `example.community` and
++  `example.com.` at the end of a sentence; a line that holds two kinds; a binary `.js` and a
++  deleted, still tracked `app.ts`, each reported as another stack's file; the work log at 199 and at
++  200 lines, and missing; a binary file and one that isn't UTF-8; `OTHER_STACK` against the skill;
++  and the repository passing its own guards.
+ 
+ ## 10. Agent logs (`scripts/agent_logs/`, S8)
+ 
+--- c67e9cb docs(specs): say which guard tests the second file holds
+Since 6eb0871, tests/test_guards_files.py also holds the list_paths
+test and the listing's other-stack cases; section 9 now says so.
+
+Decision: D9
+
+```
+
+→ `shell`
+
+```
+command: uv run --quiet --script scripts/githooks/commit_msg.py --range 8d3c61f..c67e9cb
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+commit-msg: checked 8 commits
+```
+
+→ `shell`
+
+```
+command: uv run --locked ruff format --check .
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+434 files already formatted
+```
+
+→ `shell`
+
+```
+command: uv run --locked ruff check .
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+All checks passed!
+```
+
+→ `shell`
+
+```
+command: uv run --locked mypy
+workdir: ~/projects/proxify-hackathon-2026
+timeout: 300000
+```
+
+```
+Success: no issues found in 423 source files
+```
+
+→ `shell`
+
+```
+command: uv run --locked pytest -q
+workdir: ~/projects/proxify-hackathon-2026
+timeout: 900000
+```
+
+```
+........................................................................ [  2%]
+........................................................................ [  4%]
+........................................................................ [  6%]
+........................................................................ [  8%]
+........................................................................ [ 10%]
+........................................................................ [ 12%]
+........................................................................ [ 14%]
+........................................................................ [ 16%]
+........................................................................ [ 19%]
+........................................................................ [ 21%]
+........................................................................ [ 23%]
+........................................................................ [ 25%]
+........................................................................ [ 27%]
+........................................................................ [ 29%]
+........................................................................ [ 31%]
+........................................................................ [ 33%]
+........................................................................ [ 36%]
+........................................................................ [ 38%]
+........................................................................ [ 40%]
+........................................................................ [ 42%]
+........................................................................ [ 44%]
+........................................................................ [ 46%]
+........................................................................ [ 48%]
+........................................................................ [ 50%]
+........................................................................ [ 53%]
+........................................................................ [ 55%]
+........................................................................ [ 57%]
+........................................................................ [ 59%]
+........................................................................ [ 61%]
+........................................................................ [ 63%]
+```
+
+… 18 more lines
+
+→ `shell`
+
+```
+command: GITHUB_ACTIONS=true uv run --locked pytest -q
+workdir: ~/projects/proxify-hackathon-2026
+timeout: 900000
+```
+
+```
+........................................................................ [  2%]
+........................................................................ [  4%]
+........................................................................ [  6%]
+........................................................................ [  8%]
+........................................................................ [ 10%]
+........................................................................ [ 12%]
+........................................................................ [ 14%]
+........................................................................ [ 16%]
+........................................................................ [ 19%]
+........................................................................ [ 21%]
+........................................................................ [ 23%]
+........................................................................ [ 25%]
+........................................................................ [ 27%]
+........................................................................ [ 29%]
+........................................................................ [ 31%]
+........................................................................ [ 33%]
+........................................................................ [ 36%]
+........................................................................ [ 38%]
+........................................................................ [ 40%]
+........................................................................ [ 42%]
+........................................................................ [ 44%]
+........................................................................ [ 46%]
+........................................................................ [ 48%]
+........................................................................ [ 50%]
+........................................................................ [ 53%]
+........................................................................ [ 55%]
+........................................................................ [ 57%]
+........................................................................ [ 59%]
+........................................................................ [ 61%]
+........................................................................ [ 63%]
+```
+
+… 18 more lines
+
+**Verdict: approve.** This round has no findings, and every gate I could run passed. `8d3c61f..c67e9cb` is ready to push, provided the lock and guard runs you do yourself (below) both pass.
+
+`c67e9cb` changes only the §9 tests bullet, and it now matches `tests/test_guards_files.py`. Line wrapping is the only other difference, and every line stays within 100 characters, which the conventions test confirms.
+
+**Gates** (at `c67e9cb`, working tree clean)
+- ruff format: passed (434 files)
+- ruff check: passed
+- mypy: passed (423 files)
+- pytest: passed (3,395 tests, which matches the README)
+- pytest with `GITHUB_ACTIONS=true`: passed (3,395 tests)
+- Commit rules over `8d3c61f..c67e9cb`: passed (8 commits)
+- **Lock and guard:** the shell refused both, as it did in rounds 1 and 2.
+  - No dependency or Python file has changed since your round-2 run of both, which passed.
+  - The script test runs `python -m scripts.guards` at the repository root, and it passed again here.
+  - Run `uv sync --locked` and `uv run --locked python -m scripts.guards` once more before you push, so this exact commit is covered.
+
+S9's "Done when" box stays unticked until CI passes on the push, which is correct.
+
+**User**
+
+> A new slice: S9b. Review `c67e9cb..32ca4d0`, 3 commits. `origin/main` is `c67e9cb`; S9a is pushed and CI is green, Guards step included.
+>
+> - **`17669d7` (planner): the spec.**
+>   - Examiner §5: `Answer.tokens`. The limits come right after the offline check.
+>   - Examiner §5a, new: `examiner/limits.py`.
+>     - A circuit breaker: three failed runs in a row pause the examiner for five minutes, and the first call after a pause is a trial.
+>     - A daily token budget, by local date. Failed runs' tokens aren't known, so they don't count.
+>     - Both live in a JSON ledger, `home/examiner.json`. It is written whole under `fcntl.flock` and moved into place with `os.replace`, and it never blocks or breaks an exam.
+>   - Examiner §9: S9b's tests.
+>   - Architecture §1, §4 and §6:
+>     - `Settings.llm_daily_tokens`, from `RECEIPTS_LLM_DAILY_TOKENS`, default 300,000.
+>     - `StatusView.examiner`.
+>     - `status` prints `Examiner: …` last, and only while a limit holds, so the usual output and the demo video don't change.
+>   - The plan's S9b box, with ruling 50.
+>   - D7 gains one line, and its "Agent's role" loses one, so the log stays at 199 lines.
+> - **`2b2af0a` (builder):** the setting.
+> - **`32ca4d0` (builder):** the limits, the runner's step, `Answer.tokens`, the status line, and tests in `tests/examiner/test_limits*.py`, `test_service_limits*.py`, `tests/service/test_progress_examiner.py` and `tests/cli/test_status_examiner.py`.
+>
+> **What the builder reports**
+> - No existing test needed a change.
+> - 3,461 tests. The guard checked 565 files clean, and the repository has no stray ledger or lock file.
+> - Mutations its tests kill:
+>   - the breaker's threshold off by one;
+>   - `>=` turned into `>` in the budget check;
+>   - the ledger write left outside `suppress(OSError)`.
+> - With `flock` removed, the two-process test failed 10 of 10 runs.
+> - **Process slip:** it wrote the code before the tests, so it never saw them fail first, and leaned on the mutations instead. Judge whether the tests are as strong as test-first would have made them.
+>
+> The README's failure section and settings table are the planner's to write after you approve. That's why the S9b box is still open.
+>
+> Review the range against the specs, `AGENTS.md` and the hackathon rules. Look closely at:
+> - **Layering:** the examiner never imports the store.
+> - **The clock:** time zones, and `AwareDatetime`.
+> - **Locking and atomicity.**
+> - **No test writes outside `tmp_path`.**
+> - **The evals:** they still bypass the limits.
+> - **The 200-line limit,** tests included.
+>
+> Never read `.git/info/*`, and never run the agent-logs tool or `opencode`. Run every gate you can at `32ca4d0`, and the commit rules over the range. I'll run the lock check and the guard myself.
+>
+> Report every finding by severity, nits included. Approve only with zero findings. If you approve, say what the README must say.
+
+→ `shell`
+
+```
+command: git log --format='--- %h %s%n%b' c67e9cb..32ca4d0; git diff --stat c67e9cb..32ca4d0; git status --short
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+--- 32ca4d0 feat(examiner): pause after failures and cap the daily tokens
+examiner/limits.py keeps a small JSON ledger beside the failure log.
+Three failed runs in a row pause the examiner for five minutes, and a
+day's successful runs stop at the token budget. The runner checks both
+right after the offline check, so a held-back call reaches no model
+and logs nothing, and it records every run it makes under a file lock.
+
+Answer gains tokens, taken from the run's usage. StatusView gains
+examiner, filled by describe_limits, and status prints it last as
+"Examiner: ..." only while a limit holds.
+
+Decision: D7
+
+--- 2b2af0a feat(settings): read a daily token budget for the examiner
+RECEIPTS_LLM_DAILY_TOKENS sets Settings.llm_daily_tokens, 300,000 by
+default. It must be a whole number above 0, as int() reads it; a blank
+value counts as unset, and any other value names the variable in the
+error.
+
+Decision: D7
+
+--- 17669d7 docs(specs): pause the examiner after failures, and cap its daily tokens
+Examiner section 5a adds a circuit breaker and a daily token budget,
+kept in a small JSON ledger beside the failure log: three failed runs
+in a row pause the examiner for five minutes, and a day's tokens stop
+at RECEIPTS_LLM_DAILY_TOKENS. Either limit leaves the exam pending,
+and status names it while it holds. Architecture sections 1, 4 and 6,
+the plan's S9b box with ruling 50, and D7 follow.
+
+Decision: D7
+```
+
+… 21 more lines
+
+→ `shell`
+
+```
+command: git diff c67e9cb..32ca4d0 -- docs .worklog
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+diff --git a/.worklog/README.md b/.worklog/README.md
+index 7599926..c3b8320 100644
+--- a/.worklog/README.md
++++ b/.worklog/README.md
+@@ -114,10 +114,10 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
+ - **Choice:** pydantic-ai agents with Pydantic output models. An output validator rejects citations
+   that aren't in the evidence. Sonnet 5.5 falls back to Haiku 5.5 with request and run timeouts.
+   Any failure leaves the receipt evidenced and queues the exam; `exam STEP` reads the newest code.
++  From day 5, 3 failed calls in a row pause the examiner for 5 min; a daily token budget caps it.
+ - **Why:** typed outputs and validators are idiomatic Python and testable with `FunctionModel`.
+   Grounding stops invented praise. Trade-off: one more dependency, pinned.
+-- **Agent's role:** the agent checked the current pydantic-ai docs (fallback, timeouts, testing)
+-  before writing the spec.
++- **Agent's role:** the agent read the current pydantic-ai docs (fallback, timeouts, testing) first.
+ - **Commits:** `795b321`, `7536431`, `658c489`, `39d46e1`, `13d1010`, `496df98`, `3468e34`, `60ea669`, `bd17b53`, `a172c8b`, `896bbb7`, `7035720`, `695d07b`, `533360e`, `5d5ecea`, `dc465d6`, `2d2af55`, `e2da7a2`, `9c94545`, `d3b1645`, `dbd736d`, `579873a`, `e0da829`, `29257be`, `76384e3`, `abfcf97`, `a5bfb29`, `15bb647`, `09cc1c6`, `9dc3483`, `cdee25d`, `cb84441`, `51d11e8`, `9d5aa7b`, `ff31d6c`, `5653154`, `77423d8`, `ea37326`, `1cedebc`, `f406b41`, `6b8ce9c`, `5c41359`, `c89e4e4`, `fcf1ee5`, `aea7278`, `faec30a`, `0f19d63`, `80fc448`, `499609a`, `c7d9439`, `5dc9db8`, `98687e8`, `3b9b3ea`, `deb0e49`, `4ccab63`, `9c598e8`, `a832638`, `23586d1`, `ce30547`, `e46e8bb`, `047c0f9`, `d6dd6ab`, `3386fcc`, `b298d0b`, `281153e`, `7dbd693`, `af23a84`, `d99b680`, `abb6ff8`, `12c691e`, `1eac983`, `54d1836`, `27d11a1`, `8041e07`, `ac2397c`, `b365c17`, `bcc088b`, `abb0b88`, `04b1c52`, `8ab311b`, `969c042`, `2426ce6`, `ffeb390`, `9f85949`, `ff97402`, `dd7ef24`, `78bba97`, `92b9645`, `83f30f4`, `363187f`, `e69fb71`, `22d504a`, `67cf0c2`, `31d909e`, `6b915c0`, `52e3cd3`, `5a4d09e`, `6dad0d1`, `5f6ec98`, `8da4ea1`
+ - **Looking back:** Paid off: 12 of 12 evals, each on the first try, and no fallback needed.
+ 
+diff --git a/docs/plans/2026-12-06-receipts-build.md b/docs/plans/2026-12-06-receipts-build.md
+index 95a26f4..04ca7fb 100644
+--- a/docs/plans/2026-12-06-receipts-build.md
++++ b/docs/plans/2026-12-06-receipts-build.md
+@@ -368,6 +368,9 @@ a part that doesn't finish before the deadline leaves `main` as good as it was (
+ 
+ - [x] S9a: `scripts/guards.py`, `tests/test_guards.py` and `tests/test_guards_files.py`, CI's
+   guards step, and the script's per-file ignore (architecture §8 and §9)
++- [ ] S9b: `examiner/limits.py`, the runner's limits step, `Answer.tokens`,
++  `RECEIPTS_LLM_DAILY_TOKENS`, the `Examiner:` line of `status`, and every test examiner §9 adds;
++  then the README's failure section and settings table
+ - [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
+   findings, and CI is green after the push
+```
+
+… 191 more lines
+
+→ `shell`
+
+```
+command: git diff c67e9cb..32ca4d0 -- src
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+diff --git a/src/receipts/cli/render/progress.py b/src/receipts/cli/render/progress.py
+index a0a1b43..eea3fa5 100644
+--- a/src/receipts/cli/render/progress.py
++++ b/src/receipts/cli/render/progress.py
+@@ -94,6 +94,8 @@ def print_status(status: StatusView, profile: Profile, graph: SkillGraph) -> Non
+     pending = sum(entry.exam_pending for entry in state.steps)
+     if pending:
+         console.print(f"Pending exams: {pending}")
++    if status.examiner is not None:
++        console.print(f"Examiner: {status.examiner}")
+ 
+ 
+ def _describe_eta_change(days: int) -> str:
+diff --git a/src/receipts/examiner/limits.py b/src/receipts/examiner/limits.py
+new file mode 100644
+index 0000000..2b6e3ed
+--- /dev/null
++++ b/src/receipts/examiner/limits.py
+@@ -0,0 +1,83 @@
++"""The examiner's circuit breaker and daily token budget, kept in a small JSON ledger."""
++
++import contextlib
++import fcntl
++import os
++from datetime import date, datetime, timedelta
++from pathlib import Path
++
++from pydantic import AwareDatetime, BaseModel, NonNegativeInt, ValidationError
++
++from receipts.settings import Settings
+```
+
+… 218 more lines
+
+→ `read`
+
+```
+path: ~/projects/proxify-hackathon-2026/src/receipts/examiner/service.py
+```
+
+```
+Read file ~/projects/proxify-hackathon-2026/src/receipts/examiner/service.py, lines 1-129
+1: """Running the examiner; nothing here raises, because receipts works without it."""
+2: 
+3: from collections.abc import Callable
+4: from dataclasses import dataclass, replace
+5: from datetime import datetime
+6: 
+7: from pydantic_ai import Agent
+8: from pydantic_ai.models import Model
+9: from pydantic_ai.settings import ModelSettings
+10: 
+11: from receipts.examiner.agents import build_examiner, build_grader, build_questioner, model_settings
+12: from receipts.examiner.failures import describe_failure, describe_offline, log_failure
+13: from receipts.examiner.faults import build_fault_models
+14: from receipts.examiner.guard import guard_grade, guard_verdict, injection_suspected
+15: from receipts.examiner.limits import check_limits, read_ledger, record_run
+16: from receipts.examiner.prompts import render_exam_prompt, render_grade_prompt
+17: from receipts.examiner.schema import (
+18:     ExamContext,
+19:     ExamOutcome,
+20:     Excerpt,
+21:     Grade,
+22:     GradeContext,
+23:     Question,
+24:     Verdict,
+25: )
+26: from receipts.settings import Settings
+27: 
+28: 
+29: @dataclass(frozen=True, slots=True)
+```
+
+… 100 more lines
+
+→ `grep`
+
+```
+pattern: run_agent|_run_checked|examine\(|ask\(|grade\(
+path: ~/projects/proxify-hackathon-2026/evals
+```
+
+```
+Found 2 matches
+~/projects/proxify-hackathon-2026/evals/examiner.py:
+  Line 17: from receipts.examiner.service import build_configured_agent, run_agent
+
+  Line 42:     answer = run_agent(make_agent, render_exam_prompt(case.context), case.context, settings)
+```
+
+→ `grep`
+
+```
+pattern: home=|RECEIPTS_HOME|def settings|user_data
+path: ~/projects/proxify-hackathon-2026/tests/conftest.py
+```
+
+```
+Found 1 matches
+~/projects/proxify-hackathon-2026/tests/conftest.py:
+  Line 153:     settings = Settings.from_env({"RECEIPTS_HOME": str(tmp_path)})
+```
+
+→ `read`
+
+```
+path: ~/projects/proxify-hackathon-2026/tests/examiner/test_service_limits.py
+```
+
+```
+Read file ~/projects/proxify-hackathon-2026/tests/examiner/test_service_limits.py, lines 1-164
+1: from datetime import datetime, timedelta
+2: from pathlib import Path
+3: 
+4: import pytest
+5: from pydantic_ai import Agent
+6: from pydantic_ai.exceptions import ModelAPIError
+7: 
+8: from receipts.examiner.limits import read_ledger
+9: from receipts.examiner.schema import ExamContext, Verdict
+10: from receipts.examiner.service import ask, examine, grade, run_agent
+11: from tests.examiner.fakes import (
+12:     GOOD,
+13:     Script,
+14:     make_agent,
+15:     make_grader,
+16:     make_questioner,
+17:     make_settings,
+18: )
+19: from tests.examiner.limits import budget_text, paused_text, write_ledger
+20: from tests.examiner.samples import make_context, make_grade, make_grade_context, make_question
+21: 
+22: _FAKE_KEY = "sk-ant-" + "x" * 24
+23: DOWN = ModelAPIError("m", "down")
+24: PAUSE_ENDED = timedelta(minutes=1)
+25: 
+26: pytestmark = pytest.mark.usefixtures("key")
+27: 
+28: 
+29: @pytest.fixture
+```
+
+… 135 more lines
+
+→ `read`
+
+```
+path: ~/projects/proxify-hackathon-2026/tests/examiner/limits.py
+```
+
+```
+Read file ~/projects/proxify-hackathon-2026/tests/examiner/limits.py, lines 1-26
+1: """Helpers the limits tests share: a fixed clock and a ledger written into a home."""
+2: 
+3: from datetime import datetime, timedelta, timezone
+4: from pathlib import Path
+5: 
+6: from receipts.examiner.limits import Ledger
+7: 
+8: NOW = datetime(2026, 12, 8, 14, 30, tzinfo=timezone(timedelta(hours=2)))
+9: 
+10: 
+11: def write_ledger(home: Path, **fields: object) -> None:
+12:     """Write a ledger with `fields` as the examiner's ledger file in `home`."""
+13:     home.mkdir(parents=True, exist_ok=True)
+14:     (home / "examiner.json").write_text(
+15:         Ledger.model_validate(fields).model_dump_json(), encoding="utf-8"
+16:     )
+17: 
+18: 
+19: def paused_text(until: datetime) -> str:
+20:     """The text a pause until `until` shows, with `until` in the machine's time zone."""
+21:     return f"examiner paused until {until.astimezone():%H:%M} after 3 failed calls in a row"
+22: 
+23: 
+24: def budget_text(budget: int) -> str:
+25:     """The text a used-up budget of `budget` tokens shows."""
+26:     return f"today's token budget of {budget:,} is used up; exams wait until tomorrow"
+```
+
+→ `read`
+
+```
+path: ~/projects/proxify-hackathon-2026/tests/examiner/test_limits.py
+```
+
+```
+Read file ~/projects/proxify-hackathon-2026/tests/examiner/test_limits.py, lines 1-125
+1: from datetime import datetime, timedelta
+2: from pathlib import Path
+3: 
+4: import pytest
+5: 
+6: from receipts.examiner.limits import (
+7:     FAILURES_TO_PAUSE,
+8:     PAUSE,
+9:     Ledger,
+10:     check_limits,
+11:     describe_limits,
+12:     read_ledger,
+13: )
+14: from tests.examiner.fakes import make_settings
+15: from tests.examiner.limits import NOW, budget_text, paused_text, write_ledger
+16: 
+17: BUDGET = 1000
+18: 
+19: 
+20: def test_the_breaker_pauses_after_three_failures_for_five_minutes() -> None:
+21:     assert (3, timedelta(minutes=5)) == (FAILURES_TO_PAUSE, PAUSE)
+22: 
+23: 
+24: def test_an_empty_ledger_holds_nothing_back() -> None:
+25:     assert check_limits(Ledger(), BUDGET, NOW) is None
+26: 
+27: 
+28: def test_a_pause_holds_until_the_second_it_ends() -> None:
+29:     ledger = Ledger(failures=3, paused_until=NOW + timedelta(seconds=1))
+```
+
+… 96 more lines
+
+→ `read`
+
+```
+path: ~/projects/proxify-hackathon-2026/tests/examiner/test_limits_record.py
+```
+
+```
+Read file ~/projects/proxify-hackathon-2026/tests/examiner/test_limits_record.py, lines 1-86
+1: from datetime import timedelta
+2: from pathlib import Path
+3: 
+4: from receipts.examiner.limits import PAUSE, Ledger, read_ledger, record_run
+5: from tests.examiner.limits import NOW, write_ledger
+6: 
+7: 
+8: def test_a_failed_run_creates_the_home_and_counts_one_failure(tmp_path: Path) -> None:
+9:     home = tmp_path / "new" / "home"
+10: 
+11:     record_run(home, NOW, failed=True, tokens=0)
+12: 
+13:     assert read_ledger(home) == Ledger(failures=1)
+14:     assert sorted(path.name for path in home.iterdir()) == ["examiner.json", "examiner.lock"]
+15: 
+16: 
+17: def test_the_third_failure_in_a_row_pauses_for_five_minutes(tmp_path: Path) -> None:
+18:     for _ in range(2):
+19:         record_run(tmp_path, NOW, failed=True, tokens=0)
+20:     assert read_ledger(tmp_path).paused_until is None
+21: 
+22:     record_run(tmp_path, NOW, failed=True, tokens=0)
+23: 
+24:     assert read_ledger(tmp_path) == Ledger(failures=3, paused_until=NOW + PAUSE)
+25: 
+26: 
+27: def test_a_failed_trial_pauses_again_from_its_own_time(tmp_path: Path) -> None:
+28:     write_ledger(tmp_path, failures=3, paused_until=NOW - timedelta(minutes=1))
+29:     later = NOW + timedelta(minutes=10)
+```
+
+… 57 more lines
+
+→ `read`
+
+```
+path: ~/projects/proxify-hackathon-2026/tests/examiner/test_service_limits_ledger.py
+```
+
+```
+Read file ~/projects/proxify-hackathon-2026/tests/examiner/test_service_limits_ledger.py, lines 1-63
+1: from datetime import datetime
+2: from functools import partial
+3: from pathlib import Path
+4: 
+5: import pytest
+6: from pydantic_ai import Agent
+7: from pydantic_ai.exceptions import ModelAPIError
+8: 
+9: from receipts.examiner.limits import read_ledger
+10: from receipts.examiner.schema import ExamContext, Verdict
+11: from receipts.examiner.service import examine, run_agent
+12: from tests.examiner.fakes import GOOD, Script, make_agent, make_settings
+13: from tests.examiner.samples import make_context
+14: 
+15: DOWN = ModelAPIError("m", "down")
+16: 
+17: 
+18: @pytest.fixture(autouse=True)
+19: def key(monkeypatch: pytest.MonkeyPatch) -> None:
+20:     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-" + "x" * 24)
+21: 
+22: 
+23: def _same(agent: Agent[ExamContext, Verdict]) -> Agent[ExamContext, Verdict]:
+24:     return agent
+25: 
+26: 
+27: def test_a_damaged_ledger_never_blocks_an_exam(tmp_path: Path) -> None:
+28:     (tmp_path / "examiner.json").write_text("{broken", encoding="utf-8")
+29: 
+```
+
+… 34 more lines
+
+→ `read`
+
+```
+path: ~/projects/proxify-hackathon-2026/tests/examiner/test_limits_concurrency.py
+```
+
+```
+Read file ~/projects/proxify-hackathon-2026/tests/examiner/test_limits_concurrency.py, lines 1-42
+1: import multiprocessing
+2: from pathlib import Path
+3: 
+4: import pytest
+5: 
+6: from receipts.examiner.limits import Ledger, read_ledger
+7: from tests.examiner.ledger_worker import record_many
+8: from tests.examiner.limits import NOW
+9: 
+10: PROCESSES = 2
+11: RUNS = 40
+12: 
+13: 
+14: @pytest.mark.parametrize(
+15:     ("failed", "expected"),
+16:     [
+17:         pytest.param(True, Ledger(failures=PROCESSES * RUNS), id="failures"),
+18:         pytest.param(False, Ledger(day=NOW.date(), tokens=PROCESSES * RUNS), id="tokens"),
+19:     ],
+20: )
+21: def test_processes_recording_at_once_lose_no_run(
+22:     tmp_path: Path, failed: bool, expected: Ledger
+23: ) -> None:
+24:     context = multiprocessing.get_context("spawn")
+25:     start = context.Barrier(PROCESSES)
+26:     workers = [
+27:         context.Process(target=record_many, args=(tmp_path, start, RUNS), kwargs={"failed": failed})
+28:         for _ in range(PROCESSES)
+29:     ]
+```
+
+… 13 more lines
+
+→ `read`
+
+```
+path: ~/projects/proxify-hackathon-2026/tests/examiner/ledger_worker.py
+```
+
+```
+Read file ~/projects/proxify-hackathon-2026/tests/examiner/ledger_worker.py, lines 1-14
+1: """The body of the processes that the concurrency test starts."""
+2: 
+3: from multiprocessing.synchronize import Barrier
+4: from pathlib import Path
+5: 
+6: from receipts.examiner.limits import record_run
+7: from tests.examiner.limits import NOW
+8: 
+9: 
+10: def record_many(home: Path, start: Barrier, runs: int, *, failed: bool) -> None:
+11:     """Wait for every process to be ready, then record `runs` runs of 1 token each."""
+12:     start.wait()
+13:     for _ in range(runs):
+14:         record_run(home, NOW, failed=failed, tokens=1)
+```
+
+→ `read`
+
+```
+path: ~/projects/proxify-hackathon-2026/tests/cli/test_status_examiner.py
+```
+
+```
+Read file ~/projects/proxify-hackathon-2026/tests/cli/test_status_examiner.py, lines 1-48
+1: from datetime import datetime, timedelta
+2: from pathlib import Path
+3: 
+4: import pytest
+5: 
+6: from receipts.domain.profile import Profile
+7: from receipts.domain.progress import Proof, ReceiptView
+8: from receipts.service.planning import refresh_path
+9: from receipts.service.session import Session
+10: from tests.cli.runner import run_cli, squash
+11: from tests.examiner.limits import budget_text, paused_text, write_ledger
+12: from tests.service.receipts import save_receipts
+13: 
+14: pytestmark = pytest.mark.usefixtures("fixed_today")
+15: 
+16: 
+17: @pytest.mark.usefixtures("stored_maya")
+18: def test_status_prints_nothing_about_the_examiner_while_no_limit_holds(tmp_path: Path) -> None:
+19:     result = run_cli(tmp_path, "status")
+20: 
+21:     assert "Examiner" not in result.stdout
+22: 
+23: 
+24: @pytest.mark.usefixtures("stored_maya")
+25: def test_status_names_a_pause_on_its_last_line(tmp_path: Path) -> None:
+26:     until = datetime.now().astimezone() + timedelta(minutes=4)
+27:     write_ledger(tmp_path, failures=3, paused_until=until)
+28: 
+29:     lines = squash(run_cli(tmp_path, "status").stdout).splitlines()
+```
+
+… 19 more lines
+
+→ `read`
+
+```
+path: ~/projects/proxify-hackathon-2026/tests/service/test_progress_examiner.py
+```
+
+```
+Read file ~/projects/proxify-hackathon-2026/tests/service/test_progress_examiner.py, lines 1-35
+1: from datetime import datetime, timedelta
+2: from pathlib import Path
+3: 
+4: from receipts.domain.profile import Profile
+5: from receipts.service.progress import show_status
+6: from receipts.service.session import Session
+7: from tests.examiner.limits import budget_text, paused_text, write_ledger
+8: 
+9: 
+10: def test_a_status_names_nothing_while_no_limit_holds(
+11:     session: Session, stored_maya: Profile
+12: ) -> None:
+13:     assert show_status(session, stored_maya).examiner is None
+14: 
+15: 
+16: def test_a_status_names_a_pause_that_holds(
+17:     tmp_path: Path, session: Session, stored_maya: Profile
+18: ) -> None:
+19:     until = datetime.now().astimezone() + timedelta(minutes=3)
+20:     write_ledger(tmp_path, failures=3, paused_until=until)
+21: 
+22:     assert show_status(session, stored_maya).examiner == paused_text(until)
+23: 
+24: 
+25: def test_a_status_names_a_used_up_budget_and_not_an_old_pause(
+26:     tmp_path: Path, session: Session, stored_maya: Profile
+27: ) -> None:
+28:     now = datetime.now().astimezone()
+29:     limit = session.settings.llm_daily_tokens
+```
+
+… 6 more lines
+
+→ `read`
+
+```
+path: ~/projects/proxify-hackathon-2026/tests/test_settings_tokens.py
+```
+
+```
+Read file ~/projects/proxify-hackathon-2026/tests/test_settings_tokens.py, lines 1-37
+1: import pytest
+2: 
+3: from receipts.errors import ReceiptsError
+4: from receipts.settings import DEFAULT_LLM_DAILY_TOKENS, Settings
+5: 
+6: 
+7: def test_the_daily_token_budget_defaults_to_300_000() -> None:
+8:     assert DEFAULT_LLM_DAILY_TOKENS == 300_000
+9:     assert Settings.from_env({}).llm_daily_tokens == 300_000
+10: 
+11: 
+12: @pytest.mark.parametrize(
+13:     ("value", "expected"),
+14:     [("1", 1), (" 5000 ", 5000), ("1_000", 1000), ("+7", 7), ("٣", 3)],
+15: )
+16: def test_the_daily_token_budget_is_read_as_int_reads_it(value: str, expected: int) -> None:
+17:     settings = Settings.from_env({"RECEIPTS_LLM_DAILY_TOKENS": value})
+18: 
+19:     assert settings.llm_daily_tokens == expected
+20: 
+21: 
+22: @pytest.mark.parametrize("value", ["0", "-5", "1.5", "lots", "1e3", "0x10", "9" * 5000])
+23: def test_an_invalid_daily_token_budget_names_its_variable_and_value(value: str) -> None:
+24:     with pytest.raises(ReceiptsError) as raised:
+25:         Settings.from_env({"RECEIPTS_LLM_DAILY_TOKENS": value})
+26: 
+27:     assert raised.value.message == (
+28:         f"RECEIPTS_LLM_DAILY_TOKENS must be a whole number above 0, not '{value}'"
+29:     )
+```
+
+… 8 more lines
+
+→ `grep`
+
+```
+pattern: paused until|budget of
+path: ~/projects/proxify-hackathon-2026/tests
+```
+
+```
+Found 6 matches
+~/projects/proxify-hackathon-2026/tests/examiner/test_limits.py:
+  Line 40:     assert text == f"examiner paused until {until.astimezone():%H:%M} after 3 failed calls in a row"
+
+  Line 59:         "today's token budget of 300,000 is used up; exams wait until tomorrow"
+
+
+~/projects/proxify-hackathon-2026/tests/examiner/test_service_limits.py:
+  Line 88:     assert after.failure.startswith("examiner paused until ")
+
+
+~/projects/proxify-hackathon-2026/tests/examiner/limits.py:
+  Line 21:     return f"examiner paused until {until.astimezone():%H:%M} after 3 failed calls in a row"
+
+  Line 25:     """The text a used-up budget of `budget` tokens shows."""
+
+  Line 26:     return f"today's token budget of {budget:,} is used up; exams wait until tomorrow"
+```
+
+→ `grep`
+
+```
+pattern: (?i)docstring
+path: ~/projects/proxify-hackathon-2026/docs/conventions.md
+```
+
+```
+Found 1 matches
+~/projects/proxify-hackathon-2026/docs/conventions.md:
+  Line 48: - Docstrings are one line on public functions and classes, and say what they do, not how. Comments
+```
+
+→ `shell`
+
+```
+command: git grep -L -e '^"""' -- 'tests/*.py' 'tests/**/*.py'
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+error: Permission denied: shell
+```
+
+→ `grep`
+
+```
+pattern: \A"""
+path: ~/projects/proxify-hackathon-2026/tests/examiner
+include: test_*.py
+```
+
+```
+No matches found
+```
+
+→ `glob`
+
+```
+pattern: tests/examiner/test_*.py
+path: ~/projects/proxify-hackathon-2026
+```
+
+```
+~/projects/proxify-hackathon-2026/tests/examiner/test_grounding_grades.py
+~/projects/proxify-hackathon-2026/tests/examiner/test_service_limits_ledger.py
+~/projects/proxify-hackathon-2026/tests/examiner/test_agents.py
+~/projects/proxify-hackathon-2026/tests/examiner/test_limits_concurrency.py
+~/projects/proxify-hackathon-2026/tests/examiner/test_failures_log.py
+~/projects/proxify-hackathon-2026/tests/examiner/test_failures.py
+~/projects/proxify-hackathon-2026/tests/examiner/test_limits_record.py
+~/projects/proxify-hackathon-2026/tests/examiner/test_context.py
+~/projects/proxify-hackathon-2026/tests/examiner/test_limits.py
+~/projects/proxify-hackathon-2026/tests/examiner/test_service_defense_faults.py
+~/projects/proxify-hackathon-2026/tests/examiner/test_service_build.py
+~/projects/proxify-hackathon-2026/tests/examiner/test_failures_groups.py
+~/projects/proxify-hackathon-2026/tests/examiner/test_grounding_excerpts.py
+~/projects/proxify-hackathon-2026/tests/examiner/test_schema.py
+~/projects/proxify-hackathon-2026/tests/examiner/test_faults.py
+~/projects/proxify-hackathon-2026/tests/examiner/test_agents_questioner.py
+~/projects/proxify-hackathon-2026/tests/examiner/test_grounding.py
+~/projects/proxify-hackathon-2026/tests/examiner/test_grounding_questions.py
+~/projects/proxify-hackathon-2026/tests/examiner/test_prompts.py
+~/projects/proxify-hackathon-2026/tests/examiner/test_service_limits.py
+~/projects/proxify-hackathon-2026/tests/examiner/test_guard.py
+~/projects/proxify-hackathon-2026/tests/examiner/test_service.py
+~/projects/proxify-hackathon-2026/tests/examiner/test_agents_grader.py
+~/projects/proxify-hackathon-2026/tests/examiner/test_service_defense.py
+~/projects/proxify-hackathon-2026/tests/examiner/test_prompts_defense.py
+```
+
+→ `read`
+
+```
+path: ~/projects/proxify-hackathon-2026/tests/examiner/test_service.py
+limit: 40
+```
+
+```
+Read file ~/projects/proxify-hackathon-2026/tests/examiner/test_service.py, lines 1-40
+1: import asyncio
+2: from pathlib import Path
+3: 
+4: import pytest
+5: from pydantic_ai import Agent
+6: from pydantic_ai.exceptions import ModelAPIError
+7: from pydantic_ai.messages import ModelMessage, ModelResponse
+8: from pydantic_ai.models.function import AgentInfo, FunctionModel
+9: from pydantic_ai.settings import ModelSettings
+10: 
+11: from receipts.examiner.agents import build_examiner
+12: from receipts.examiner.guard import INJECTION_GAP
+13: from receipts.examiner.schema import ExamContext, Verdict
+14: from receipts.examiner.service import examine, run_agent
+15: from tests.examiner.fakes import GOOD, Script, make_agent, make_settings
+16: from tests.examiner.samples import make_citation, make_context, make_verdict
+17: 
+18: _FAKE_KEY = "sk-ant-" + "x" * 24
+19: 
+20: 
+21: @pytest.fixture
+22: def key(monkeypatch: pytest.MonkeyPatch) -> None:
+23:     monkeypatch.setenv("ANTHROPIC_API_KEY", _FAKE_KEY)
+24: 
+25: 
+26: @pytest.mark.usefixtures("key")
+27: def test_a_good_verdict_comes_back_with_the_model_that_gave_it(tmp_path: Path) -> None:
+28:     outcome = examine(make_context(), make_settings(tmp_path), agent=make_agent(Script([GOOD])))
+29: 
+```
+
+… 12 more lines
+
+→ `read`
+
+```
+path: ~/projects/proxify-hackathon-2026/tests/examiner/test_failures.py
+limit: 5
+```
+
+```
+Read file ~/projects/proxify-hackathon-2026/tests/examiner/test_failures.py, lines 1-5
+1: from pathlib import Path
+2: 
+3: import pytest
+4: from pydantic_ai.exceptions import (
+5:     ContentFilterError,
+[Output truncated. Continue reading with offset: 6]
+```
+
+→ `shell`
+
+```
+command: uv run --quiet --script scripts/githooks/commit_msg.py --range c67e9cb..32ca4d0
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+commit-msg: checked 3 commits
+```
+
+→ `shell`
+
+```
+command: uv run --locked ruff format --check .
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+445 files already formatted
+```
+
+→ `shell`
+
+```
+command: uv run --locked ruff check .
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+All checks passed!
+```
+
+→ `shell`
+
+```
+command: uv run --locked mypy
+workdir: ~/projects/proxify-hackathon-2026
+timeout: 300000
+```
+
+```
+Success: no issues found in 434 source files
+```
+
+→ `grep`
+
+```
+pattern: RECEIPTS_HOME|home
+path: ~/projects/proxify-hackathon-2026/src/receipts/service/demo.py
+```
+
+```
+Found 8 matches
+~/projects/proxify-hackathon-2026/src/receipts/service/demo.py:
+  Line 13: from receipts.errors import ReceiptsError, format_path, mask_home
+
+  Line 33:     home, repo = sandbox / "home", sandbox / "repo"
+
+  Line 34:     home.mkdir()
+
+  Line 49:                 _run_receipts(run, step.env, number, home, repo, env, show)
+
+  Line 105:                 mask_home(done.stderr.strip()) or None,
+
+  Line 113:     home: Path,
+
+  Line 121:     command = [sys.executable, "-P", "-m", "receipts", "--home", str(home), *run]
+
+  Line 151:                 mask_home(done.stderr.strip()) or None,
+```
+
+→ `shell`
+
+```
+command: uv run --locked pytest -q
+workdir: ~/projects/proxify-hackathon-2026
+timeout: 900000
+```
+
+```
+........................................................................ [  2%]
+........................................................................ [  4%]
+........................................................................ [  6%]
+........................................................................ [  8%]
+........................................................................ [ 10%]
+........................................................................ [ 12%]
+........................................................................ [ 14%]
+........................................................................ [ 16%]
+........................................................................ [ 18%]
+........................................................................ [ 20%]
+........................................................................ [ 22%]
+........................................................................ [ 24%]
+........................................................................ [ 27%]
+........................................................................ [ 29%]
+........................................................................ [ 31%]
+........................................................................ [ 33%]
+........................................................................ [ 35%]
+........................................................................ [ 37%]
+........................................................................ [ 39%]
+........................................................................ [ 41%]
+........................................................................ [ 43%]
+........................................................................ [ 45%]
+........................................................................ [ 47%]
+........................................................................ [ 49%]
+........................................................................ [ 52%]
+........................................................................ [ 54%]
+........................................................................ [ 56%]
+........................................................................ [ 58%]
+........................................................................ [ 60%]
+........................................................................ [ 62%]
+```
+
+… 19 more lines
+
+→ `shell`
+
+```
+command: GITHUB_ACTIONS=true uv run --locked pytest -q
+workdir: ~/projects/proxify-hackathon-2026
+timeout: 900000
+```
+
+```
+........................................................................ [  2%]
+........................................................................ [  4%]
+........................................................................ [  6%]
+........................................................................ [  8%]
+........................................................................ [ 10%]
+........................................................................ [ 12%]
+........................................................................ [ 14%]
+........................................................................ [ 16%]
+........................................................................ [ 18%]
+........................................................................ [ 20%]
+........................................................................ [ 22%]
+........................................................................ [ 24%]
+........................................................................ [ 27%]
+........................................................................ [ 29%]
+........................................................................ [ 31%]
+........................................................................ [ 33%]
+........................................................................ [ 35%]
+........................................................................ [ 37%]
+........................................................................ [ 39%]
+........................................................................ [ 41%]
+........................................................................ [ 43%]
+........................................................................ [ 45%]
+........................................................................ [ 47%]
+........................................................................ [ 49%]
+........................................................................ [ 52%]
+........................................................................ [ 54%]
+........................................................................ [ 56%]
+........................................................................ [ 58%]
+........................................................................ [ 60%]
+........................................................................ [ 62%]
+```
+
+… 19 more lines
+
+→ `grep`
+
+```
+pattern: def find_missing_key|fault
+path: ~/projects/proxify-hackathon-2026/src/receipts/settings.py
+```
+
+```
+Found 5 matches
+~/projects/proxify-hackathon-2026/src/receipts/settings.py:
+  Line 45:     return ReceiptsError(f"{variable} {requirement}", "Unset it to use the default.")
+
+  Line 115:     fault: Fault | None
+
+  Line 133:             fault=_read_choice(env, "RECEIPTS_LLM_FAULT", Fault),
+
+  Line 148:     def find_missing_key(self, env: Mapping[str, str] = os.environ) -> str | None:
+
+  Line 150:         match self.fault:
+```
+
+→ `read`
+
+```
+path: ~/projects/proxify-hackathon-2026/src/receipts/settings.py
+offset: 145
+limit: 20
+```
+
+```
+Read file ~/projects/proxify-hackathon-2026/src/receipts/settings.py, lines 145-164
+145:         """The failure log."""
+146:         return self.home / "logs" / "receipts.log"
+147: 
+148:     def find_missing_key(self, env: Mapping[str, str] = os.environ) -> str | None:
+149:         """Return the key variable an exam needs and finds unset or blank, or None."""
+150:         match self.fault:
+151:             case Fault.PRIMARY_DOWN:
+152:                 model = self.fallback_model
+153:             case None:
+154:                 model = self.model
+155:             case _:
+156:                 model = None
+157:         key_variable = _KEY_VARIABLES.get(model.partition(":")[0]) if model else None
+158:         if key_variable is None or _read(env, key_variable):
+159:             return None
+160:         return key_variable
+161: 
+162:     def llm_available(self, env: Mapping[str, str] = os.environ) -> bool:
+163:         """Whether an examiner call can be tried: no key an exam needs is missing."""
+164:         return self.find_missing_key(env) is None
+```
+
+→ `grep`
+
+```
+pattern: FAULT
+path: ~/projects/proxify-hackathon-2026/src/receipts/data/demo
+```
+
+```
+Found 1 matches
+~/projects/proxify-hackathon-2026/src/receipts/data/demo/script.toml:
+  Line 123: env = { RECEIPTS_LLM_FAULT = "timeout", RECEIPTS_LLM_TIMEOUT = "3" }
+```
+
+→ `read`
+
+```
+path: ~/projects/proxify-hackathon-2026/src/receipts/data/demo/script.toml
+offset: 105
+limit: 40
+```
+
+```
+Read file ~/projects/proxify-hackathon-2026/src/receipts/data/demo/script.toml, lines 105-144
+105: text = '''
+106: from app.util import add, greet, is_even
+107: 
+108: 
+109: def test_add() -> None:
+110:     assert add(2, 3) == 5
+111: 
+112: 
+113: def test_greet() -> None:
+114:     assert greet("Maya") == "Hello, Maya!"
+115: 
+116: 
+117: def test_is_even() -> None:
+118:     assert is_even(4)
+119: '''
+120: 
+121: [[step]]
+122: say = "The tests earn her third receipt, even if the examiner is down."
+123: env = { RECEIPTS_LLM_FAULT = "timeout", RECEIPTS_LLM_TIMEOUT = "3" }
+124: run = ["verify"]
+125: 
+126: [[step]]
+127: say = "Status counts her three receipts and what they prove."
+128: run = ["status"]
+129: 
+130: [[step]]
+131: say = "The examiner is back, so she retries the pending exams."
+132: llm = true
+133: run = ["exam", "--pending"]
+```
+
+… 12 more lines
+
+**Verdict: fix first.** I found 2 majors, 3 minors and 2 nits, so S9b isn't ready to approve. Every gate I could run passed.
+
+**Your checklist**
+- **Layering:** it holds. `examiner/limits.py` imports only `receipts.settings` and pydantic. `service/progress.py` is the only layer that imports it, which architecture §2 allows.
+- **Clock:** sound. Every `now` is `datetime.now().astimezone()`, a fixed-offset aware time, so `now + PAUSE` is exact and `now.date()` is the local date. `AwareDatetime` refuses a naive pause, and a test covers that.
+- **Locking and atomicity:** sound. `flock` is held around read, change and write, the new file goes into place through `replace`, and everything sits inside `suppress(OSError)`.
+- **Writes outside `tmp_path`:** none. Every home is a `tmp_path`, and the demo keeps its ledger in its sandbox's `--home`.
+- **Evals:** they still bypass the limits. `evals/examiner.py` calls `run_agent` directly, and `test_run_agent_alone_writes_no_ledger` pins it.
+- **200-line limit:** every file is within it. The largest new file is `test_service_limits.py`, at 164 lines.
+
+**Major**
+1. `src/receipts/examiner/limits.py:40-42`: a ledger that validates can still block or break exams. Both cases go against §5a ("never blocks or breaks an exam").
+   - A pause far in the future holds the examiner until that time. That can happen after a clock correction or an edited file, and `status` shows only `%H:%M`, with no date.
+   - A pause near year 9999 raises `OverflowError` from `.astimezone()` on any machine east of UTC. That escapes `examine`, which must never raise, and makes `status` fail as well.
+   - Fix (spec, then code): treat a pause that ends more than `PAUSE` after `now` as no pause. Test it with a year-9999 pause and a pause a year out, with `TZ` set east of UTC.
+2. Examiner §9's first S9b test isn't written. The spec asks to show that "the receipt's exam stays pending with that text as its note", and no test checks the receipt. Fix: run `verify`, or `examine_step`, through a paused ledger, then assert `ExamStatus.PENDING` and that the note is the paused text.
+
+**Minor**
+1. `tests/examiner/test_limits.py:35-40`: the local-time test builds its expected value with the same `.astimezone()` call as the code. On a machine at +02:00, `NOW`'s own offset, it passes even if the code drops the call. Fix: set `TZ=UTC`, call `time.tzset()`, and expect the literal `12:35`.
+2. `tests/examiner/test_service_limits.py:34-35`: `_same` is never used, so it's dead code.
+   - The key fixture, `_FAKE_KEY` and `DOWN` are also duplicated in `test_service_limits_ledger.py`, which makes its fixture autouse while this file uses `usefixtures`.
+   - Fix: delete `_same`, and move the shared pieces into `tests/examiner/limits.py`.
+3. Fault-injected runs are recorded in the real ledger. `RECEIPTS_LLM_FAULT` needs no key, so three simulated timeouts, for example `exam --pending` with three or more pending receipts, pause the real examiner for five minutes after the fault is unset. A simulated success would also add fake tokens to the real budget.
+   - This is spec-conformant, but it confuses anyone who tries the failure demo.
+   - The demo itself is unaffected: it has one timeout, then a success.
+   - Fix: the planner rules on it. Either fault runs skip `check_limits` and `record_run` (except `primary_down`, whose fallback is real), or the README says that faults trip the breaker.
+
+**Nit**
+1. Architecture §6 and examiner §5a together print `Examiner: examiner paused until …`, so the word repeats. Fix: drop "examiner" from the paused text, or rename the label.
+2. `limits.py:73`: the scratch file's `.{pid}` suffix adds nothing, because the lock already allows only one writer. It only leaves a separate stray file for each crashed process. Fix: use a fixed `examiner.json.tmp`.
+
+**Did writing the code first weaken the tests?** Mostly no:
+- The record, edge, concurrency and settings tests are specific, and they use exact `Ledger` equality.
+- The gaps are major 2 and minor 1. Each is the kind of hole a test written first would have exposed.
+
+**Gates** (at `32ca4d0`, working tree clean)
+- ruff format: passed (445 files)
+- ruff check: passed
+- mypy: passed (434 files)
+- pytest: passed (3,461 tests)
+- pytest with `GITHUB_ACTIONS=true`: passed (3,461 tests)
+- Commit rules over `c67e9cb..32ca4d0`: passed (3 commits)
+- Lock and guard: left to you, as agreed.
+
+**For the README, once this is approved:**
+- `RECEIPTS_LLM_DAILY_TOKENS` belongs in the settings table: default 300,000, a whole number above 0.
+- The failure section should say:
+  - three failed calls in a row pause the examiner for five minutes, and the next call after that is a trial;
+  - a day's successful calls stop at the budget, counted by local date;
+  - either limit leaves the exam pending for `exam --pending`;
+  - `status` ends with `Examiner: …` while a limit holds;
+  - the ledger lives at `<home>/examiner.json`;
+  - whatever minor 3 decides about faults.
+
+**User**
+
+> S9b, round 2. Review `32ca4d0..790a27d`, 3 commits.
+>
+> - **`1d1d97a` (planner)** amends the spec:
+>   - **Your major 1:** examiner §5a counts a pause only while `now < paused_until <= now + PAUSE`, and says why. A pause farther ahead reads as no pause, and is never formatted.
+>   - **Your major 2:** §9 adds the `examine_step` test.
+>   - **Your minor 1:** §9 adds the local-time test under `TZ=UTC`.
+>   - **Your nit 2:** the scratch file is the fixed `examiner.json.tmp`.
+>   - **Your nit 1:** architecture §6 prints the limit as a sentence, so status no longer reads "Examiner: examiner paused".
+>   - **Your minor 3:** ruling 52 keeps simulated faults counting toward the breaker. That is how the pause can be shown, no fault yields a fake success, and the README will say it.
+> - **`a6b48e4` (builder):** the `examine_step` test. It passed before any code change: a gap in coverage, not in behavior.
+> - **`790a27d` (builder):** the cap, the sentence-style status, the scratch file, the rewritten local-time test, and your minor 2. For that, the shared fixtures moved to `tests/examiner/limits.py`; they are re-exported once in `tests/conftest.py` behind one `# noqa: F401`, because ruff flagged importing them in each file (F811).
+>   - This round it wrote the tests first: 13 failed before the code.
+>   - The cap's mutations: dropping `<= now + PAUSE` fails 10 tests, and `<=` turned into `<` fails 3.
+>   - The budget's status line is now the bare sentence too.
+>
+> At `790a27d`, I ran:
+> - `uv sync --locked`, which exited 0;
+> - the guard, which printed "guards: 565 files checked." and exited 0.
+>
+> The repository has no stray ledger, lock or scratch file. `tests/conftest.py` is 191 lines.
+>
+> Run every gate you can at `790a27d`, and the commit rules over `c67e9cb..790a27d`. Report every finding by severity, nits included. Approve only with zero findings. If you approve, confirm the README points from your round 1 still stand, with ruling 52 deciding faults.
+
+→ `shell`
+
+```
+command: git log --format='--- %h %s%n%b' 32ca4d0..790a27d; git diff --stat 32ca4d0..790a27d; git status --short
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+--- 790a27d fix(examiner): ignore a far-ahead pause, and print limits as sentences
+A ledger that validates could still hold the examiner for days after a
+clock was set back, and a pause near the year 9999 made astimezone()
+raise east of UTC, breaking exams and status. check_limits now counts a
+pause only while it ends within PAUSE of now.
+
+status prints a limit as a sentence, "Examiner paused until 22:15 after
+3 failed calls in a row.", with no "Examiner:" label in front. The
+ledger's scratch file has the fixed name examiner.json.tmp, since the
+lock already allows one writer.
+
+The tests pin the local time with TZ=UTC and share one key fixture,
+fake key and failure through tests/examiner/limits.py.
+
+Decision: D7
+
+--- a6b48e4 test(examiner): show a paused exam stays pending through examine_step
+A paused ledger leaves the receipt evidenced, its exam pending, and
+the paused text as its note, with the model never called.
+
+Decision: D7
+
+--- 1d1d97a docs(specs): ignore a pause too far ahead, and print limits as sentences
+The S9b review found that a ledger that validates could still hold the
+examiner for days, or raise near the year 9999. Section 5a now counts
+a pause only while it ends within PAUSE of now, names the scratch file,
+and adds the tests the review asked for; status prints the limit as a
+sentence. Ruling 52 keeps simulated faults counting toward the breaker.
+
+Decision: D7
+```
+
+… 16 more lines
+
+→ `shell`
+
+```
+command: git diff 32ca4d0..790a27d
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+diff --git a/docs/plans/2026-12-06-receipts-build.md b/docs/plans/2026-12-06-receipts-build.md
+index 04ca7fb..3eaff5b 100644
+--- a/docs/plans/2026-12-06-receipts-build.md
++++ b/docs/plans/2026-12-06-receipts-build.md
+@@ -695,3 +695,8 @@ Choices made while building, a short paragraph each. Real decisions also go in t
+     called for every commit, short enough that a retry soon works. The budget, 300,000 tokens a
+     day, is far above a day of learning, so only a runaway loop meets it. `status` names a limit
+     only while it holds the examiner back, so the usual output, and the video, stay as they were.
++52. **S9b review:** a simulated fault counts toward the breaker like a real failure. That is how
++    the pause can be shown on screen, and the README says that three simulated failures in a
++    row pause the real examiner too, for five minutes. No fault answers with a fake success, so
++    no fake tokens reach the budget. The status line prints the limit as a sentence, so it never
++    reads "Examiner: examiner paused".
+diff --git a/docs/specs/2026-12-06-receipts-architecture.md b/docs/specs/2026-12-06-receipts-architecture.md
+index ac3db18..c6c8bb0 100644
+--- a/docs/specs/2026-12-06-receipts-architecture.md
++++ b/docs/specs/2026-12-06-receipts-architecture.md
+@@ -674,8 +674,9 @@ the render reads counts and positions off the views, as S4's does.
+   `Proven: none yet`; the progress line that `path` prints; and, when `eta_change` isn't `None`,
+   `ETA {pluralize(d, "day")} later than at the last check.`, `… earlier than …` for a negative
+   change, with `d` its size, or `ETA unchanged since the last check.` Then `Pending exams: {k}`
+-  when `k`, the path's steps with `exam_pending`, is above 0. Last, from S9b,
+-  `Examiner: {examiner}` when `examiner` isn't `None`: `show_status` fills it from
++  when `k`, the path's steps with `exam_pending`, is above 0. Last, from S9b, when `examiner`
++  isn't `None`, its text as a sentence, with a capital first letter and a full stop, such as
++  `Examiner paused until 22:15 after 3 failed calls in a row.`: `show_status` fills it from
+   `describe_limits(session.settings)`.
+ - `receipt STEP`: `{title} ({skill} {level}) · {proof}`, then ` · {sha[:7]}` when the receipt has
+   a commit. Then `Skipped: {reason}` for a skip, then, when the exam status isn't `none`,
+diff --git a/docs/specs/2026-12-06-receipts-examiner.md b/docs/specs/2026-12-06-receipts-examiner.md
+```
+
+… 513 more lines
+
+→ `grep`
+
+```
+pattern: ^5[0-3]\. 
+path: ~/projects/proxify-hackathon-2026/docs/plans/2026-12-06-receipts-build.md
+```
+
+```
+Found 2 matches
+~/projects/proxify-hackathon-2026/docs/plans/2026-12-06-receipts-build.md:
+  Line 691: 50. **S9b, day 5 night:** the breaker and the budget keep their state in a small JSON ledger in
+
+  Line 698: 52. **S9b review:** a simulated fault counts toward the breaker like a real failure. That is how
+```
+
+→ `grep`
+
+```
+pattern: def key\(|def set_timezone|pytest_plugins
+path: ~/projects/proxify-hackathon-2026/tests
+```
+
+```
+Found 4 matches
+~/projects/proxify-hackathon-2026/tests/examiner/test_service.py:
+  Line 22: def key(monkeypatch: pytest.MonkeyPatch) -> None:
+
+
+~/projects/proxify-hackathon-2026/tests/examiner/test_service_defense.py:
+  Line 26: def key(monkeypatch: pytest.MonkeyPatch) -> None:
+
+
+~/projects/proxify-hackathon-2026/tests/examiner/limits.py:
+  Line 20: def key(monkeypatch: pytest.MonkeyPatch) -> None:
+
+  Line 26: def set_timezone(monkeypatch: pytest.MonkeyPatch) -> Iterator[Callable[[str], None]]:
+```
+
+→ `grep`
+
+```
+pattern: case Fault\.|Fault\.[A-Z_]+
+path: ~/projects/proxify-hackathon-2026/src/receipts/examiner/faults.py
+```
+
+```
+Found 6 matches
+~/projects/proxify-hackathon-2026/src/receipts/examiner/faults.py:
+  Line 26:             case Fault.TIMEOUT:
+
+  Line 29:             case Fault.API_ERROR | Fault.PRIMARY_DOWN:
+
+  Line 31:             case Fault.UNGROUNDED:
+
+  Line 35:             case Fault.INVALID:
+
+  Line 37:             case Fault.REFUSAL:
+
+  Line 51:     if fault is Fault.PRIMARY_DOWN:
+```
+
+→ `read`
+
+```
+path: ~/projects/proxify-hackathon-2026/src/receipts/examiner/faults.py
+```
+
+```
+Read file ~/projects/proxify-hackathon-2026/src/receipts/examiner/faults.py, lines 1-55
+1: """Fake models that fail on demand, so every failure path can be shown and tested."""
+2: 
+3: import asyncio
+4: from typing import assert_never
+5: 
+6: from pydantic_ai.exceptions import ModelAPIError
+7: from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCallPart
+8: from pydantic_ai.models import Model
+9: from pydantic_ai.models.function import AgentInfo, FunctionModel
+10: 
+11: from receipts.examiner.schema import Citation, Verdict
+12: from receipts.settings import Fault, Settings
+13: 
+14: _UNGROUNDED = Verdict(
+15:     outcome="pass",
+16:     demonstrated_level=5,
+17:     reasoning="Simulated: the citation below is on a line that no excerpt holds.",
+18:     citations=[Citation(path="simulated.py", line=999, quote="not in the evidence")],
+19:     next_micro_task="Simulated: nothing to change.",
+20: )
+21: 
+22: 
+23: def _make_fake(name: str, fault: Fault, timeout_s: float) -> FunctionModel:
+24:     async def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:  # noqa: ARG001
+25:         match fault:
+26:             case Fault.TIMEOUT:
+27:                 await asyncio.sleep(timeout_s + 1)
+28:                 return ModelResponse(parts=[])
+29:             case Fault.API_ERROR | Fault.PRIMARY_DOWN:
+```
+
+… 26 more lines
+
+→ `shell`
+
+```
+command: uv run --quiet --script scripts/githooks/commit_msg.py --range c67e9cb..790a27d
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+commit-msg: checked 6 commits
+```
+
+→ `shell`
+
+```
+command: uv run --locked ruff format --check .
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+445 files already formatted
+```
+
+→ `shell`
+
+```
+command: uv run --locked ruff check .
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+All checks passed!
+```
+
+→ `shell`
+
+```
+command: uv run --locked mypy
+workdir: ~/projects/proxify-hackathon-2026
+timeout: 300000
+```
+
+```
+Success: no issues found in 434 source files
+```
+
+→ `shell`
+
+```
+command: uv run --locked pytest -q
+workdir: ~/projects/proxify-hackathon-2026
+timeout: 900000
+```
+
+```
+........................................................................ [  2%]
+........................................................................ [  4%]
+........................................................................ [  6%]
+........................................................................ [  8%]
+........................................................................ [ 10%]
+........................................................................ [ 12%]
+........................................................................ [ 14%]
+........................................................................ [ 16%]
+........................................................................ [ 18%]
+........................................................................ [ 20%]
+........................................................................ [ 22%]
+........................................................................ [ 24%]
+........................................................................ [ 26%]
+........................................................................ [ 29%]
+........................................................................ [ 31%]
+........................................................................ [ 33%]
+........................................................................ [ 35%]
+........................................................................ [ 37%]
+........................................................................ [ 39%]
+........................................................................ [ 41%]
+........................................................................ [ 43%]
+........................................................................ [ 45%]
+........................................................................ [ 47%]
+........................................................................ [ 49%]
+........................................................................ [ 51%]
+........................................................................ [ 53%]
+........................................................................ [ 55%]
+........................................................................ [ 58%]
+........................................................................ [ 60%]
+........................................................................ [ 62%]
+```
+
+… 19 more lines
+
+→ `shell`
+
+```
+command: GITHUB_ACTIONS=true uv run --locked pytest -q
+workdir: ~/projects/proxify-hackathon-2026
+timeout: 900000
+```
+
+```
+........................................................................ [  2%]
+........................................................................ [  4%]
+........................................................................ [  6%]
+........................................................................ [  8%]
+........................................................................ [ 10%]
+........................................................................ [ 12%]
+........................................................................ [ 14%]
+........................................................................ [ 16%]
+........................................................................ [ 18%]
+........................................................................ [ 20%]
+........................................................................ [ 22%]
+........................................................................ [ 24%]
+........................................................................ [ 26%]
+........................................................................ [ 29%]
+........................................................................ [ 31%]
+........................................................................ [ 33%]
+........................................................................ [ 35%]
+........................................................................ [ 37%]
+........................................................................ [ 39%]
+........................................................................ [ 41%]
+........................................................................ [ 43%]
+........................................................................ [ 45%]
+........................................................................ [ 47%]
+........................................................................ [ 49%]
+........................................................................ [ 51%]
+........................................................................ [ 53%]
+........................................................................ [ 55%]
+........................................................................ [ 58%]
+........................................................................ [ 60%]
+........................................................................ [ 62%]
+```
+
+… 19 more lines
+
+**Verdict: fix first.** I found 2 minors and 3 nits. Every gate I could run passed, and every round-1 finding is fixed in the spec, the code and the tests.
+
+**What holds**
+- **The far-ahead pause (major 1):** `check_limits` now counts a pause only while `now < paused_until <= now + PAUSE`. A pause a year ahead, or in year 9999 east of UTC, reads as no pause, through `check_limits`, `examine`, `show_status` and the CLI. The cap is exact at `now + PAUSE`, and a far pause doesn't hide a used-up budget.
+- **The receipt test (major 2):** `test_examining_step.py` checks that a paused exam leaves the receipt evidenced, its exam `PENDING`, the paused text as its note, and the model uncalled.
+- **Local time (minor 1):** the test now sets `TZ=UTC` and expects a literal `12:35`, including for a pause stored in another zone.
+- **Ruling 52:** it holds. In `faults.py`, every fault fails except `primary_down`, which answers through the real fallback, so no fake tokens reach the budget.
+- **Status line:** it prints `Examiner paused until … .` and `Today's token budget … .`, as architecture §6 now says.
+- **Scratch file:** the fixed `examiner.json.tmp` name holds, and a stale one is replaced.
+
+**Minor**
+1. `tests/conftest.py:20` brings in the `key` and `set_timezone` fixtures by importing them, behind `# noqa: F401`.
+   - pytest's documented way to share fixtures is `pytest_plugins = ["tests.examiner.limits"]` in the root conftest, which needs no `noqa`.
+   - `key` is now global, but `tests/examiner/test_service.py:22` and `test_service_defense.py:26` still define their own copies, so minor 2 from round 1 is only half done.
+   - Fix: use `pytest_plugins`, and delete both local `key` fixtures along with their `_FAKE_KEY` constants.
+2. `tests/examiner/limits.py`, `set_timezone`: its teardown calls `monkeypatch.undo()`.
+   - That undoes every patch the test made through the shared `monkeypatch`, not only `TZ`, and it does so before the fixtures set up earlier have torn down. `key`'s variable and `fixed_today` are among them.
+   - Fix: patch through a fixture-owned `with pytest.MonkeyPatch.context() as patch:`, yield inside it, and call `time.tzset()` after it closes.
+
+**Nit**
+1. `docs/plans/2026-12-06-receipts-build.md:698`: the rulings jump from 50 to 52, and 52's heading has no day, unlike 50's "day 5 night". Fix: number it 51 and write "**S9b review, day 5 night:**", or say why 51 is held.
+2. `tests/cli/test_status_examiner.py:22`: `"xaminer" not in result.stdout` is a trick to match both cases. Fix: `"examiner" not in result.stdout.casefold()`.
+3. `tests/examiner/limits.py`: the east-of-UTC tests rely on the zone name `Asia/Tokyo`. Without tzdata, glibc silently reads an unknown name as UTC, and then the year-9999 case no longer tests the overflow. Fix: `set_timezone("JST-9")`, a POSIX zone that needs no tzdata.
+
+**Gates** (at `790a27d`, working tree clean)
+- ruff format: passed (445 files)
+- ruff check: passed
+- mypy: passed (434 files)
+- pytest: passed (3,474 tests)
+- pytest with `GITHUB_ACTIONS=true`: passed (3,474 tests)
+- Commit rules over `c67e9cb..790a27d`: passed (6 commits)
+- Lock and guard: your run, both clean.
+
+**README:** my round-1 points still stand, with three changes:
+- `status` now ends with the limit as a sentence, not `Examiner: …`.
+- Per ruling 52: three simulated failures in a row pause the real examiner too, for five minutes, and no fault spends real budget except `primary_down`, whose fallback is the real model.
+- A pause never lasts longer than five minutes, even after the clock is set back.
+
+**User**
+
+> S9b, round 3. Review `790a27d..0a54744`, 2 commits.
+>
+> - **`84884cc` (planner)**, your nit 1: the S9b review's ruling is now 51, "**S9b review, day 5 night:**". S9c's ruling will be 52.
+> - **`0a54744` (builder)** fixes your minors and the two test nits:
+>   - `tests/conftest.py` has `pytest_plugins = ["pytester", "tests.examiner.limits"]`. The `noqa` import is gone, and so are the local `key` fixtures and `_FAKE_KEY` in `test_service.py` and `test_service_defense.py`.
+>   - `set_timezone` now patches through its own `pytest.MonkeyPatch.context()`, and calls `time.tzset()` after the context closes.
+>     - The new `tests/examiner/test_limits_fixtures.py` checks this through `pytester`: an inner test's own patch still holds after the fixture's teardown.
+>     - It failed against the old `undo()` with `KeyError: 'MARK'`, and passes now.
+>   - The status test uses `.casefold()`.
+>   - The east-of-UTC tests use `JST-9`. With the cap removed, all four year-9999 tests fail with `OverflowError`.
+>
+> At `0a54744` I ran:
+> - `uv sync --locked`, which exited 0;
+> - the guard: "guards: 566 files checked.", exit 0.
+>
+> The builder reports 3,475 tests.
+>
+> Judge in particular whether loading `pytester` for the whole suite is right, or whether `tests/examiner/test_limits_fixtures.py` should get it another way.
+>
+> Run every gate you can at `0a54744`, and the commit rules over `c67e9cb..0a54744`. Report every finding by severity, nits included. Approve only with zero findings. If you approve, confirm that `c67e9cb..0a54744`, plus the README commit you described, is ready to push.
+
+→ `shell`
+
+```
+command: git diff 790a27d..0a54744; git log --format='--- %h %s%n%b' 790a27d..0a54744; git status --short
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+diff --git a/docs/plans/2026-12-06-receipts-build.md b/docs/plans/2026-12-06-receipts-build.md
+index 3eaff5b..d459e11 100644
+--- a/docs/plans/2026-12-06-receipts-build.md
++++ b/docs/plans/2026-12-06-receipts-build.md
+@@ -695,8 +695,8 @@ Choices made while building, a short paragraph each. Real decisions also go in t
+     called for every commit, short enough that a retry soon works. The budget, 300,000 tokens a
+     day, is far above a day of learning, so only a runaway loop meets it. `status` names a limit
+     only while it holds the examiner back, so the usual output, and the video, stay as they were.
+-52. **S9b review:** a simulated fault counts toward the breaker like a real failure. That is how
+-    the pause can be shown on screen, and the README says that three simulated failures in a
+-    row pause the real examiner too, for five minutes. No fault answers with a fake success, so
++51. **S9b review, day 5 night:** a simulated fault counts toward the breaker like a real failure.
++    That is how the pause can be shown on screen, and the README says that three simulated failures
++    in a row pause the real examiner too, for five minutes. No fault answers with a fake success, so
+     no fake tokens reach the budget. The status line prints the limit as a sentence, so it never
+     reads "Examiner: examiner paused".
+diff --git a/tests/cli/test_status_examiner.py b/tests/cli/test_status_examiner.py
+index ef40487..400c5f8 100644
+--- a/tests/cli/test_status_examiner.py
++++ b/tests/cli/test_status_examiner.py
+@@ -19,7 +19,7 @@ pytestmark = pytest.mark.usefixtures("fixed_today")
+ def test_status_prints_nothing_about_the_examiner_while_no_limit_holds(tmp_path: Path) -> None:
+     result = run_cli(tmp_path, "status")
+ 
+-    assert "xaminer" not in result.stdout
++    assert "examiner" not in result.stdout.casefold()
+ 
+ 
+ @pytest.mark.usefixtures("stored_maya")
+@@ -57,7 +57,7 @@ def test_status_names_a_used_up_budget_as_a_sentence_after_the_pending_exams(
+```
+
+… 184 more lines
+
+→ `shell`
+
+```
+command: uv run --quiet --script scripts/githooks/commit_msg.py --range c67e9cb..0a54744
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+commit-msg: checked 8 commits
+```
+
+→ `shell`
+
+```
+command: uv run --locked ruff format --check .
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+446 files already formatted
+```
+
+→ `shell`
+
+```
+command: uv run --locked ruff check .
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+All checks passed!
+```
+
+→ `shell`
+
+```
+command: uv run --locked mypy
+workdir: ~/projects/proxify-hackathon-2026
+timeout: 300000
+```
+
+```
+Success: no issues found in 435 source files
+```
+
+→ `shell`
+
+```
+command: uv run --locked pytest -q
+workdir: ~/projects/proxify-hackathon-2026
+timeout: 900000
+```
+
+```
+........................................................................ [  2%]
+........................................................................ [  4%]
+........................................................................ [  6%]
+........................................................................ [  8%]
+........................................................................ [ 10%]
+........................................................................ [ 12%]
+........................................................................ [ 14%]
+........................................................................ [ 16%]
+........................................................................ [ 18%]
+........................................................................ [ 20%]
+........................................................................ [ 22%]
+........................................................................ [ 24%]
+........................................................................ [ 26%]
+........................................................................ [ 29%]
+........................................................................ [ 31%]
+........................................................................ [ 33%]
+........................................................................ [ 35%]
+........................................................................ [ 37%]
+........................................................................ [ 39%]
+........................................................................ [ 41%]
+........................................................................ [ 43%]
+........................................................................ [ 45%]
+........................................................................ [ 47%]
+........................................................................ [ 49%]
+........................................................................ [ 51%]
+........................................................................ [ 53%]
+........................................................................ [ 55%]
+........................................................................ [ 58%]
+........................................................................ [ 60%]
+........................................................................ [ 62%]
+```
+
+… 19 more lines
+
+→ `shell`
+
+```
+command: GITHUB_ACTIONS=true uv run --locked pytest -q
+workdir: ~/projects/proxify-hackathon-2026
+timeout: 900000
+```
+
+```
+........................................................................ [  2%]
+........................................................................ [  4%]
+........................................................................ [  6%]
+........................................................................ [  8%]
+........................................................................ [ 10%]
+........................................................................ [ 12%]
+........................................................................ [ 14%]
+........................................................................ [ 16%]
+........................................................................ [ 18%]
+........................................................................ [ 20%]
+........................................................................ [ 22%]
+........................................................................ [ 24%]
+........................................................................ [ 26%]
+........................................................................ [ 29%]
+........................................................................ [ 31%]
+........................................................................ [ 33%]
+........................................................................ [ 35%]
+........................................................................ [ 37%]
+........................................................................ [ 39%]
+........................................................................ [ 41%]
+........................................................................ [ 43%]
+........................................................................ [ 45%]
+........................................................................ [ 47%]
+........................................................................ [ 49%]
+........................................................................ [ 51%]
+........................................................................ [ 53%]
+........................................................................ [ 55%]
+........................................................................ [ 58%]
+........................................................................ [ 60%]
+........................................................................ [ 62%]
+```
+
+… 19 more lines
+
+**Verdict: fix first.** One nit is left. Every gate I could run passed, and the round-2 findings are fixed.
+
+**On `pytester`:** loading it in the root conftest is right.
+- pytest ships `pytester` disabled, and its docs say to enable it with `pytest_plugins` in the top-level conftest, or with `-p pytester`.
+- A conftest further down can't do it: pytest 8 rejects `pytest_plugins` in a conftest that isn't at the top level.
+- Loading it costs little. It adds the `pytester` fixtures and a few opt-in command-line options, and nothing runs unless a test asks for it.
+- `-p pytester` in `addopts` would also work, but it would hide the dependency in `pyproject.toml`. The conftest is the clearer home.
+
+**Nit**
+1. `tests/conftest.py:25`: the comment on `pytest_plugins` names only the second entry ("shared fixtures: key, set_timezone"). A reader can't tell why `pytester` loads for the whole suite. Fix: `# pytester for test_limits_fixtures.py; tests.examiner.limits shares key and set_timezone`.
+
+**What holds**
+- **`set_timezone`:** it patches `TZ` in a `MonkeyPatch.context()` of its own and calls `tzset()` after the context closes.
+  - The `pytester` test checks this with fixtures in the right order. `watch` is set up before `set_timezone`, so it tears down after it, and with the old `undo()` it would have found `MARK` gone.
+  - Because the inner run uses its own rootdir, the outer `addopts` don't leak into it.
+- **The `key` fixture:** there is one now, shared through the plugin, and the two local copies and their `_FAKE_KEY` constants are gone.
+- **`JST-9`:** a POSIX zone at UTC+9 that needs no tzdata, so the year-9999 case keeps testing the overflow on every machine.
+- **`.casefold()`:** used in the status test.
+- **Ruling 51:** numbered and dated as asked.
+- **Test count:** 3,475, as the builder reported.
+
+**Gates** (at `0a54744`, working tree clean)
+- ruff format: passed (446 files)
+- ruff check: passed
+- mypy: passed (435 files)
+- pytest: passed (3,475 tests)
+- pytest with `GITHUB_ACTIONS=true`: passed (3,475 tests)
+- Commit rules over `c67e9cb..0a54744`: passed (8 commits)
+- Lock and guard: your run, both clean.
+
+**The push:** once the nit is fixed, the code side of `c67e9cb..` should be ready. I can't approve the README commit before I've read it: the S9b box stays open until it lands, and its text is what makes ruling 51 true. Send it with the nit's fix, and I'll review both together. It should cover my round-2 README points:
+- `RECEIPTS_LLM_DAILY_TOKENS` in the settings table: default 300,000, a whole number above 0.
+- The failure section:
+  - three failed calls in a row pause the examiner for five minutes, then one trial call goes through;
+  - a pause never lasts longer than five minutes, even after the clock is set back;
+  - a day's successful calls stop at the budget, by local date;
+  - either limit leaves the exam pending for `exam --pending`;
+  - `status` ends with the limit as a sentence while one holds;
+  - the ledger lives at `<home>/examiner.json`;
+  - per ruling 51, three simulated failures pause the real examiner too, and no fault spends real tokens except `primary_down`, whose fallback is the real model.
+
+**User**
+
+> S9b, round 4. Review `0a54744..5bf22c5`, 2 commits.
+>
+> - **`b697c99` (builder):** your nit. The comment above `pytest_plugins` in `tests/conftest.py` now names both entries: pytester for `test_limits_fixtures.py`, and `tests.examiner.limits` for `key` and `set_timezone`.
+> - **`5bf22c5` (planner):** the README and the plan.
+>   - **The failure section** gains "Breaker and budget", after "Faults on demand" so the faults are named first. It covers each of your round-2 points:
+>     - the five-minute pause, then one trial call;
+>     - no pause longer than five minutes, even after the clock is set back;
+>     - the day's successful calls stopping at the budget, by local date;
+>     - exams waiting for `exam --pending`;
+>     - `status` ending with a sentence;
+>     - the ledger in `examiner.json` in the home;
+>     - per ruling 51, simulated faults pausing the real examiner too, and only `primary_down` spending real tokens.
+>   - **The settings table** adds `RECEIPTS_LLM_DAILY_TOKENS`, and the `RECEIPTS_HOME` row now names the ledger.
+>   - **The test count** is 3,475.
+>   - **The plan** ticks S9b.
+>
+> At `5bf22c5` I ran:
+> - `uv sync --locked`, which exited 0;
+> - the guard: "guards: 566 files checked.", exit 0.
+>
+> Run every gate you can at `5bf22c5`, and the commit rules over `c67e9cb..5bf22c5`. Check that the README is true against the code. Report every finding by severity, nits included. Approve only with zero findings. If you approve, confirm that `c67e9cb..5bf22c5` is ready to push.
+
+→ `shell`
+
+```
+command: git diff 0a54744..5bf22c5; git log --format='--- %h %s%n%b' 0a54744..5bf22c5; git status --short
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+diff --git a/README.md b/README.md
+index c0b941c..c43e4f8 100644
+--- a/README.md
++++ b/README.md
+@@ -17,7 +17,7 @@ and is retried, the hook, `defend`, and the evals.
+ | Stack | **Python 3.13**: uv, Typer + Rich, SQLite through `sqlite3`, pydantic-ai |
+ | Interface | A CLI you run inside your practice repo, plus a git post-commit hook |
+ | LLM | Claude Sonnet 5.5, falling back to Claude Haiku 5.5; every command works without a key |
+-| Checks | ruff, mypy `--strict`, 3,395 tests with no network, and CI on every push |
++| Checks | ruff, mypy `--strict`, 3,475 tests with no network, and CI on every push |
+ 
+ ## Try it in a minute
+ 
+@@ -84,6 +84,14 @@ Each receipt climbs a ladder: claimed, evidenced (a detector found the code in a
+   `receipts exam --pending` retries it later.
+ - **Faults on demand.** `RECEIPTS_LLM_FAULT` swaps the models for fakes, so every failure can be
+   shown on screen: `timeout`, `api_error`, `primary_down`, `ungrounded`, `invalid` or `refusal`.
++- **Breaker and budget.** Three failed calls in a row pause the examiner for five minutes, so a dead
++  provider isn't called on every commit; then one trial call goes through. No pause lasts longer
++  than five minutes, even after the clock is set back. A day's successful calls stop at a token
++  budget, counted by your local date. While either limit holds, exams wait for
++  `receipts exam --pending`, and `receipts status` ends with a sentence that says why. The state
++  lives in `examiner.json` in the receipts home. Simulated faults count as failures, so three in a
++  row pause the real examiner too; no fault spends real tokens except `primary_down`, whose fallback
++  is the real model.
+ 
+ | Variable | Default | What it sets |
+ |---|---|---|
+@@ -92,7 +100,8 @@ Each receipt climbs a ladder: claimed, evidenced (a detector found the code in a
+ | `RECEIPTS_LLM_TIMEOUT` | 45 | Each request's deadline, in seconds |
+```
+
+… 50 more lines
+
+→ `shell`
+
+```
+command: uv run --quiet --script scripts/githooks/commit_msg.py --range c67e9cb..5bf22c5
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+commit-msg: checked 10 commits
+```
+
+→ `shell`
+
+```
+command: uv run --locked ruff format --check .
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+446 files already formatted
+```
+
+→ `shell`
+
+```
+command: uv run --locked ruff check .
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+All checks passed!
+```
+
+→ `shell`
+
+```
+command: uv run --locked mypy
+workdir: ~/projects/proxify-hackathon-2026
+timeout: 300000
+```
+
+```
+Success: no issues found in 435 source files
+```
+
+→ `grep`
+
+```
+pattern: Examiner:
+path: ~/projects/proxify-hackathon-2026
+include: *.{md,py}
+```
+
+```
+Found 6 matches
+~/projects/proxify-hackathon-2026/agent-logs/53-build-s7e-part-1.md:
+  Line 21: >   - **Examiner:**
+
+
+~/projects/proxify-hackathon-2026/agent-logs/10-review-the-s3-spec-draft.md:
+  Line 4161: - **Examiner:** `added` now holds absolute line numbers, as the excerpts need, but finding 11's truncation mark conflicts.
+
+
+~/projects/proxify-hackathon-2026/agent-logs/15-continuing-a-stalled-plan-from-prior-session.md:
+  Line 23716:   - **Examiner:**
+
+
+~/projects/proxify-hackathon-2026/agent-logs/01-hackathon-go-beyond-your-stack.md:
+  Line 22364: - **Examiner:** `added` now holds absolute line numbers, as the excerpts need, but finding 11's truncation mark conflicts.
+
+
+~/projects/proxify-hackathon-2026/docs/plans/2026-12-06-receipts-build.md:
+  Line 372:   `RECEIPTS_LLM_DAILY_TOKENS`, the `Examiner:` line of `status`, and every test examiner §9 adds;
+
+  Line 702:     reads "Examiner: examiner paused".
+```
+
+→ `shell`
+
+```
+command: uv run --locked pytest -q
+workdir: ~/projects/proxify-hackathon-2026
+timeout: 900000
+```
+
+```
+........................................................................ [  2%]
+........................................................................ [  4%]
+........................................................................ [  6%]
+........................................................................ [  8%]
+........................................................................ [ 10%]
+........................................................................ [ 12%]
+........................................................................ [ 14%]
+........................................................................ [ 16%]
+........................................................................ [ 18%]
+........................................................................ [ 20%]
+........................................................................ [ 22%]
+........................................................................ [ 24%]
+........................................................................ [ 26%]
+........................................................................ [ 29%]
+........................................................................ [ 31%]
+........................................................................ [ 33%]
+........................................................................ [ 35%]
+........................................................................ [ 37%]
+........................................................................ [ 39%]
+........................................................................ [ 41%]
+........................................................................ [ 43%]
+........................................................................ [ 45%]
+........................................................................ [ 47%]
+........................................................................ [ 49%]
+........................................................................ [ 51%]
+........................................................................ [ 53%]
+........................................................................ [ 55%]
+........................................................................ [ 58%]
+........................................................................ [ 60%]
+........................................................................ [ 62%]
+```
+
+… 19 more lines
+
+→ `shell`
+
+```
+command: GITHUB_ACTIONS=true uv run --locked pytest -q
+workdir: ~/projects/proxify-hackathon-2026
+timeout: 900000
+```
+
+```
+........................................................................ [  2%]
+........................................................................ [  4%]
+........................................................................ [  6%]
+........................................................................ [  8%]
+........................................................................ [ 10%]
+........................................................................ [ 12%]
+........................................................................ [ 14%]
+........................................................................ [ 16%]
+........................................................................ [ 18%]
+........................................................................ [ 20%]
+........................................................................ [ 22%]
+........................................................................ [ 24%]
+........................................................................ [ 26%]
+........................................................................ [ 29%]
+........................................................................ [ 31%]
+........................................................................ [ 33%]
+........................................................................ [ 35%]
+........................................................................ [ 37%]
+........................................................................ [ 39%]
+........................................................................ [ 41%]
+........................................................................ [ 43%]
+........................................................................ [ 45%]
+........................................................................ [ 47%]
+........................................................................ [ 49%]
+........................................................................ [ 51%]
+........................................................................ [ 53%]
+........................................................................ [ 55%]
+........................................................................ [ 58%]
+........................................................................ [ 60%]
+........................................................................ [ 62%]
+```
+
+… 19 more lines
+
+**Verdict: fix first.** One nit is left, so `c67e9cb..5bf22c5` isn't ready to push. Every gate I could run passed, and every claim in the README holds against the code.
+
+**Nit**
+1. `docs/plans/2026-12-06-receipts-build.md:372`: the S9b box, ticked in this commit, still lists "the `Examiner:` line of `status`". Since `1d1d97a`, architecture §6 prints the limit as a sentence with no label, and ruling 51 (line 702) says so. Fix: "the limit's sentence at the end of `status`".
+
+**The README against the code**
+- **The pause:** three failed runs set `paused_until = now + PAUSE` (`_advance`). After it ends, one call goes through as a trial: a failure pauses again, and a success resets the count.
+- **"No pause lasts longer than five minutes":** `check_limits` counts a pause only while `paused_until <= now + PAUSE`, so a clock set back can't stretch one.
+- **The budget:** a day's successful calls are summed by the local date (`now.date()` on an `astimezone()` time), and calls stop once the total reaches the budget. Failed calls add nothing.
+- **Exams wait:** a held call returns a failure, so the receipt stays evidenced with its exam pending for `exam --pending`. The `examine_step` test pins this.
+- **Status:** `receipts status` ends with the limit as a capitalised sentence with a full stop (`print_status`).
+- **The ledger:** `examiner.json` sits in `settings.home`, which is what `RECEIPTS_HOME` sets.
+- **Faults:** every fault fails in `faults.py`, so three of them pause the real examiner. Only `primary_down` answers, through the real fallback model.
+- **The settings table:** the `RECEIPTS_LLM_DAILY_TOKENS` row matches `DEFAULT_LLM_DAILY_TOKENS` and `_read_daily_tokens`, a whole number above 0.
+- **The test count:** 3,475 matches the pytest run.
+
+**The rest:** the `tests/conftest.py` comment now names both plugins. The README's new prose passes the 100-character width test.
+
+**Gates** (at `5bf22c5`, working tree clean)
+- ruff format: passed (446 files)
+- ruff check: passed
+- mypy: passed (435 files)
+- pytest: passed (3,475 tests)
+- pytest with `GITHUB_ACTIONS=true`: passed (3,475 tests)
+- Commit rules over `c67e9cb..5bf22c5`: passed (10 commits)
+- Lock and guard: your run, both clean.
+
+Once the nit is fixed and the gates pass again, I expect `c67e9cb..` to be ready to push.
+
+**User**
+
+> S9b, round 5. Review `5bf22c5..1f85480`, 1 commit by the planner. It fixes your nit: the S9b box now names "the limit's sentence at the end of `status`" instead of the `Examiner:` line. Nothing else changed.
+>
+> Run the conventions test and the commit rules over `c67e9cb..1f85480`. Report any finding. If there's none, approve, and confirm that `c67e9cb..1f85480` is ready to push.
+
+→ `shell`
+
+```
+command: git diff --stat 5bf22c5..1f85480; git diff 5bf22c5..1f85480; git log --format='--- %h %s%n%b' 5bf22c5..1f85480; git status --short
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+ docs/plans/2026-12-06-receipts-build.md | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+diff --git a/docs/plans/2026-12-06-receipts-build.md b/docs/plans/2026-12-06-receipts-build.md
+index 5443ca7..a252c4e 100644
+--- a/docs/plans/2026-12-06-receipts-build.md
++++ b/docs/plans/2026-12-06-receipts-build.md
+@@ -369,8 +369,8 @@ a part that doesn't finish before the deadline leaves `main` as good as it was (
+ - [x] S9a: `scripts/guards.py`, `tests/test_guards.py` and `tests/test_guards_files.py`, CI's
+   guards step, and the script's per-file ignore (architecture §8 and §9)
+ - [x] S9b: `examiner/limits.py`, the runner's limits step, `Answer.tokens`,
+-  `RECEIPTS_LLM_DAILY_TOKENS`, the `Examiner:` line of `status`, and every test examiner §9 adds;
+-  then the README's failure section and settings table
++  `RECEIPTS_LLM_DAILY_TOKENS`, the limit's sentence at the end of `status`, and every test examiner
++  §9 adds; then the README's failure section and settings table
+ - [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
+   findings, and CI is green after the push
+ 
+--- 1f85480 docs(plan): name the status sentence in the S9b box
+Since 1d1d97a, status ends with the limit as a sentence rather than
+an Examiner: line; the S9b box now says so.
+
+Decision: D7
+
+```
+
+→ `shell`
+
+```
+command: uv run --quiet --script scripts/githooks/commit_msg.py --range c67e9cb..1f85480
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+commit-msg: checked 11 commits
+```
+
+→ `shell`
+
+```
+command: uv run --locked pytest -q tests/test_conventions.py
+workdir: ~/projects/proxify-hackathon-2026
+timeout: 300000
+```
+
+```
+.......................................                                  [100%]
+```
+
+**Verdict: approve.** I found nothing, so `c67e9cb..1f85480` is ready to push.
+
+`1f85480` changes only the S9b box, which now names "the limit's sentence at the end of `status`". That matches architecture §6 and ruling 51, and the working tree is clean.
+
+**Checks** (at `1f85480`)
+- Conventions test: passed (39 tests), so the rewrapped box is within 100 characters.
+- Commit rules over `c67e9cb..1f85480`: passed (11 commits).
+
+I ran only these two this round, as you asked. The gates I ran at `5bf22c5` still cover the code, since this commit touches only the plan. They all passed: format, lint, types, and the tests with and without `GITHUB_ACTIONS=true` (3,475).
+
+S9's "Done when" box stays unticked until CI passes on the push.
+
+*[left out]*
+
+**User**
+
+> The redone video commit is pushed (`b48b912`) and CI is green. A new slice: S9c. Review `b48b912..e2a7327` on branch `s9`, 5 commits.
+>
+> - **`dfe26aa` (planner): the spec.**
+>   - Architecture §7 adds **Property tests** for the gap, the path and the progress: rules of planning §4 to §6, checked on generated inputs.
+>   - §8 adds Hypothesis as a dev dependency.
+>   - The plan's S9c box and ruling 52.
+>   - D4 notes it; D5 loses a line, so the log stays at 199.
+> - **`a617d16` (builder):** Hypothesis in `pyproject.toml` and `uv.lock`, and `tests/domain/conftest.py` with the derandomized profile.
+> - **`5360aaf` (builder):** `tests/domain/strategies.py` and 22 properties in `tests/domain/test_properties_*.py`. Hypothesis found no counterexample. Mutations, each reverted:
+>   - `_PREREQUISITE_LEVEL` set to 1 fails the prerequisite property;
+>   - `_TRANSFER_LEVELS` set to `(1, 2, 3)` fails the transfer property;
+>   - `CLAIMED` added to `_PROVEN` fails two proven-level properties.
+> - **`1c57f5a` (planner):** §7 catches up with three things the builder did:
+>   - profiles are drawn mostly from the goals' skills, their prerequisites and the transfer pairs;
+>   - three more rules that planning §4 to §6 imply;
+>   - Hypothesis's home is moved to a temporary folder, because `database=None` still writes a constants cache.
+> - **`e2a7327` (planner):** the README counts 3,497 tests and names the property tests; the plan ticks S9c.
+>
+> At `e2a7327` I ran:
+> - `uv sync --locked`, which exited 0;
+> - the guard: "guards: 574 files checked.", exit 0.
+>
+> The repository has no `.hypothesis/` folder. The builder reports 141 s for the full suite, 12.5 s of it the properties.
+>
+> Review against the specs, `AGENTS.md` and the hackathon rules. Judge in particular:
+> - whether each property truly restates the planning spec's rule, so it is neither weaker nor stronger;
+> - whether the weighted strategies still reach the edge cases: empty profiles, removed prerequisites, ties;
+> - whether `set_hypothesis_home_dir` is a sound way to keep the repository clean.
+>
+> Never read `.git/info/*`. Run every gate you can at `e2a7327`, and the commit rules over `b48b912..e2a7327`. Report every finding by severity, nits included. Approve only with zero findings. If you approve, confirm that `b48b912..e2a7327` is ready to push.
+
+→ `shell`
+
+```
+command: git status --short --branch; git log --format='--- %h %s%n%b' b48b912..e2a7327; git diff --stat b48b912..e2a7327
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+## s9...origin/main [ahead 5]
+--- e2a7327 docs: count the 3,497 tests and name the property tests, and tick S9c
+
+--- 1c57f5a docs(specs): say how the property tests draw, and keep Hypothesis home
+S9c's builder drew profiles mostly from the goals' skills, their
+prerequisites and the transfer pairs, checked three more rules the
+planning spec implies, and moved Hypothesis's home to a temporary
+folder, because database=None still writes a constants cache. Section 7
+now says all three.
+
+Decision: D4
+
+--- 5360aaf test(domain): check the planning rules as properties
+Strategies build profiles, catalog goals, overrides and receipts from
+the domain's own types over the packaged graph and catalog. Properties
+check the gap, the path and the progress against planning sections 4
+to 6: the gap's levels, closure, order and transfers; the path's keys,
+dependencies, levels, transfer sizing and independence of the gap's
+order; the progress's sessions, ETA, minutes, next step, proof counts,
+proven levels and path diff.
+
+Decision: D4
+
+--- a617d16 test(domain): add Hypothesis with a derandomized profile
+Hypothesis joins the dev dependencies. The domain tests' conftest loads
+one profile, derandomized with no example database, no deadline and 100
+examples, so a run repeats exactly. The constants cache that
+database=None leaves on goes to a temporary folder, so no .hypothesis
+appears in the repository.
+
+```
+
+… 25 more lines
+
+→ `shell`
+
+```
+command: git diff b48b912..e2a7327 -- .worklog README.md docs pyproject.toml tests/domain/conftest.py
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+diff --git a/.worklog/README.md b/.worklog/README.md
+index c3b8320..dd5dca1 100644
+--- a/.worklog/README.md
++++ b/.worklog/README.md
+@@ -68,6 +68,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
+   and mypy in strict mode.
+ - **Choice:** uv (project, lock, scripts), ruff (format and lint), mypy `--strict`, pytest. The
+   standard library covers ordering (`graphlib`), parsing (`ast`, `tomllib`) and storage (`sqlite3`).
++  From day 5, Hypothesis checks the planning rules as properties.
+ - **Why:** current Python defaults in one fast toolchain. Strict typing catches agent mistakes
+   early, the way `tsc` does for me. Fewer dependencies, less to justify.
+ - **Agent's role:** proposed by the agent; I accepted it as part of the spec.
+@@ -85,8 +86,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
+ - **Choice:** the overlay: which parent links are prerequisites, eight extra edges, goal templates,
+   transfer pairs and step templates. A test keeps skills.json byte-identical.
+ - **Why:** the graph stays the source of truth, as the brief asks. The overlay is reviewable data,
+-  deterministic and testable, and planning needs no LLM. Trade-off: curated steps for 16 skills;
+-  the rest get generic steps.
++  deterministic and testable; planning needs no LLM. Trade-off: only 16 skills get curated steps.
+ - **Agent's role:** the agent found the two meanings of the parent links while reading the graph
+   and proposed the overlay.
+ - **Commits:** `795b321`, `1678d65`, `253a1db`, `9464190`, `9f50b51`, `7cf7bbb`, `3d59b78`, `09988d7`, `cb7cbfc`, `6daeda4`, `14f2560`, `a22a0bc`, `75f77d9`, `75c3b03`, `7209292`, `d6994da`, `efb2b13`, `cb9e366`, `9882877`, `dea9097`, `739aab0`, `46fbfdb`, `cb796cf`, `08a38cb`, `dbb39e4`, `9aa3282`, `0d9cf9e`, `faded47`, `8f54bd6`, `c4c445a`, `759cbe7`, `52f0174`, `b7f3fcb`, `921ba44`, `93fe0cf`, `ff0159f`, `edfb0de`, `1585780`, `8ceafb0`, `df85233`, `73bd473`, `9a9dc4e`, `c4e9357`, `d5f4755`, `6eef380`, `ea9bd06`, `9dc1bdc`
+diff --git a/README.md b/README.md
+index 6f5cf33..cda3bfc 100644
+--- a/README.md
++++ b/README.md
+@@ -18,7 +18,7 @@ the evals. A badge in the corner names each capability as it appears.
+ | Stack | **Python 3.13**: uv, Typer + Rich, SQLite through `sqlite3`, pydantic-ai |
+ | Interface | A CLI you run inside your practice repo, plus a git post-commit hook |
+ | LLM | Claude Sonnet 5.5, falling back to Claude Haiku 5.5; every command works without a key |
+```
+
+… 121 more lines
+
+→ `read`
+
+```
+path: ~/projects/proxify-hackathon-2026/tests/domain/strategies.py
+```
+
+```
+Read file ~/projects/proxify-hackathon-2026/tests/domain/strategies.py, lines 1-116
+1: """Hypothesis strategies over the packaged data: profiles, goals, overrides and receipts."""
+2: 
+3: from collections.abc import Sequence
+4: from dataclasses import dataclass
+5: 
+6: from hypothesis import strategies as st
+7: 
+8: from receipts.catalog.loader import load_catalog, load_graph
+9: from receipts.domain.gap import Gap, GapOverrides, compute_gap
+10: from receipts.domain.path import LearningPath, plan_path
+11: from receipts.domain.profile import Goal, Profile, SkillLevel
+12: from receipts.domain.progress import Proof, ReceiptView
+13: 
+14: GRAPH = load_graph()
+15: CATALOG = load_catalog()
+16: 
+17: _SKILL_IDS = sorted(skill.id for skill in GRAPH)
+18: # The skills the planning rules act on: goal targets, their prerequisites and the transfer pairs.
+19: _FOCUS_IDS = sorted(
+20:     {skill_id for template in CATALOG.goals for skill_id in template.targets}
+21:     | {
+22:         prerequisite.skill_id
+23:         for template in CATALOG.goals
+24:         for skill_id in template.targets
+25:         for prerequisite in GRAPH.prerequisites(skill_id)
+26:     }
+27:     | {
+28:         skill_id
+29:         for analogue in CATALOG.analogues
+```
+
+… 87 more lines
+
+→ `read`
+
+```
+path: ~/projects/proxify-hackathon-2026/tests/domain/test_properties_gap.py
+```
+
+```
+Read file ~/projects/proxify-hackathon-2026/tests/domain/test_properties_gap.py, lines 1-78
+1: """Properties of the gap (planning spec §4), checked on generated profiles, goals and overrides."""
+2: 
+3: from hypothesis import given
+4: 
+5: from receipts.domain.gap import Reason
+6: from tests.domain.strategies import CATALOG, GRAPH, Plan, plans
+7: 
+8: _REASON_ORDER = (Reason.GOAL, Reason.ADDED, Reason.PREREQUISITE)
+9: _MAX_DISCOUNT = 0.6
+10: 
+11: 
+12: @given(plans())
+13: def test_each_item_goes_from_the_profiles_level_to_a_higher_target(plan: Plan) -> None:
+14:     for item in plan.gap.items:
+15:         assert item.current == plan.profile.level(item.skill_id)
+16:         assert item.target > item.current
+17: 
+18: 
+19: @given(plans())
+20: def test_no_skill_is_in_two_places(plan: Plan) -> None:
+21:     gap = plan.gap
+22:     placed = [item.skill_id for item in gap.items] + list(gap.covered)
+23: 
+24:     assert len(placed) == len(set(placed))
+25: 
+26: 
+27: @given(plans())
+28: def test_a_removed_skill_is_neither_an_item_nor_covered(plan: Plan) -> None:
+29:     gap = plan.gap
+```
+
+… 49 more lines
+
+→ `read`
+
+```
+path: ~/projects/proxify-hackathon-2026/tests/domain/test_properties_path.py
+```
+
+```
+Read file ~/projects/proxify-hackathon-2026/tests/domain/test_properties_path.py, lines 1-59
+1: """Properties of the path (planning spec §5), checked on generated profiles, goals and overrides."""
+2: 
+3: import dataclasses
+4: 
+5: from hypothesis import given
+6: from hypothesis import strategies as st
+7: 
+8: from receipts.domain.path import plan_path
+9: from tests.domain.strategies import CATALOG, GRAPH, Plan, plans
+10: 
+11: 
+12: @given(plans())
+13: def test_step_keys_are_unique(plan: Plan) -> None:
+14:     keys = [step.key for step in plan.path.steps]
+15: 
+16:     assert len(keys) == len(set(keys))
+17: 
+18: 
+19: @given(plans())
+20: def test_each_step_depends_only_on_earlier_steps(plan: Plan) -> None:
+21:     earlier: set[str] = set()
+22:     for step in plan.path.steps:
+23:         assert earlier.issuperset(step.depends_on)
+24:         earlier.add(step.key)
+25: 
+26: 
+27: @given(plans())
+28: def test_each_item_has_steps_at_every_level_it_needs_and_no_other_skill_has_any(plan: Plan) -> None:
+29:     taught = {(step.template.skill_id, step.template.level) for step in plan.path.steps}
+```
+
+… 30 more lines
+
+→ `read`
+
+```
+path: ~/projects/proxify-hackathon-2026/tests/domain/test_properties_progress.py
+```
+
+```
+Read file ~/projects/proxify-hackathon-2026/tests/domain/test_properties_progress.py, lines 1-103
+1: """Properties of progress (planning spec §6): minutes, the ETA, the next step and the counts."""
+2: 
+3: from collections import Counter
+4: from datetime import date
+5: 
+6: from hypothesis import given
+7: from hypothesis import strategies as st
+8: 
+9: from receipts.domain.progress import Proof, StepState, eta, progress, sessions
+10: from tests.domain.strategies import ProgressCase, progress_cases
+11: 
+12: TODAY = date(2026, 12, 7)
+13: 
+14: 
+15: def _opens(proof: Proof, skipped_reason: str | None) -> bool:
+16:     """Whether a receipt leaves its step to do: a rejection that wasn't skipped."""
+17:     return skipped_reason is None and proof is Proof.REJECTED
+18: 
+19: 
+20: @given(st.integers(min_value=0, max_value=10_000), st.integers(min_value=1, max_value=500))
+21: def test_sessions_is_the_ceiling_of_the_division(minutes: int, daily_minutes: int) -> None:
+22:     count = sessions(minutes, daily_minutes)
+23: 
+24:     assert count == -(-minutes // daily_minutes)
+25: 
+26: 
+27: @given(
+28:     st.integers(min_value=0, max_value=10_000),
+29:     st.integers(min_value=0, max_value=10_000),
+```
+
+… 74 more lines
+
+→ `read`
+
+```
+path: ~/projects/proxify-hackathon-2026/tests/domain/test_properties_progress_levels.py
+```
+
+```
+Read file ~/projects/proxify-hackathon-2026/tests/domain/test_properties_progress_levels.py, lines 1-68
+1: """Properties of proven levels and of the path diff (planning spec §6)."""
+2: 
+3: from datetime import date
+4: 
+5: from hypothesis import given
+6: 
+7: from receipts.domain.progress import Proof, ReceiptView, StepState, path_diff, progress
+8: from tests.domain.strategies import ProgressCase, progress_cases
+9: 
+10: TODAY = date(2026, 12, 7)
+11: _PROVEN = (Proof.EVIDENCED, Proof.EXAMINED, Proof.DEFENDED)
+12: 
+13: 
+14: def _is_proven(held: ReceiptView | None) -> bool:
+15:     return held is not None and held.skipped_reason is None and held.proof in _PROVEN
+16: 
+17: 
+18: @given(progress_cases())
+19: def test_a_proven_level_has_every_step_at_or_below_it_proven(case: ProgressCase) -> None:
+20:     path, receipts = case.plan.path, case.receipts
+21:     result = progress(path, receipts, case.plan.profile.daily_minutes, TODAY)
+22:     for skill_id, level in result.proven_levels.items():
+23:         steps = [step for step in path.steps if step.template.skill_id == skill_id]
+24:         assert any(step.template.level == level for step in steps)
+25:         for step in steps:
+26:             if step.template.level <= level:
+27:                 assert _is_proven(receipts.get(step.key))
+28: 
+29: 
+```
+
+… 39 more lines
+
+→ `grep`
+
+```
+pattern: ^## 
+path: ~/projects/proxify-hackathon-2026/docs/specs/2026-12-06-receipts-planning.md
+```
+
+```
+Found 7 matches
+~/projects/proxify-hackathon-2026/docs/specs/2026-12-06-receipts-planning.md:
+  Line 13: ## 1. Skill graph (`domain/skills.py`, `catalog/loader.py`)
+
+  Line 66: ## 2. Catalog overlay (`data/catalog/*.toml`, loaded by `catalog/loader.py`)
+
+  Line 374: ## 3. Profile and goal (`domain/profile.py`)
+
+  Line 410: ## 4. Gap (`domain/gap.py`)
+
+  Line 491: ## 5. Path (`domain/path.py`; templates and `generic_step()` in `domain/catalog.py`)
+
+  Line 660: ## 6. Progress and change (`domain/progress.py`)
+
+  Line 765: ## 7. Replanning (`domain/replan.py`, `service/planning.py`)
+```
+
+→ `read`
+
+```
+path: ~/projects/proxify-hackathon-2026/docs/specs/2026-12-06-receipts-planning.md
+offset: 410
+limit: 355
+```
+
+````
+Read file ~/projects/proxify-hackathon-2026/docs/specs/2026-12-06-receipts-planning.md, lines 410-764
+410: ## 4. Gap (`domain/gap.py`)
+411: 
+412: ```python
+413: @dataclass(frozen=True, slots=True)
+414: class GapOverrides:
+415:     added: Mapping[int, int]            # skill_id → target level
+416:     removed: frozenset[int]
+417: 
+418: @dataclass(frozen=True, slots=True)
+419: class Transfer:
+420:     from_skill: int; from_level: int; discount: float; note: str
+421: 
+422: class Reason(StrEnum): GOAL, PREREQUISITE, ADDED     # auto(): "goal", "prerequisite", "added"
+423: 
+424: @dataclass(frozen=True, slots=True)
+425: class GapItem:
+426:     skill_id: int; current: int; target: int; reason: Reason
+427:     required_by: tuple[int, ...]        # for prerequisites; empty otherwise
+428:     transfer: Transfer | None
+429: 
+430: @dataclass(frozen=True, slots=True)
+431: class Gap:
+432:     goal: Goal; items: tuple[GapItem, ...]; covered: tuple[int, ...]
+433:     removed: tuple[int, ...]; warnings: tuple[str, ...]
+434: 
+435: def compute_gap(profile: Profile, goal: Goal, graph: SkillGraph, catalog: Catalog,
+436:                 overrides: GapOverrides) -> Gap
+437: ```
+438: 
+````
+
+… 327 more lines
+
+→ `grep`
+
+```
+pattern: def set_hypothesis_home_dir|def storage_directory|HYPOTHESIS_STORAGE|__all__
+path: ~/projects/proxify-hackathon-2026/.venv/lib/python3.13/site-packages/hypothesis/configuration.py
+```
+
+```
+Found 3 matches
+~/projects/proxify-hackathon-2026/.venv/lib/python3.13/site-packages/hypothesis/configuration.py:
+  Line 24: def set_hypothesis_home_dir(directory: str | Path | None) -> None:
+
+  Line 57: def storage_directory(*names: str, intent_to_write: bool = True) -> StorageDirectory:
+
+  Line 65:         if where := os.getenv("HYPOTHESIS_STORAGE_DIRECTORY"):
+```
+
+→ `grep`
+
+```
+pattern: storage_directory\(|set_hypothesis_home_dir
+path: ~/projects/proxify-hackathon-2026/.venv/lib/python3.13/site-packages/hypothesis
+```
+
+```
+No matches found
+```
+
+→ `read`
+
+```
+path: ~/projects/proxify-hackathon-2026/.venv/lib/python3.13/site-packages/hypothesis/configuration.py
+```
+
+```
+Read file ~/projects/proxify-hackathon-2026/.venv/lib/python3.13/site-packages/hypothesis/configuration.py, lines 1-138
+1: # This file is part of Hypothesis, which may be found at
+2: # https://github.com/HypothesisWorks/hypothesis/
+3: #
+4: # Copyright the Hypothesis Authors.
+5: # Individual contributors are listed in AUTHORS.rst and the git log.
+6: #
+7: # This Source Code Form is subject to the terms of the Mozilla Public License,
+8: # v. 2.0. If a copy of the MPL was not distributed with this file, You can
+9: # obtain one at https://mozilla.org/MPL/2.0/.
+10: 
+11: import os
+12: import sys
+13: import warnings
+14: from pathlib import Path
+15: 
+16: import _hypothesis_globals
+17: 
+18: from hypothesis.errors import HypothesisSideeffectWarning
+19: 
+20: __hypothesis_home_directory_default = Path.cwd() / ".hypothesis"
+21: __hypothesis_home_directory = None
+22: 
+23: 
+24: def set_hypothesis_home_dir(directory: str | Path | None) -> None:
+25:     global __hypothesis_home_directory
+26:     __hypothesis_home_directory = None if directory is None else Path(directory)
+27: 
+28: 
+29: _GITIGNORE_STRING = """\
+```
+
+… 109 more lines
+
+→ `grep`
+
+```
+pattern: storage_directory|set_hypothesis_home_dir
+path: ~/projects/proxify-hackathon-2026/.venv/lib/python3.13/site-packages/hypothesis
+include: *.py
+```
+
+```
+Found 7 matches
+~/projects/proxify-hackathon-2026/.venv/lib/python3.13/site-packages/hypothesis/configuration.py:
+  Line 24: def set_hypothesis_home_dir(directory: str | Path | None) -> None:
+
+  Line 57: def storage_directory(*names: str, intent_to_write: bool = True) -> StorageDirectory:
+
+
+~/projects/proxify-hackathon-2026/.venv/lib/python3.13/site-packages/hypothesis/_settings.py:
+  Line 834:         # * The default settings should respect changes to set_hypothesis_home_dir
+
+
+~/projects/proxify-hackathon-2026/.venv/lib/python3.13/site-packages/hypothesis/database.py:
+  Line 38: from hypothesis.configuration import StorageDirectory, storage_directory
+
+  Line 94:         storage_dir = storage_directory("examples", intent_to_write=False)
+
+  Line 903:             self._storage_dir = storage_directory(
+
+  Line 988:         storage_directory(self.path.name)
+```
+
+→ `grep`
+
+```
+pattern: storage_directory\(|HYPOTHESIS_STORAGE_DIRECTORY
+path: ~/projects/proxify-hackathon-2026/.venv/lib/python3.13/site-packages
+include: *.{py,rst,md,txt}
+```
+
+```
+No matches found
+```
+
+→ `grep`
+
+```
+pattern: storage_directory\(
+path: ~/projects/proxify-hackathon-2026/.venv/lib/python3.13/site-packages/hypothesis/internal
+```
+
+```
+No matches found
+```
+
+→ `grep`
+
+```
+pattern: storage_directory
+path: ~/projects/proxify-hackathon-2026/.venv/lib/python3.13/site-packages/hypothesis
+literal: true
+```
+
+```
+No matches found
+```
+
+→ `glob`
+
+```
+pattern: **/constants*.py
+path: ~/projects/proxify-hackathon-2026/.venv/lib/python3.13/site-packages/hypothesis
+hidden: true
+```
+
+```
+No files found
+```
+
+→ `websearch`
+
+```
+query: hypothesis set_hypothesis_home_dir HYPOTHESIS_STORAGE_DIRECTORY documentation
+```
+
+```
+## [hypothesis/hypothesis-python/src/hypothesis/configuration.py at master · HypothesisWorks/hypothesis · GitHub](https://github.com/HypothesisWorks/hypothesis/blob/master/hypothesis-python/src/hypothesis/configuration.py)
+
+# obtain one at
+from hypothesis.errors import HypothesisSideeffectWarning
+
+\_\_hypothesis\_home\_directory\_default = Path.cwd() / ".hypothesis"
+
+\_\_hypothesis\_home\_directory = None
+
+def set\_hypothesis\_home\_dir(directory: str | Path | None) -> None:
+
+global \_\_hypothesis\_home\_directory
+
+\_\_hypothesis\_home\_directory = None if directory is None else Path(directory)
+
+\_GITIGNORE\_STRING = """\ [...] 
+# create the appropriate directory and files, if necessary.
+def storage\_directory(\names: str, intent\_to\_write: bool = True) -> StorageDirectory:
+
+if intent\_to\_write:
+
+check\_sideeffect\_during\_initialization(
+
+"accessing storage for {}", "/".join(names)
+
+)
+
+global \_\_hypothesis\_home\_directory
+
+if not \_\_hypothesis\_home\_directory:
+```
+
+… 137 more lines
+
+→ `shell`
+
+```
+command: uv run --quiet --script scripts/githooks/commit_msg.py --range b48b912..e2a7327
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+commit-msg: checked 5 commits
+```
+
+→ `shell`
+
+```
+command: uv run --locked ruff format --check .
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+452 files already formatted
+```
+
+→ `shell`
+
+```
+command: uv run --locked ruff check .
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+All checks passed!
+```
+
+→ `shell`
+
+```
+command: uv run --locked mypy
+workdir: ~/projects/proxify-hackathon-2026
+timeout: 300000
+```
+
+```
+Success: no issues found in 441 source files
+```
+
+→ `shell`
+
+```
+command: uv run --locked pytest -q
+workdir: ~/projects/proxify-hackathon-2026
+timeout: 900000
+```
+
+```
+........................................................................ [  2%]
+........................................................................ [  4%]
+........................................................................ [  6%]
+........................................................................ [  8%]
+........................................................................ [ 10%]
+........................................................................ [ 12%]
+........................................................................ [ 14%]
+........................................................................ [ 16%]
+........................................................................ [ 18%]
+........................................................................ [ 20%]
+........................................................................ [ 22%]
+........................................................................ [ 24%]
+........................................................................ [ 26%]
+........................................................................ [ 28%]
+........................................................................ [ 30%]
+........................................................................ [ 32%]
+........................................................................ [ 35%]
+........................................................................ [ 37%]
+........................................................................ [ 39%]
+........................................................................ [ 41%]
+........................................................................ [ 43%]
+........................................................................ [ 45%]
+........................................................................ [ 47%]
+........................................................................ [ 49%]
+........................................................................ [ 51%]
+........................................................................ [ 53%]
+........................................................................ [ 55%]
+........................................................................ [ 57%]
+........................................................................ [ 59%]
+........................................................................ [ 61%]
+```
+
+… 19 more lines
+
+→ `shell`
+
+```
+command: GITHUB_ACTIONS=true uv run --locked pytest -q
+workdir: ~/projects/proxify-hackathon-2026
+timeout: 900000
+```
+
+```
+........................................................................ [  2%]
+........................................................................ [  4%]
+........................................................................ [  6%]
+........................................................................ [  8%]
+........................................................................ [ 10%]
+........................................................................ [ 12%]
+........................................................................ [ 14%]
+........................................................................ [ 16%]
+........................................................................ [ 18%]
+........................................................................ [ 20%]
+........................................................................ [ 22%]
+........................................................................ [ 24%]
+........................................................................ [ 26%]
+........................................................................ [ 28%]
+........................................................................ [ 30%]
+........................................................................ [ 32%]
+........................................................................ [ 35%]
+........................................................................ [ 37%]
+........................................................................ [ 39%]
+........................................................................ [ 41%]
+........................................................................ [ 43%]
+........................................................................ [ 45%]
+........................................................................ [ 47%]
+........................................................................ [ 49%]
+........................................................................ [ 51%]
+........................................................................ [ 53%]
+........................................................................ [ 55%]
+........................................................................ [ 57%]
+........................................................................ [ 59%]
+........................................................................ [ 61%]
+```
+
+… 19 more lines
+
+→ `shell`
+
+```
+command: git status --short
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+(no output, exit code 0)
+```
+
+→ `read`
+
+```
+path: ~/projects/proxify-hackathon-2026/.hypothesis
+```
+
+```
+error: File not found: ~/projects/proxify-hackathon-2026/.hypothesis
+```
+
+**Verdict: fix first.** I found 3 minors and no blockers or majors. Every gate I could run passed, and no `.hypothesis/` folder appeared after two full runs.
+
+**Your three questions**
+- **Does each property restate its rule?** Each matches architecture §7's list as written. Several are weaker than the planning rule they cite, though, so a rule can break with every property still green (minors 1 and 2). None is stronger than its rule. The proven-level pair is exact, and so are `sessions`, `path_diff`'s split, and the transfer-minutes formula.
+- **Do the weighted strategies reach the edge cases?**
+  - Empty profiles: yes. Hypothesis tries the empty dictionary early.
+  - Ties in the gap's order (same reason and target): yes, they are common.
+  - Removed prerequisites: not shown. The mutations prove the prerequisite and transfer rules are reached, but nothing shows a removal of a prerequisite ever happens in the 100 derandomized examples (minor 3).
+  - Transfer ties: no property checks the tie-break, so whether it is reached doesn't matter yet.
+- **Is `set_hypothesis_home_dir` sound?** Yes.
+  - It lives in `hypothesis.configuration`, and CPython's own test suite calls it.
+  - It wins over `HYPOTHESIS_STORAGE_DIRECTORY` and the `.hypothesis` default, because `storage_directory` checks it first.
+  - The conftest runs it before any test module is imported, which is what matters for the constants cache.
+  - The `atexit` cleanup is redundant beside `TemporaryDirectory`'s own finalizer, but harmless.
+
+**Minor**
+1. Gap and path: weaker than planning §4 and §5. Each item below is a mutation that every property passes.
+   - **Best transfer (§4 rule 4):** nothing checks that an eligible analogue gives a transfer, or that it's the best one: `min(0.6, base × factor)`, ties by name. A `compute_gap` that never transfers passes.
+   - **Targets and reasons (§4 rules 1–2):**
+     - An added skill above the profile's level isn't checked to be an item with target ≥ its level.
+     - Reasons are never checked: the order property reads them from the items, so labelling every item GOAL passes.
+   - **Closure (§4 rule 2):** it runs over every target, but the property checks only the items' prerequisites. Prerequisites of covered targets are unchecked. Fix: each must be an item or covered.
+   - **Dependencies (§5):** only "earlier" is checked, so `depends_on=()` passes. Check rules 1 and 2 directly.
+   - Fix: extend §7, then the tests.
+2. Progress and strategies: weaker than planning §6.
+   - **`carried` is circular:** `test_properties_progress_levels.py:57-61` compares it with `progress()`'s own states, and nothing derives the states from the receipts. `done_minutes` is checked only as half of a partition, so any consistent mislabelling passes. Fix: derive each step's state from §6's State rule (no receipt → TODO, a skip → SKIPPED, rejected → TODO, otherwise DONE), and check the states, `done_minutes` and `carried` against that.
+   - **Off-path receipts:** `receipts_for` draws only the path's keys, so §6's "Receipts whose keys aren't in the path are ignored" never runs, and the `if key in keys` filter at `test_properties_progress.py:99` is dead. Fix: also draw keys that aren't on the path.
+   - **The exact ETA:** `eta` is checked only for `None` and monotonicity. Fix: add `eta(r, d, today) == today + timedelta(days=sessions(r, d))` for `r > 0`.
+3. Nothing shows the strategies reach the rare cases §7 relies on, above all a removed prerequisite, which is what produces `warnings`. Fix: add reach tests with `hypothesis.find`, for example `find(plans(), lambda p: p.gap.warnings)`, plus one for an ADDED item and one for a covered prerequisite. If the packaged data can't produce one, say so in §7.
+
+**What holds**
+- The profile is derandomized, keeps no example database, has no deadline and runs 100 examples.
+- The strategies' overrides never share a skill, as planning §4 rule 1 requires.
+- The path's order-independence property follows from §5's heap key.
+- The README's 3,497 matches the pytest run.
+- Rulings 51 and 52 are in order.
+- D5's shortened line keeps its meaning, and the work log stays at 199 lines.
+
+**Gates** (at `e2a7327`, working tree clean)
+- ruff format: passed (452 files)
+- ruff check: passed
+- mypy: passed (441 files)
+- pytest: passed (3,497 tests)
+- pytest with `GITHUB_ACTIONS=true`: passed (3,497 tests)
+- Commit rules over `b48b912..e2a7327`: passed (5 commits)
+- Lock and guard: your run, both clean.
+
+**User**
+
+> S9c, round 2. Review `e2a7327..73d47f0` on `s9`, 5 commits.
+>
+> - **`e93f363` (planner)** rewrites architecture §7's property list for your three minors:
+>   - **Gap:** targets, reasons, the full closure with covered skills, and the best transfer, each computed in the test.
+>   - **Path:** exact `depends_on`.
+>   - **Progress:** each step's state computed from its receipt, then `done_minutes`, `remaining_minutes` and `carried`; receipts off the path; the exact ETA.
+>   - **Reach tests** with `hypothesis.find`.
+> - **`b3c86a2` and `55fa5c4` (builder)** build them.
+>   - `tests/domain/oracles.py` computes the rules in the test.
+>   - Hypothesis found no counterexample, and `find` reached all five rare cases.
+>   - The five mutations you implied are each caught: a gap that never transfers, every item GOAL, `depends_on` emptied, a rejected receipt DONE, and an ETA off by one day.
+> - **`e9e01bf` (planner):** the builder noticed that planning §4's tie rule didn't say whether names are casefolded. `gap.py` and the oracle both casefold, and the packaged data has no tie; the rule now says "casefolded".
+> - **`73d47f0` (planner):** the README counts 3,506 tests.
+>
+> At `73d47f0` I ran:
+> - `uv sync --locked`, which exited 0;
+> - the guard: "guards: 576 files checked.", exit 0.
+>
+> The repository has no `.hypothesis/`. The 31 property and reach tests take about 20 s.
+>
+> Judge whether each oracle restates its rule faithfully, rather than copying the code under test, and whether the reach tests are sound.
+>
+> Never read `.git/info/*`. Run every gate you can at `73d47f0`, and the commit rules over `b48b912..73d47f0`. Report every finding by severity, nits included. Approve only with zero findings. If you approve, confirm that `b48b912..73d47f0` is ready to push.
+
+→ `shell`
+
+```
+command: git status --short --branch; git log --format='--- %h %s%n%b' e2a7327..73d47f0; git diff --stat e2a7327..73d47f0
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+## s9...origin/main [ahead 10]
+--- 73d47f0 docs: count the 3,506 tests the README names
+
+--- e9e01bf docs(specs): break a transfer tie by the casefolded name
+S9c's builder found that planning section 4 didn't say whether a
+transfer tie compares names casefolded. gap.py casefolds, and so does
+the property's oracle; the packaged data has no tie, but the rule now
+says which order applies.
+
+Decision: D4
+
+--- 55fa5c4 test(domain): compute progress from the receipts, and reach rare cases
+Receipts are drawn for keys off the path too, and progress must be the
+same without them. Each step's state, the done and remaining minutes,
+the exact ETA and the carried steps are checked against §6's State rule
+worked out in the test. test_properties_reach.py uses hypothesis.find to
+show that the strategies produce a warning, an ADDED item, a
+PREREQUISITE item, a covered prerequisite and a transfer.
+
+Decision: D4
+
+--- b3c86a2 test(domain): compute the gap's and the path's rules in the test
+The gap properties now check each target and added level, the reason of
+every item, the prerequisites of covered skills, and the transfer
+itself, computed from the catalog's analogues by rule 4. The path's
+depends_on is compared exactly with what the planning spec's
+"Dependencies" lists, worked out in tests/domain/oracles.py.
+
+Decision: D4
+
+```
+
+… 22 more lines
+
+→ `shell`
+
+```
+command: git diff e2a7327..73d47f0 -- docs README.md .worklog
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+diff --git a/README.md b/README.md
+index cda3bfc..4046140 100644
+--- a/README.md
++++ b/README.md
+@@ -18,7 +18,7 @@ the evals. A badge in the corner names each capability as it appears.
+ | Stack | **Python 3.13**: uv, Typer + Rich, SQLite through `sqlite3`, pydantic-ai |
+ | Interface | A CLI you run inside your practice repo, plus a git post-commit hook |
+ | LLM | Claude Sonnet 5.5, falling back to Claude Haiku 5.5; every command works without a key |
+-| Checks | ruff, mypy `--strict`, 3,497 tests with no network, property tests, and CI on every push |
++| Checks | ruff, mypy `--strict`, 3,506 tests with no network, property tests, and CI on every push |
+ 
+ **The examiner's verdict on a commit**, citing the lines it judged:
+ 
+diff --git a/docs/specs/2026-12-06-receipts-architecture.md b/docs/specs/2026-12-06-receipts-architecture.md
+index 886fd20..99355f7 100644
+--- a/docs/specs/2026-12-06-receipts-architecture.md
++++ b/docs/specs/2026-12-06-receipts-architecture.md
+@@ -1050,28 +1050,50 @@ overwriting the file, and a missing folder; no goal; and an empty path.
+     an exam pending or not, and a skip or not. Profiles and overrides draw mostly from the goals'
+     skills, their prerequisites and the transfer pairs: drawn evenly from the graph's 100 skills,
+     they would rarely reach the prerequisite and transfer rules.
+-  - **Gap** (planning §4): each item's `current` is the profile's level and its `target` is above
+-    it; no skill is in two items, nor in both the items and `covered`; a removed skill is in
+-    neither; each goal target above the profile's level, unless removed, is an item whose target
+-    is at least the goal's; for each item `s` and each prerequisite `p` of it that wasn't removed,
+-    either `p` is an item whose target is at least `min(2, s.target)`, or `p` is covered and the
+-    profile's level of `p` is at least that; the items are in §4's order; and a transfer's
+-    discount is above 0 and at most 0.6, from a skill the profile holds at level 3 or more.
+-  - **Path** (planning §5): step keys are unique; every key in a step's `depends_on` is an earlier
+-    step's; each item has steps at every level from `current + 1` to its `target`, and no other
+```
+
+… 82 more lines
+
+→ `read`
+
+```
+path: ~/projects/proxify-hackathon-2026/tests/domain/oracles.py
+```
+
+```
+Read file ~/projects/proxify-hackathon-2026/tests/domain/oracles.py, lines 1-83
+1: """The planning rules, worked out again in the tests' own words, to check the domain against."""
+2: 
+3: from collections.abc import Mapping
+4: 
+5: from receipts.domain.gap import Gap, GapItem, Transfer
+6: from receipts.domain.path import LearningPath
+7: from receipts.domain.profile import Profile
+8: from receipts.domain.progress import Proof, ReceiptView, StepState
+9: from tests.domain.strategies import CATALOG, GRAPH
+10: 
+11: _BOOST = {3: 1.0, 4: 1.15, 5: 1.3}
+12: _MAX_DISCOUNT = 0.6
+13: 
+14: 
+15: def expect_transfer(profile: Profile, skill_id: int) -> Transfer | None:
+16:     """Planning §4 rule 4: the highest effective discount from a skill held at level 3 or more."""
+17:     options = [
+18:         Transfer(
+19:             analogue.from_skill,
+20:             level,
+21:             min(_MAX_DISCOUNT, analogue.discount * _BOOST[level]),
+22:             analogue.note,
+23:         )
+24:         for analogue in CATALOG.analogues
+25:         if analogue.to_skill == skill_id and (level := profile.level(analogue.from_skill)) >= 3
+26:     ]
+27:     # A tie goes to the `from` name that sorts first; no two packaged analogues into one skill tie.
+28:     return min(
+29:         options,
+```
+
+… 54 more lines
+
+→ `shell`
+
+```
+command: git diff e2a7327..73d47f0 -- tests
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+diff --git a/tests/domain/oracles.py b/tests/domain/oracles.py
+new file mode 100644
+index 0000000..42a1dbe
+--- /dev/null
++++ b/tests/domain/oracles.py
+@@ -0,0 +1,83 @@
++"""The planning rules, worked out again in the tests' own words, to check the domain against."""
++
++from collections.abc import Mapping
++
++from receipts.domain.gap import Gap, GapItem, Transfer
++from receipts.domain.path import LearningPath
++from receipts.domain.profile import Profile
++from receipts.domain.progress import Proof, ReceiptView, StepState
++from tests.domain.strategies import CATALOG, GRAPH
++
++_BOOST = {3: 1.0, 4: 1.15, 5: 1.3}
++_MAX_DISCOUNT = 0.6
++
++
++def expect_transfer(profile: Profile, skill_id: int) -> Transfer | None:
++    """Planning §4 rule 4: the highest effective discount from a skill held at level 3 or more."""
++    options = [
++        Transfer(
++            analogue.from_skill,
++            level,
++            min(_MAX_DISCOUNT, analogue.discount * _BOOST[level]),
++            analogue.note,
++        )
++        for analogue in CATALOG.analogues
+```
+
+… 396 more lines
+
+→ `grep`
+
+```
+pattern: def find\(|max_examples=2000|settings = settings or|Settings\(settings, suppress
+path: ~/projects/proxify-hackathon-2026/.venv/lib/python3.13/site-packages/hypothesis/core.py
+```
+
+```
+Found 2 matches
+~/projects/proxify-hackathon-2026/.venv/lib/python3.13/site-packages/hypothesis/core.py:
+  Line 2477: def find(
+
+  Line 2488:         settings = Settings(max_examples=2000)
+```
+
+→ `read`
+
+```
+path: ~/projects/proxify-hackathon-2026/.venv/lib/python3.13/site-packages/hypothesis/core.py
+offset: 2477
+limit: 50
+```
+
+```
+Read file ~/projects/proxify-hackathon-2026/.venv/lib/python3.13/site-packages/hypothesis/core.py, lines 2477-2525
+2477: def find(
+2478:     specifier: SearchStrategy[Ex],
+2479:     condition: Callable[[Any], bool],
+2480:     *,
+2481:     settings: Settings | None = None,
+2482:     random: Random | None = None,
+2483:     database_key: bytes | None = None,
+2484: ) -> Ex:
+2485:     """Returns the minimal value from the given strategy ``specifier`` that
+2486:     matches the predicate function ``condition``."""
+2487:     if settings is None:
+2488:         settings = Settings(max_examples=2000)
+2489:     settings = Settings(
+2490:         settings, suppress_health_check=list(HealthCheck), report_multiple_bugs=False
+2491:     )
+2492: 
+2493:     if database_key is None and settings.database is not None:
+2494:         # Note: The database key is not guaranteed to be unique. If not, replaying
+2495:         # of database test cases may fail to reproduce due to being replayed on the
+2496:         # wrong condition.
+2497:         database_key = function_digest(condition)
+2498: 
+2499:     if not isinstance(specifier, SearchStrategy):
+2500:         raise InvalidArgument(
+2501:             f"Expected SearchStrategy but got {specifier!r} of "
+2502:             f"type {type(specifier).__name__}"
+2503:         )
+2504:     specifier.validate()
+2505: 
+```
+
+… 20 more lines
+
+→ `shell`
+
+```
+command: uv run --quiet --script scripts/githooks/commit_msg.py --range b48b912..73d47f0
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+commit-msg: checked 10 commits
+```
+
+→ `shell`
+
+```
+command: uv run --locked ruff format --check .
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+454 files already formatted
+```
+
+→ `shell`
+
+```
+command: uv run --locked ruff check .
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+All checks passed!
+```
+
+→ `shell`
+
+```
+command: uv run --locked mypy
+workdir: ~/projects/proxify-hackathon-2026
+timeout: 300000
+```
+
+```
+Success: no issues found in 443 source files
+```
+
+→ `shell`
+
+```
+command: uv run --locked pytest -q
+workdir: ~/projects/proxify-hackathon-2026
+timeout: 900000
+```
+
+```
+........................................................................ [  2%]
+........................................................................ [  4%]
+........................................................................ [  6%]
+........................................................................ [  8%]
+........................................................................ [ 10%]
+........................................................................ [ 12%]
+........................................................................ [ 14%]
+........................................................................ [ 16%]
+........................................................................ [ 18%]
+........................................................................ [ 20%]
+........................................................................ [ 22%]
+........................................................................ [ 24%]
+........................................................................ [ 26%]
+........................................................................ [ 28%]
+........................................................................ [ 30%]
+........................................................................ [ 32%]
+........................................................................ [ 34%]
+........................................................................ [ 36%]
+........................................................................ [ 39%]
+........................................................................ [ 41%]
+........................................................................ [ 43%]
+........................................................................ [ 45%]
+........................................................................ [ 47%]
+........................................................................ [ 49%]
+........................................................................ [ 51%]
+........................................................................ [ 53%]
+........................................................................ [ 55%]
+........................................................................ [ 57%]
+........................................................................ [ 59%]
+........................................................................ [ 61%]
+```
+
+… 19 more lines
+
+→ `shell`
+
+```
+command: GITHUB_ACTIONS=true uv run --locked pytest -q
+workdir: ~/projects/proxify-hackathon-2026
+timeout: 900000
+```
+
+```
+........................................................................ [  2%]
+........................................................................ [  4%]
+........................................................................ [  6%]
+........................................................................ [  8%]
+........................................................................ [ 10%]
+........................................................................ [ 12%]
+........................................................................ [ 14%]
+........................................................................ [ 16%]
+........................................................................ [ 18%]
+........................................................................ [ 20%]
+........................................................................ [ 22%]
+........................................................................ [ 24%]
+........................................................................ [ 26%]
+........................................................................ [ 28%]
+........................................................................ [ 30%]
+........................................................................ [ 32%]
+........................................................................ [ 34%]
+........................................................................ [ 36%]
+........................................................................ [ 39%]
+........................................................................ [ 41%]
+........................................................................ [ 43%]
+........................................................................ [ 45%]
+........................................................................ [ 47%]
+........................................................................ [ 49%]
+........................................................................ [ 51%]
+........................................................................ [ 53%]
+........................................................................ [ 55%]
+........................................................................ [ 57%]
+........................................................................ [ 59%]
+........................................................................ [ 61%]
+```
+
+… 19 more lines
+
+→ `shell`
+
+```
+command: git status --short
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+(no output, exit code 0)
+```
+
+**Verdict: fix first.** I found 2 minors and 1 nit. Every gate I could run passed, and no `.hypothesis/` folder appeared. The three round-1 minors are fixed.
+
+**Do the oracles restate the rules or copy the code?** They restate them. Each one works from the planning spec's wording, not from the code's structure:
+- **`expect_transfer`** follows §4 rule 4 directly: the candidates held at level 3 or more, `min(0.6, base × boost)`, the highest discount, ties to the casefolded `from` name, and `None` when there is no candidate. Its discount uses the same expression, so the equality check on floats is exact.
+- **`expect_dependencies`** follows §5's "Dependencies":
+  - rule 1 is `keys[position - 1]`, which is the previous template at the same level or else the last step of the level below;
+  - rule 2 goes through the prerequisites in graph order and skips one at or below the prerequisite's `current`.
+
+  It builds the keys from the `slug:level:template` form itself, so it checks that form too.
+- **`expect_states`** follows §6's State rule word for word, including the first TODO turned NEXT. `carried`, the minutes and the ETA are now checked against it rather than against `progress()`'s own states.
+- **The reasons property and the off-path receipts property** are exact.
+
+**Minor**
+1. Gap targets have only a lower bound, and `required_by` is never checked. I missed both in round 1, and found them while checking the new oracles.
+   - **Targets:** the target property checks "at least that level", and nothing caps it. A `compute_gap` that adds 1 to every goal target passes every property: the path just grows to match, and the reasons, closure and order checks all still hold. Rules 1 and 2 give the target exactly: the largest of the goal's target, the added level, and `min(2, t)` for each dependent with target `t`.
+   - **`required_by`:** §4 rule 3 says it lists, sorted by name, the recorded dependents of a PREREQUISITE item, and is empty otherwise. No property checks it.
+   - Fix (§7, then the tests): add `expect_targets(profile, goal, overrides)` to `oracles.py`, a work queue in the spec's own words, and compare each item's target exactly. Check `required_by` for PREREQUISITE items against the items and covered skills that list it as a prerequisite, and that it is empty otherwise.
+2. The reach tests don't show what the properties' runs see. `hypothesis.find` defaults to `max_examples=2000` (`core.py:2488`), 20 times the profile's 100.
+   - A case `find` reaches by example 1,500 can still be missing from every property run.
+   - There is also no reach test for "a covered skill that has a prerequisite", which the new covered-closure property depends on.
+   - Fix: pass `settings=settings(max_examples=100)` to each `find`, so a reach test fails when the properties' budget wouldn't see the case, and add the covered-skill case.
+
+**Nit**
+1. Architecture §7, the Reach bullet: it says "A case the packaged data can't produce is named here instead", but names none. The oracle's comment and `e9e01bf` both say the packaged data has no transfer tie. Fix: name the tie there, and say S2's unit tests cover it.
+
+**What holds**
+- Receipts off the path change nothing, and the `if key in keys` filter is now exercised.
+- The exact ETA (`today + sessions(...)` days) is pinned.
+- Planning §4's tie rule now says the names are casefolded, which matches `gap.py`.
+- The README's 3,506 matches the pytest run.
+
+**Gates** (at `73d47f0`, working tree clean)
+- ruff format: passed (454 files)
+- ruff check: passed
+- mypy: passed (443 files)
+- pytest: passed (3,506 tests)
+- pytest with `GITHUB_ACTIONS=true`: passed (3,506 tests)
+- Commit rules over `b48b912..73d47f0`: passed (10 commits)
+- Lock and guard: your run, both clean.
+
+**User**
+
+> S9c, round 3. Review `73d47f0..818fe13` on `s9`, 3 commits.
+>
+> - **`3525d9d` (planner):** the spec, for your minors and the nit.
+>   - §7 pins each item's target to rules 1 and 2's work queue, and adds `required_by`.
+>   - The reach tests use `settings(max_examples=100)` and add a covered skill with a prerequisite.
+>   - The Reach bullet names the transfer tie that the data can't produce, and says `tests/domain/test_gap_transfer.py` covers it. Two tests there pin the tie: by name, and without regard to case.
+> - **`e03dd5f` (builder):**
+>   - `expect_targets` and `expect_required_by` in `tests/domain/oracles.py`. Dependents are sorted by casefolded name, as `gap.py` does.
+>   - A check that the items and covered skills together are exactly the computed targets.
+>   - All six reach cases found within 100 examples.
+>   - Mutations, each reverted:
+>     - every goal target +1 is caught only by the exact-target property;
+>     - `required_by` filled for a GOAL item is caught;
+>     - `required_by` sorted backwards is caught.
+> - **`818fe13` (planner):** the README counts 3,509 tests.
+>
+> At `818fe13` I ran:
+> - `uv sync --locked`, which exited 0;
+> - the guard: "guards: 576 files checked.", exit 0.
+>
+> There is no `.hypothesis/`. The 34 property and reach tests take about 25 s.
+>
+> Never read `.git/info/*`. Run every gate you can at `818fe13`, and the commit rules over `b48b912..818fe13`. Report every finding by severity, nits included. Approve only with zero findings. If you approve, confirm that `b48b912..818fe13` is ready to push.
+
+→ `shell`
+
+```
+command: git status --short --branch; git log --format='--- %h %s%n%b' 73d47f0..818fe13; git diff 73d47f0..818fe13
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+## s9...origin/main [ahead 13]
+--- 818fe13 docs: count the 3,509 tests the README names
+
+--- e03dd5f test(domain): pin gap targets and required_by, hold reach to 100 runs
+oracles.py now computes every target with rules 1 and 2's work queue,
+and the dependents of a prerequisite sorted by casefolded name, as
+gap.py sorts them. The gap properties compare each item's target
+exactly, the covered skills, and required_by, empty unless the item is
+a PREREQUISITE. The reach tests pass find the properties' own budget of
+100 examples, and add a covered skill that has a prerequisite.
+
+Decision: D4
+
+--- 3525d9d docs(specs): pin each gap target exactly, and hold reach to 100 runs
+The S9c review found that a gap target was checked only from below, so
+a gap that raised every target passed, and that required_by went
+unchecked. Section 7 now has the test compute each target with rules 1
+and 2's work queue, and check required_by. The reach tests use the
+properties' own budget of 100 examples, reach a covered skill with a
+prerequisite, and name the transfer tie the data can't produce.
+
+Decision: D4
+
+diff --git a/README.md b/README.md
+index 4046140..7e06506 100644
+--- a/README.md
++++ b/README.md
+@@ -18,7 +18,7 @@ the evals. A badge in the corner names each capability as it appears.
+ | Stack | **Python 3.13**: uv, Typer + Rich, SQLite through `sqlite3`, pydantic-ai |
+ | Interface | A CLI you run inside your practice repo, plus a git post-commit hook |
+```
+
+… 202 more lines
+
+→ `grep`
+
+```
+pattern: def test_.*tie|casefold|case
+path: ~/projects/proxify-hackathon-2026/tests/domain/test_gap_transfer.py
+```
+
+```
+Found 2 matches
+~/projects/proxify-hackathon-2026/tests/domain/test_gap_transfer.py:
+  Line 77: def test_a_tie_goes_to_the_source_whose_name_sorts_first(
+
+  Line 90: def test_a_tie_compares_names_without_regard_to_case(graph: SkillGraph, catalog: Catalog) -> None:
+```
+
+→ `grep`
+
+```
+pattern: required_by|casefold
+path: ~/projects/proxify-hackathon-2026/src/receipts/domain/gap.py
+```
+
+```
+Found 11 matches
+~/projects/proxify-hackathon-2026/src/receipts/domain/gap.py:
+  Line 55:     required_by: tuple[int, ...]
+
+  Line 70: def _casefold_name(graph: SkillGraph, skill_id: int) -> str:
+
+  Line 71:     """Return the casefolded name that the gap sorts skills by."""
+
+  Line 72:     return graph[skill_id].name.casefold()
+
+  Line 80:     name_key = partial(_casefold_name, graph)
+
+  Line 90:     required_by, warnings, removed_prerequisites = _add_prerequisites(
+
+  Line 102:         dependents = required_by.get(skill_id, set()) if reason is Reason.PREREQUISITE else set()
+
+  Line 132:     required_by: dict[int, set[int]] = {}
+
+  Line 149:             required_by.setdefault(prerequisite_id, set()).add(skill_id)
+
+  Line 155:     return required_by, warnings, removed_prerequisites
+
+  Line 175:         key=lambda option: (-option.discount, _casefold_name(graph, option.from_skill)),
+```
+
+→ `shell`
+
+```
+command: uv run --quiet --script scripts/githooks/commit_msg.py --range b48b912..818fe13
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+commit-msg: checked 13 commits
+```
+
+→ `shell`
+
+```
+command: uv run --locked ruff format --check .
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+454 files already formatted
+```
+
+→ `shell`
+
+```
+command: uv run --locked ruff check .
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+All checks passed!
+```
+
+→ `shell`
+
+```
+command: uv run --locked mypy
+workdir: ~/projects/proxify-hackathon-2026
+timeout: 300000
+```
+
+```
+Success: no issues found in 443 source files
+```
+
+→ `shell`
+
+```
+command: uv run --locked pytest -q
+workdir: ~/projects/proxify-hackathon-2026
+timeout: 900000
+```
+
+```
+........................................................................ [  2%]
+........................................................................ [  4%]
+........................................................................ [  6%]
+........................................................................ [  8%]
+........................................................................ [ 10%]
+........................................................................ [ 12%]
+........................................................................ [ 14%]
+........................................................................ [ 16%]
+........................................................................ [ 18%]
+........................................................................ [ 20%]
+........................................................................ [ 22%]
+........................................................................ [ 24%]
+........................................................................ [ 26%]
+........................................................................ [ 28%]
+........................................................................ [ 30%]
+........................................................................ [ 32%]
+........................................................................ [ 34%]
+........................................................................ [ 36%]
+........................................................................ [ 38%]
+........................................................................ [ 41%]
+........................................................................ [ 43%]
+........................................................................ [ 45%]
+........................................................................ [ 47%]
+........................................................................ [ 49%]
+........................................................................ [ 51%]
+........................................................................ [ 53%]
+........................................................................ [ 55%]
+........................................................................ [ 57%]
+........................................................................ [ 59%]
+........................................................................ [ 61%]
+```
+
+… 19 more lines
+
+→ `shell`
+
+```
+command: GITHUB_ACTIONS=true uv run --locked pytest -q
+workdir: ~/projects/proxify-hackathon-2026
+timeout: 900000
+```
+
+```
+........................................................................ [  2%]
+........................................................................ [  4%]
+........................................................................ [  6%]
+........................................................................ [  8%]
+........................................................................ [ 10%]
+........................................................................ [ 12%]
+........................................................................ [ 14%]
+........................................................................ [ 16%]
+........................................................................ [ 18%]
+........................................................................ [ 20%]
+........................................................................ [ 22%]
+........................................................................ [ 24%]
+........................................................................ [ 26%]
+........................................................................ [ 28%]
+........................................................................ [ 30%]
+........................................................................ [ 32%]
+........................................................................ [ 34%]
+........................................................................ [ 36%]
+........................................................................ [ 38%]
+........................................................................ [ 41%]
+........................................................................ [ 43%]
+........................................................................ [ 45%]
+........................................................................ [ 47%]
+........................................................................ [ 49%]
+........................................................................ [ 51%]
+........................................................................ [ 53%]
+........................................................................ [ 55%]
+........................................................................ [ 57%]
+........................................................................ [ 59%]
+........................................................................ [ 61%]
+```
+
+… 19 more lines
+
+→ `shell`
+
+```
+command: git status --short
+workdir: ~/projects/proxify-hackathon-2026
+```
+
+```
+(no output, exit code 0)
+```
+
+**Verdict: approve.** I found nothing in this round, and every gate I could run passed, so `b48b912..818fe13` is ready to push. No `.hypothesis/` folder appeared, and the working tree is clean.
+
+**The new oracles restate the rules**
+- **`expect_targets`** follows §4 rules 1 and 2 in order:
+  - it starts from the goal's targets, raises each added skill to the larger level, and drops the removed skills;
+  - its work queue sets `need = min(2, target)` and re-queues a prerequisite whenever its target rises.
+
+  Targets only ever rise, so the queue's order doesn't change the result. The property compares the items and the covered skills against these targets exactly. That is the check that catches the "every goal target +1" mutation.
+- **`expect_required_by`** follows §4 rule 3. Every target passes through the queue at least once, so a prerequisite's dependents are exactly the targets that list it, covered targets included. The removed skills never become targets, so they never count. The property expects an empty tuple for every item that isn't a PREREQUISITE.
+- **The tie note** in the Reach bullet is accurate: `tests/domain/test_gap_transfer.py:77` and `:90` pin the tie by name and without regard to case, and `gap.py` casefolds in both its sorts.
+
+**The reach tests are sound.**
+- The `settings(max_examples=100)` object is built at module import, after `tests/domain/conftest.py` has loaded the profile, so it inherits the derandomized profile with no database.
+- `find`'s seed differs from each property's, so reaching a case within 100 examples is a proxy for what the property runs see, but a fair one at the same budget.
+- The new case, a covered skill that has a prerequisite, backs the covered-closure property.
+
+**Gates** (at `818fe13`)
+- ruff format: passed (454 files)
+- ruff check: passed
+- mypy: passed (443 files)
+- pytest: passed (3,509 tests, which matches the README)
+- pytest with `GITHUB_ACTIONS=true`: passed (3,509 tests)
+- Commit rules over `b48b912..818fe13`: passed (13 commits)
+- Lock and guard: your run at `818fe13`, both clean.
+
+S9's "Done when" box stays unticked until CI passes on the push.

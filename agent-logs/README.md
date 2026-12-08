@@ -11,7 +11,9 @@ each one's agent, model and parent. `scripts/agent_logs/` made them from opencod
   - [01](01-hackathon-go-beyond-your-stack.md) wrote the PRD, the specs and the build plan, and ran
     slices S1 to S3 and S4's build;
   - [15](15-continuing-a-stalled-plan-from-prior-session.md) took over when the first one stopped,
-    and ran S4's review to S8.
+    and ran S4's review to S9. S9, on the last night, closed three gaps that an assessment of
+    the entry against the brief named: CI runs the hackathon guards, the examiner has a circuit
+    breaker and a daily token budget, and property tests check the planning rules.
 - **Each slice** of the [build plan](../docs/plans/2026-12-06-receipts-build.md):
   1. A fresh Sonnet 5.5 builder worked from the specs alone.
   2. An Opus 5.5 reviewer checked the range read-only and reported every finding.
@@ -49,8 +51,11 @@ each one's agent, model and parent. `scripts/agent_logs/` made them from opencod
   conventions. Every one of those calls is dropped whole, with its output, so nothing from that
   codebase is in these logs.
 - **Research into other entries:** before choosing the idea, the planner listed other teams'
-  repositories, searched them, and read their public READMEs. Those calls are left out, so no
-  other codebase's text is in this repository.
+  repositories, searched them, and read their public READMEs. On the last day, four subagents read
+  public entries and scored them against the brief, to compare this one. Those calls are left out,
+  and the four sessions keep only their titles, so no other codebase's text is in this repository.
+- **The video's link.** The demo video is also on YouTube, unlisted, and that link goes only to
+  the judges. The calls and the review rounds that named it are left out.
 - **Any tool call that touched a private name,** with its output.
 - **The privacy review's findings.** Before these logs were published, a fresh reviewer searched
   every transcript for anything private and read around each hit, over several rounds, and the

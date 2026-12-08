@@ -58,3 +58,10 @@
 | 54 | [Build S7e part 2 detectors](54-build-s7e-part-2-detectors.md) | general | anthropic/claude-sonnet-5-5 | 15 |
 | 55 | [Review S7e range](55-review-s7e-range.md) | reviewer | anthropic/claude-opus-5-5 | 15 |
 | 56 | [Privacy review of agent logs](56-privacy-review-of-agent-logs.md) | reviewer | anthropic/claude-opus-5-5 | 15 |
+| 57 | [Assess entries batch A](57-assess-entries-batch-a.md) | general | anthropic/claude-sonnet-5-5 | 15 |
+| 58 | [Assess entries batch B](58-assess-entries-batch-b.md) | general | anthropic/claude-sonnet-5-5 | 15 |
+| 59 | [Assess entries batch C](59-assess-entries-batch-c.md) | general | anthropic/claude-sonnet-5-5 | 15 |
+| 60 | [Assess entries batch D](60-assess-entries-batch-d.md) | general | anthropic/claude-sonnet-5-5 | 15 |
+| 61 | [Build S9a CI guards](61-build-s9a-ci-guards.md) | general | anthropic/claude-sonnet-5-5 | 15 |
+| 62 | [Build S9b examiner limits](62-build-s9b-examiner-limits.md) | general | anthropic/claude-sonnet-5-5 | 15 |
+| 63 | [Build S9c property tests](63-build-s9c-property-tests.md) | general | anthropic/claude-sonnet-5-5 | 15 |
