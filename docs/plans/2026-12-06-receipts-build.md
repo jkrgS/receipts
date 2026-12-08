@@ -293,7 +293,7 @@ Specs: architecture §6 (E3 and E5) and §8; evidence §4 and §6 (`parse_github
   with `--no-llm` included
 - [x] E5: `parse_github_repo` and `build_commit_link`, `service/exporting.py`, `receipts export`
   with `cli/render/exports.py`, and its tests
-- [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
+- [x] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
   findings, and CI is green after the owner pushes
 
 #### S7d Evals. `Decision: D7`
