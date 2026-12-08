@@ -8,7 +8,7 @@ really shows the skill, and asks you to explain it.
 Built for the Proxify hackathon "Go beyond your stack" ([the brief](docs/challenge/README.md)).
 
 **The demo video** (2:53):
-[receipts-demo.mp4](https://github.com/jkrgS/receipts/releases/download/v1.0.0/receipts-demo.mp4), a
+[receipts-demo.mp4](https://github.com/jkrgS/receipts/releases/download/v0.1.0/receipts-demo.mp4), a
 terminal recording of a real run, with the real examiner: Maya's week, a model call that times out
 and is retried, the hook, `defend`, and the evals.
 
