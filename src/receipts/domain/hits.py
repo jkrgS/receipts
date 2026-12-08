@@ -34,7 +34,7 @@ class StoredHit(Hit):
 
 def build_permalink(remote_url: str | None, hit: Hit) -> str | None:
     """Return a GitHub link to the hit's lines at its commit, or None if there is none to give."""
-    repo = _read_github_repo(remote_url)
+    repo = parse_github_repo(remote_url)
     if repo is None or not hit.path:
         return None
     owner, name = repo
@@ -46,6 +46,15 @@ def build_permalink(remote_url: str | None, hit: Hit) -> str | None:
     return f"https://github.com/{owner}/{name}/blob/{hit.commit_sha}/{quote(hit.path)}#{lines}"
 
 
+def build_commit_link(remote_url: str | None, sha: str) -> str | None:
+    """Return a GitHub link to the commit, or None when the remote isn't on GitHub."""
+    repo = parse_github_repo(remote_url)
+    if repo is None:
+        return None
+    owner, name = repo
+    return f"https://github.com/{owner}/{name}/commit/{sha}"
+
+
 def number_lines(line_start: int, lines: Sequence[str], added: Collection[int]) -> list[str]:
     """Number an excerpt's lines from `line_start`, marking with `+` those the commit added."""
     return [
@@ -54,7 +63,7 @@ def number_lines(line_start: int, lines: Sequence[str], added: Collection[int]) 
     ]
 
 
-def _read_github_repo(remote_url: str | None) -> tuple[str, str] | None:
+def parse_github_repo(remote_url: str | None) -> tuple[str, str] | None:
     """Read the owner and repository from a remote on github.com, in URL or scp-style form."""
     if not remote_url:
         return None

@@ -2,7 +2,13 @@ from datetime import UTC, datetime
 
 import pytest
 
-from receipts.domain.hits import Hit, build_permalink, number_lines
+from receipts.domain.hits import (
+    Hit,
+    build_commit_link,
+    build_permalink,
+    number_lines,
+    parse_github_repo,
+)
 
 SHA = "a" * 40
 BASE = f"https://github.com/maya/practice/blob/{SHA}"
@@ -105,3 +111,46 @@ def test_number_lines_widens_past_four_digits_and_accepts_no_added_lines() -> No
 
 def test_number_lines_of_nothing_is_empty() -> None:
     assert number_lines(1, [], {1}) == []
+
+
+@pytest.mark.parametrize(
+    "remote",
+    [
+        pytest.param("https://github.com/maya/practice.git/", id="https"),
+        pytest.param("git@github.com:maya/practice.git", id="scp-style"),
+        pytest.param("HTTPS://GitHub.COM/maya/practice", id="host-in-any-case"),
+    ],
+)
+def test_parse_github_repo_reads_the_owner_and_the_repository(remote: str) -> None:
+    assert parse_github_repo(remote) == ("maya", "practice")
+
+
+@pytest.mark.parametrize(
+    "remote",
+    [
+        pytest.param(None, id="no-remote"),
+        pytest.param("", id="blank"),
+        pytest.param("https://gitlab.com/maya/practice.git", id="another-host"),
+        pytest.param("https://github.com/maya/practice/tree/main", id="deeper-path"),
+    ],
+)
+def test_parse_github_repo_reads_nothing_from_other_remotes(remote: str | None) -> None:
+    assert parse_github_repo(remote) is None
+
+
+def test_a_github_remote_links_the_commit() -> None:
+    link = build_commit_link("git@github.com:Maya/Practice.git", SHA)
+
+    assert link == f"https://github.com/Maya/Practice/commit/{SHA}"
+
+
+@pytest.mark.parametrize(
+    "remote",
+    [
+        pytest.param(None, id="no-remote"),
+        pytest.param("https://gitlab.com/maya/practice.git", id="another-host"),
+        pytest.param("/srv/practice", id="local-path"),
+    ],
+)
+def test_other_remotes_give_no_commit_link(remote: str | None) -> None:
+    assert build_commit_link(remote, SHA) is None
