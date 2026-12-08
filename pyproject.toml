@@ -67,10 +67,11 @@ addopts = "-q --strict-markers -m 'not eval'"
 markers = ["eval: examiner evals against the real model; opt in with -m eval"]
 
 [tool.coverage.run]
-source = ["receipts"]
+source = ["receipts", "scripts", "evals"]
 branch = true
 
 [tool.coverage.report]
 fail_under = 98
 skip_covered = true
 show_missing = true
+exclude_also = ["if __name__ == .__main__.:"]
