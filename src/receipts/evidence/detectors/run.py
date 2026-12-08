@@ -6,9 +6,10 @@ from bisect import bisect_left, bisect_right
 from collections.abc import Collection, Iterator
 
 from receipts.domain.hits import Hit
-from receipts.evidence._diff import FileChange
+from receipts.evidence._diff import Commit, FileChange
 from receipts.evidence.detectors.files import is_dockerfile
 from receipts.evidence.detectors.framework import (
+    COMMIT_REGISTRY,
     REGISTRY,
     Detector,
     FileContext,
@@ -48,6 +49,23 @@ def run_file(change: FileChange, text: str) -> Iterator[Hit]:
             for match in registered.find(context):
                 if lines := _pick_lines(match, substantive):
                     yield _make_hit(registered, change, context, match, lines, added)
+
+
+def run_commit(commit: Commit) -> Iterator[Hit]:
+    """Yield a hit, on line 1, for each commit detector that the commit's subject satisfies."""
+    for registered in COMMIT_REGISTRY.values():
+        if registered.matches(commit.subject):
+            yield Hit(
+                detector=registered.id,
+                commit_sha=commit.sha,
+                committed_at=commit.committed_at,
+                path="",
+                line_start=1,
+                line_end=1,
+                symbol=commit.sha,
+                excerpt=redact(commit.subject),
+                added=(1,),
+            )
 
 
 def _make_hit(

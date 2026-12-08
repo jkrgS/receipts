@@ -1,7 +1,7 @@
 """The detector types, their registry, and the decorator that fills it."""
 
 import ast
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
 
@@ -48,7 +48,20 @@ class Detector:
         return any(fnmatchcase(path, glob) or fnmatchcase(name, glob) for glob in self.paths)
 
 
+type SubjectTest = Callable[[str], bool]
+
+
+@dataclass(frozen=True, slots=True)
+class CommitDetector:
+    """A pattern a commit's subject can show."""
+
+    id: str
+    description: str
+    matches: SubjectTest
+
+
 REGISTRY: dict[str, Detector] = {}
+COMMIT_REGISTRY: dict[str, CommitDetector] = {}
 
 
 def detector(
@@ -57,10 +70,25 @@ def detector(
     """Register the decorated finder under `id`, and return it unchanged."""
 
     def register(find: Finder) -> Finder:
-        if id in REGISTRY:
-            raise ValueError(f"detector {id!r} is registered twice")
+        _refuse_repeat(REGISTRY, id)
         globs = (paths,) if isinstance(paths, str) else paths
         REGISTRY[id] = Detector(id, description, globs, find)
         return find
 
     return register
+
+
+def commit_detector(id: str, *, description: str) -> Callable[[SubjectTest], SubjectTest]:
+    """Register the decorated subject test under `id`, and return it unchanged."""
+
+    def register(matches: SubjectTest) -> SubjectTest:
+        _refuse_repeat(COMMIT_REGISTRY, id)
+        COMMIT_REGISTRY[id] = CommitDetector(id, description, matches)
+        return matches
+
+    return register
+
+
+def _refuse_repeat(registry: Mapping[str, object], id: str) -> None:
+    if id in registry:
+        raise ValueError(f"detector {id!r} is registered twice")

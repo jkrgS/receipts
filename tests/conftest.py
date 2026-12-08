@@ -13,7 +13,7 @@ from receipts.catalog.loader import load_catalog, load_graph
 from receipts.domain.catalog import Catalog
 from receipts.domain.profile import Profile, SkillLevel
 from receipts.domain.skills import SkillGraph
-from receipts.evidence.detectors import REGISTRY, Detector
+from receipts.evidence.detectors import COMMIT_REGISTRY, REGISTRY, CommitDetector, Detector
 from receipts.service.session import Session
 from receipts.settings import Settings
 from receipts.store.store import Store
@@ -113,6 +113,16 @@ def empty_registry() -> Iterator[dict[str, Detector]]:
     yield REGISTRY
     REGISTRY.clear()
     REGISTRY.update(saved)
+
+
+@pytest.fixture
+def empty_commit_registry() -> Iterator[dict[str, CommitDetector]]:
+    """The commit detector registry, emptied for the test and refilled afterwards."""
+    saved = dict(COMMIT_REGISTRY)
+    COMMIT_REGISTRY.clear()
+    yield COMMIT_REGISTRY
+    COMMIT_REGISTRY.clear()
+    COMMIT_REGISTRY.update(saved)
 
 
 @pytest.fixture

@@ -1,6 +1,7 @@
 """Detectors: patterns in the code a commit added; importing this package registers them all."""
 
 from receipts.evidence.detectors import (
+    commits,
     databases,
     fastapi,
     infra,
@@ -12,22 +13,29 @@ from receipts.evidence.detectors import (
     testing,
 )
 from receipts.evidence.detectors.framework import (
+    COMMIT_REGISTRY,
     REGISTRY,
+    CommitDetector,
     Detector,
     FileContext,
     Finder,
     Match,
+    commit_detector,
     detector,
 )
-from receipts.evidence.detectors.run import build_context, run_file
+from receipts.evidence.detectors.run import build_context, run_commit, run_file
 
 __all__ = [
+    "COMMIT_REGISTRY",
     "REGISTRY",
+    "CommitDetector",
     "Detector",
     "FileContext",
     "Finder",
     "Match",
     "build_context",
+    "commit_detector",
+    "commits",
     "databases",
     "detector",
     "fastapi",
@@ -35,6 +43,7 @@ __all__ = [
     "notes",
     "python",
     "rest",
+    "run_commit",
     "run_file",
     "services",
     "sql",
