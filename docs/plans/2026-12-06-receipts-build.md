@@ -622,3 +622,8 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     whole, through its end line; and the check looks for the account name in any case. The
     review's worry that the fixtures invented keys didn't hold: real exports carry a compaction's
     `status` and `reason`, and a failed call's `error` as an object with a `message`.
+43. **S8a, day 5:** the second round reversed one choice of the first. Every list line is trimmed,
+    the denylist's included, so a denylist with CRLF endings still matches; the check skill's
+    `grep -f` reads its lines as they are, and a `#` in a denylist line is part of the name. A tool
+    output part that is neither text nor a file shows as `[left out]`, and a shape error names its
+    field and what it should be, such as `info.time.created is not a time`.
