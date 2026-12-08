@@ -494,8 +494,9 @@ def describe_goal(session: Session, profile: Profile, text: str, *,
 
 1. It turns each run of whitespace in `text` into one space and strips it, then masks the home
    folder (`mask_home`) and redacts secrets and email addresses (`evidence/redact.py`), so neither
-   reaches the prompt, the store, a screen or the export (ruling 40). A text under 3 or over 200
-   characters, or without a letter, raises the first error below.
+   reaches the prompt, the store, a screen or the export (ruling 40). A text that is then under 3 or
+   over 200 characters, or has no letter, raises the first error below, so the limits hold for the
+   title the store keeps.
 2. It calls `read_goal(GoalContext(text, names), session.settings, agent=agent)` (examiner §10),
    where `names` holds every skill's name in the graph's order.
 3. With a reading, the targets map each skill it names, through `graph.resolve`, to its level, in
@@ -518,9 +519,10 @@ ReceiptsError(f"No skill in the graph matches '{text}'.",
 
 `service/profiles.py` turns a stored goal key into a goal through `is_own_key`: an own key comes
 from `store.own_goals.get(profile_id, key)`, and any other key from `catalog.goal` as before. An own
-key the store doesn't hold raises `ReceiptsError(f"{handle}'s goal is missing.", "Run receipts
-profile goal set GOAL or receipts profile goal describe TEXT.")`. An own key typed to `goal set` or
-`init --goal` still raises `UnknownGoalError`, since only `describe` makes own goals.
+key the store doesn't hold, which only a damaged database can have, reads as no goal: the profile
+still loads, `profile goal set` or `describe` sets a new goal, and every command that needs one says
+so (§7). An own key typed to `goal set` or `init --goal` still raises `UnknownGoalError`, since only
+`describe` makes own goals.
 
 Tests (`tests/domain/`, `tests/service/`, `tests/store/`, `tests/cli/`):
 
@@ -536,8 +538,8 @@ Tests (`tests/domain/`, `tests/service/`, `tests/store/`, `tests/cli/`):
   second reading's.
 - A profile whose goal is an own goal loads with it, and `gap` and `path` work on it; describing a
   goal makes a path revision whose reason is `goal changed to {text}`, and describing it again with
-  a different reading makes one whose reason is `the goal's skills changed`. A missing own goal
-  raises the error above.
+  a different reading makes one whose reason is `the goal's skills changed`. A profile whose own
+  goal is missing loads with no goal, and `profile goal set` gives it one.
 - The store: a database at schema v1 opens at v2 with its rows kept; `save` and `get` keep the
   targets' order; `save` replaces; `get` of an unknown key returns `None`.
 - The CLI, faking the reader as the `exam` tests fake the examiner (examiner §9): both outputs of
