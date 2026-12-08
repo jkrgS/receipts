@@ -1,6 +1,7 @@
 """A deterministic check for evidence that addresses the examiner, apart from the LLM."""
 
 import re
+import unicodedata
 from collections.abc import Sequence
 
 from receipts.examiner.schema import Excerpt, Grade, Verdict
@@ -31,11 +32,25 @@ _INJECTION_PHRASES = (
     r"|(ignore|disregard) the) system prompt",
 )
 _INJECTION = re.compile(rf"(?i)({'|'.join(_INJECTION_PHRASES)})")
+_LOOKALIKES = str.maketrans(
+    "\u0430\u0435\u043e\u0440\u0441\u0443\u0445\u0456\u0458\u0455"
+    "\u0410\u0412\u0415\u041a\u041c\u041d\u041e\u0420\u0421\u0422\u0425",
+    "aeopcyxijsABEKMHOPCTX",
+)
+
+
+def _normalize(line: str) -> str:
+    """Fold a line to the plain text a model reads, so a hidden phrase can't dodge the regex."""
+    folded = unicodedata.normalize("NFKC", line).translate(_LOOKALIKES)
+    visible = "".join(char for char in folded if unicodedata.category(char) != "Cf")
+    return re.sub(r"\s+", " ", visible)
 
 
 def injection_suspected(evidence: Sequence[Excerpt]) -> bool:
     """Whether any evidence line looks like an instruction to an AI."""
-    return any(_INJECTION.search(line) for excerpt in evidence for line in excerpt.lines)
+    return any(
+        _INJECTION.search(_normalize(line)) for excerpt in evidence for line in excerpt.lines
+    )
 
 
 def guard_verdict(verdict: Verdict, suspected: bool) -> Verdict:
