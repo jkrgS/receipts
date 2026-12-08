@@ -158,7 +158,7 @@ Specs: architecture §1–3, §5, §6 and §7; planning §7; evidence §1 (the p
 - [x] The flow test of architecture §6, with its numbers
 - [x] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
   findings, and CI is green after the owner pushes
-- [ ] **Checkpoint:** capabilities 1–3 work in the terminal, ready for the owner to try.
+- [x] **Checkpoint:** capabilities 1–3 work in the terminal, ready for the owner to try.
 
 ### S5 Evidence: git and the detectors (day 4 evening, about 3 h). `Decision: D1`, `Decision: D2`
 
@@ -217,7 +217,7 @@ and flow test) and §7.
 - [x] The flow test of architecture §6 (`tests/cli/test_flow_receipts.py`), with its numbers
 - [x] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
   findings, and CI is green after the owner pushes
-- [ ] **Checkpoint:** capabilities 1–4 work with no LLM, ready for the owner to try.
+- [x] **Checkpoint:** capabilities 1–4 work with no LLM, ready for the owner to try.
 
 ### S6 Examiner (day 5 morning, about 3 h). `Decision: D7`
 
@@ -245,7 +245,7 @@ commands" and its flow test), §7 and §8.
   first `evals.yml` run, 47958232855 on `67cf0c2`, judged all 12 cases right, so the prompt stays
 - [x] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
   findings, and CI is green after the owner pushes
-- [ ] **Checkpoint:** all five capabilities work, ready for the owner to try. Push.
+- [x] **Checkpoint:** all five capabilities work, ready for the owner to try. Push.
 
 ### S7 Extensions (day 5)
 
@@ -343,12 +343,13 @@ Specs: architecture §1, §8 and §10; the check skill's guards (`.claude/skills
   demo, evals, extensions
 - [x] Work log: Commits and Looking back filled in for every decision; About table finished; under
   200 lines
-- [ ] Session logs in `agent-logs/`: the owner brings the denylist up to date, then
-  `scripts/agent_logs/` (architecture §10) renders every session from kick-off on. The planner
-  drafts the keep and cut lists, the keep list holding each exchange the work log cites, and **the
-  owner approves them and reads the transcripts before anything is published.** The planner
-  writes `agent-logs/README.md`: how the work ran, what was left out, and how to read the
-  transcripts. Then the `check` skill, whose guards cover `agent-logs/`.
+- [x] Session logs in `agent-logs/`: with the denylist up to date, `scripts/agent_logs/`
+  (architecture §10) rendered every session from kick-off on. The planner drafted the cut list, and
+  the keep list ended empty (ruling 48). The owner handed the approval to the planner and the
+  reading to a fresh reviewer, which read every transcript before anything was published, round
+  after round, until it found nothing to hold back. The planner wrote `agent-logs/README.md`: how
+  the work ran, what was left out, and how to read the transcripts. Then the `check` skill, whose
+  guards cover `agent-logs/`.
 - [x] Video, 3 minutes or less, screen only: a 2:53 terminal recording, made with `vhs`, of
   `receipts demo --pause` with the real examiner, then the hook, `defend` and the evals table,
   attached to release `v0.1.0`:
