@@ -589,10 +589,11 @@ Choices made while building, a short paragraph each. Real decisions also go in t
 37. **S7d, day 5:** `f2ee6a8` made both permission files deny local eval runs. The second review
     found the patterns too wide, refusing any commit message that starts with "eval", and too
     narrow, missing an empty mark expression and `-o addopts=`, which drop the `not eval` filter.
-    They became `*pytest*-m*eval*` and `*python*-m evals*`, and `eval_keys` puts the keys back only
-    when a run's mark expression is exactly `eval`, so only an explicit eval run reaches the model.
-    The table also shows when the guard changed a verdict, so a model that misses the false alarm's
-    missing expiry can't hide behind the guard.
+    They became `*pytest* -m*eval*`, `*python*-m evals*` and `*PYTEST_ADDOPTS*`, and `eval_keys`
+    puts the keys back only when a run's mark expression is exactly `eval`. A glob can't close every
+    route: a config file whose `addopts` selects the marker still would, and only an agent shell
+    without the key closes them all. The table also shows when the guard changed a verdict, so a
+    model that misses the false alarm's missing expiry can't hide behind the guard.
 38. **S7e prep, day 5:** evidence §2 shows a commit citation as `commit {sha[:7]}`, but a stored
     verdict keeps only a path, a line and a quote. `8041e07` gives `CitedLine` a `commit`, which
     the views fill from the hits the exam or the question read, choosing the commit hit whose

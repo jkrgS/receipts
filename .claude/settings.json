@@ -54,8 +54,9 @@
       "Bash(git replace *)",
       "Bash(git update-ref *)",
       "Bash(gh repo delete *)",
-      "Bash(*pytest*-m*eval*)",
-      "Bash(*python*-m evals*)"
+      "Bash(*pytest* -m*eval*)",
+      "Bash(*python*-m evals*)",
+      "Bash(*PYTEST_ADDOPTS*)"
     ]
   }
 }
