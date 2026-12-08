@@ -79,6 +79,12 @@ TRY = "try:\n    call()\nexcept {}:\n    pass\n"
             "from .openai import APIError\n" + TRY.format("APIError"), [], id="relative-import"
         ),
         pytest.param("import anthropic\n" + TRY.format("Exception"), [], id="the-import-alone"),
+        pytest.param("import openai as oa\n" + TRY.format("oa.APIError"), [], id="aliased-package"),
+        pytest.param(
+            "import anthropic as a\n" + TRY.format("(ValueError, a.APIError)"),
+            [],
+            id="aliased-package-in-a-tuple",
+        ),
         pytest.param(TRY.format("openai_helpers.Error"), [], id="longer-package-name"),
         pytest.param(TRY.format("myopenai.APIError"), [], id="longer-prefix"),
         pytest.param(

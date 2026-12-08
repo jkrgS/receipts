@@ -50,6 +50,37 @@ from tests.evidence.detectors.cases import find_spans, find_symbols
             [],
             id="with-a-call-as",
         ),
+        pytest.param(
+            "def f(conn):\n    with open(p), conn:\n        conn.execute(q)\n",
+            ["f"],
+            id="name-after-another-item",
+        ),
+        pytest.param(
+            "def f(conn):\n    with conn:\n        rows = [conn.execute(q) for q in qs]\n",
+            ["f"],
+            id="execute-in-a-comprehension",
+        ),
+        pytest.param(
+            "def f(conn):\n    with conn:\n        def run():\n            conn.execute(q)\n",
+            [],
+            id="execute-in-a-nested-function",
+        ),
+        pytest.param(
+            "def f(c):\n    with c:\n        async def r():\n            await c.execute(q)\n",
+            [],
+            id="execute-in-a-nested-async-function",
+        ),
+        pytest.param(
+            "def f(conn):\n    with conn:\n        run = lambda: conn.execute(q)\n",
+            [],
+            id="execute-in-a-lambda",
+        ),
+        pytest.param(
+            "def f(conn):\n    with conn:\n        def run():\n            pass\n"
+            "        conn.execute(q)\n",
+            ["f"],
+            id="execute-after-a-nested-function",
+        ),
         pytest.param("def f(conn):\n    conn.execute(q)\n", [], id="execute-outside-a-with"),
         pytest.param(
             "def f(conn):\n    with conn:\n        pass\n    conn.execute(q)\n",

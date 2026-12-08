@@ -41,6 +41,17 @@ def texts(source: str) -> list[str]:
             'conn.executescript("CREATE TABLE t (a)")', ["CREATE TABLE t (a)"], id="script"
         ),
         pytest.param('db.cursor().execute("SELECT 1")', ["SELECT 1"], id="on-a-call-result"),
+        pytest.param('h = lambda c: c.execute("SELECT 1")', ["SELECT 1"], id="in-a-lambda"),
+        pytest.param('class K:\n    r = conn.execute("SELECT 1")', ["SELECT 1"], id="in-a-class"),
+        pytest.param(
+            'sql = "A"\nh = lambda c: c.execute(sql)', ["A"], id="module-name-in-a-lambda"
+        ),
+        pytest.param(
+            'sql = "A"\nh = lambda sql: c.execute(sql)', [], id="lambda-parameter-hides-the-name"
+        ),
+        pytest.param(
+            'class K:\n    sql = "A"\n    r = conn.execute(sql)', ["A"], id="class-name-in-a-class"
+        ),
         pytest.param('execute("SELECT 1")', [], id="a-function-not-a-method"),
         pytest.param('conn.run("SELECT 1")', [], id="another-method"),
         pytest.param("conn.execute()", [], id="no-argument"),

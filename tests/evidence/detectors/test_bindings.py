@@ -33,6 +33,30 @@ def resolve_at_call(source: str, name: str = "x") -> int | None:
         pytest.param("x = 1\nx += 1\nprobe()\n", None, id="augmented"),
         pytest.param("probe()\n", None, id="never-bound"),
         pytest.param("def f():\n    x = 1\nprobe()\n", None, id="another-function-binds-it"),
+        pytest.param("x = 1\nh = lambda: probe()\n", 1, id="lambda-falls-back-to-module"),
+        pytest.param(
+            "def f():\n    x = 2\n    return lambda: probe()\n", 2, id="lambda-sees-the-function"
+        ),
+        pytest.param("x = 1\nh = lambda x: probe()\n", None, id="lambda-parameter-hides-module"),
+        pytest.param(
+            "def f():\n    x = 2\n    return lambda *x: probe()\n",
+            None,
+            id="lambda-star-parameter-hides-function",
+        ),
+        pytest.param("x = 1\nh = lambda a: lambda b: probe()\n", 1, id="nested-lambda"),
+        pytest.param(
+            "x = 1\nh = lambda x: lambda b: probe()\n", None, id="outer-lambda-parameter-hides"
+        ),
+        pytest.param("x = 1\nclass K:\n    probe()\n", 1, id="class-body-falls-back-to-module"),
+        pytest.param("x = 1\nclass K:\n    x = 2\n    probe()\n", 2, id="class-binding-wins"),
+        pytest.param(
+            "class K:\n    x = 2\n    def f(self):\n        probe()\n",
+            None,
+            id="method-never-sees-the-class",
+        ),
+        pytest.param(
+            "x = 1\nclass K:\n    x = 2\n    h = lambda: probe()\n", 2, id="lambda-in-a-class-body"
+        ),
     ],
 )
 def test_a_name_resolves_to_the_value_it_is_bound_to_once(

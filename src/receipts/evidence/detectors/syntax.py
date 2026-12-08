@@ -86,9 +86,7 @@ def get_route_verb(call: ast.Call) -> str:
 def list_route_calls(function: Function) -> list[ast.Call]:
     """Return the decorator calls of a function that invoke an HTTP verb's method."""
     return [
-        decorator
-        for decorator in function.decorator_list
-        if isinstance(decorator, ast.Call) and get_route_verb(decorator) in HTTP_VERBS
+        decorator for decorator in function.decorator_list if calls_method(decorator, *HTTP_VERBS)
     ]
 
 
@@ -114,7 +112,10 @@ def map_scopes(tree: ast.Module) -> dict[int, str]:
     return {id(node): scope for node, scope in walk_scoped(tree)}
 
 
-def walk_own_nodes(scope: ast.Module | Definition | ast.Lambda) -> Iterator[ast.AST]:
+type Scope = ast.Module | Definition | ast.Lambda | ast.With | ast.AsyncWith
+
+
+def walk_own_nodes(scope: Scope) -> Iterator[ast.AST]:
     """Yield the nodes of a body, never entering a nested function, class or lambda."""
     body = scope.body
     stack: list[ast.AST] = list(reversed(body)) if isinstance(body, list) else [body]

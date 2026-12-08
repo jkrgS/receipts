@@ -2,10 +2,10 @@
 
 import ast
 from collections import defaultdict
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from functools import partial
 
-from receipts.evidence.detectors.syntax import FUNCTIONS, Function, walk_own_nodes
+from receipts.evidence.detectors.syntax import FUNCTIONS, Definition, walk_own_nodes
 
 type Reader[T] = Callable[[ast.expr], T | None]
 type Resolver[T] = Callable[[str], T | None]
@@ -15,12 +15,31 @@ type Bindings[T] = dict[str, list[T | None]]
 def walk_bound[T](tree: ast.Module, read: Reader[T]) -> Iterator[tuple[ast.AST, Resolver[T]]]:
     """Yield each node of a scope's own body with a resolver from a name to its read value."""
     module = _collect_bindings(tree, read)
-    functions = (node for node in ast.walk(tree) if isinstance(node, FUNCTIONS))
-    for scope in (tree, *functions):
+    scopes = (
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef)
+    )
+    for scope in (tree, *scopes):
         local = module if scope is tree else _collect_bindings(scope, read)
         resolve: Resolver[T] = partial(_resolve, local, module)
-        for node in walk_own_nodes(scope):
-            yield node, resolve
+        yield from _walk_lambdas(walk_own_nodes(scope), resolve)
+
+
+def _walk_lambdas[T](
+    nodes: Iterable[ast.AST], resolve: Resolver[T]
+) -> Iterator[tuple[ast.AST, Resolver[T]]]:
+    """Yield each node with the resolver, and a lambda's body with one its parameters shadow."""
+    for node in nodes:
+        yield node, resolve
+        if isinstance(node, ast.Lambda):
+            hidden = partial(_resolve_unhidden, set(_list_parameters(node.args)), resolve)
+            yield from _walk_lambdas(walk_own_nodes(node), hidden)
+
+
+def _resolve_unhidden[T](hidden: set[str], resolve: Resolver[T], name: str) -> T | None:
+    """Return what the outer resolver gives for a name, unless a parameter hides it."""
+    return None if name in hidden else resolve(name)
 
 
 def _resolve[T](local: Bindings[T], module: Bindings[T], name: str) -> T | None:
@@ -29,14 +48,12 @@ def _resolve[T](local: Bindings[T], module: Bindings[T], name: str) -> T | None:
     return values[0] if len(values) == 1 else None
 
 
-def _collect_bindings[T](scope: ast.Module | Function, read: Reader[T]) -> Bindings[T]:
+def _collect_bindings[T](scope: ast.Module | Definition, read: Reader[T]) -> Bindings[T]:
     """Map each name a scope binds to its bindings: a value `read` makes, or None for any other."""
     bound: defaultdict[str, list[T | None]] = defaultdict(list)
-    if not isinstance(scope, ast.Module):
-        args = scope.args
-        for arg in (*args.posonlyargs, *args.args, *args.kwonlyargs, args.vararg, args.kwarg):
-            if arg is not None:
-                bound[arg.arg].append(None)
+    if isinstance(scope, FUNCTIONS):
+        for name in _list_parameters(scope.args):
+            bound[name].append(None)
     nodes = list(walk_own_nodes(scope))
     values = {
         id(target): read(value) for node in nodes for target, value in _find_plain_assignments(node)
@@ -48,6 +65,12 @@ def _collect_bindings[T](scope: ast.Module | Function, read: Reader[T]) -> Bindi
             for name in _list_declared_names(node):
                 bound[name].append(None)
     return dict(bound)
+
+
+def _list_parameters(args: ast.arguments) -> list[str]:
+    """Return the names of every parameter of a function or lambda."""
+    every = (*args.posonlyargs, *args.args, *args.kwonlyargs, args.vararg, args.kwarg)
+    return [arg.arg for arg in every if arg is not None]
 
 
 def _find_plain_assignments(node: ast.AST) -> Iterator[tuple[ast.Name, ast.expr]]:

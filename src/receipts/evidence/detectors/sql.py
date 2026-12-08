@@ -12,6 +12,7 @@ from receipts.evidence.detectors.syntax import (
     match_calls,
     match_statement,
     order_matches,
+    walk_own_nodes,
     walk_scoped,
 )
 
@@ -85,5 +86,5 @@ def _is_guarded_execute(node: ast.AST) -> TypeGuard[ast.With | ast.AsyncWith]:
     return (
         isinstance(node, ast.With | ast.AsyncWith)
         and any(isinstance(item.context_expr, ast.Name) for item in node.items)
-        and any(calls_method(inner, "execute") for stmt in node.body for inner in ast.walk(stmt))
+        and any(calls_method(inner, "execute") for inner in walk_own_nodes(node))
     )
