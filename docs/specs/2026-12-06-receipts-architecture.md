@@ -1174,13 +1174,14 @@ addopts = "-q --strict-markers -m 'not eval'"
 markers = ["eval: examiner evals against the real model; opt in with -m eval"]
 
 [tool.coverage.run]                                     # from S10b
-source = ["receipts"]
+source = ["receipts", "scripts", "evals"]
 branch = true
 
 [tool.coverage.report]
 fail_under = 98
 skip_covered = true
 show_missing = true
+exclude_also = ["if __name__ == .__main__.:"]
 ```
 
 - No `authors` field: the `check` skill flags email addresses.
@@ -1188,10 +1189,13 @@ show_missing = true
 - `scripts/` and `scripts/githooks/` are packages too, so mypy and the tests see
   `scripts.githooks.commit_msg` under one name; `pythonpath = ["."]` lets the tests import it.
 - `eval` tests run only with `-m eval`, which overrides the `-m` in `addopts`.
-- From S10b, `pytest --cov` measures the package's statements and branches, and pytest-cov fails
-  the run when the total falls under `fail_under` (ruling 56). Only CI's tests step, and the check
-  skill's "tests as CI" gate that mirrors it, pass `--cov`; a plain `pytest` stays as fast as
-  before. `.coverage` is already in `.gitignore`.
+- From S10b, `pytest --cov` measures the statements and branches of the package, `scripts/` and
+  `evals/`, everything but the tests, and pytest-cov fails the run when the total falls under
+  `fail_under` (ruling 56). The `if __name__ == "__main__":` lines that start a module as a script
+  don't count, since the tests call `main()` itself. Only CI's tests step, and the check skill's
+  "tests as CI" gate that mirrors it, pass `--cov`: a partial run, such as `pytest tests/domain`,
+  would fall under the floor, and a plain `pytest` stays as fast as before. `.coverage` is already
+  in `.gitignore`.
 
 ## 9. Git hooks and CI
 

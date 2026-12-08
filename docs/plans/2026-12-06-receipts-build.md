@@ -743,7 +743,8 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     variable that way, and an address to the grader needs its colon for the same reason. The
     fallback model is measured alone, with no fallback behind it, so its own accuracy shows rather
     than the pair's.
-56. **S10b, day 5 night:** CI holds coverage at 98%, with branches counted. The suite measured 99%
-    when the floor went in, so the floor catches a real drop without failing on noise. Only CI's
-    tests step and the check skill's "tests as CI" gate measure it, so a plain `pytest` stays as
-    fast as before.
+56. **S10b, day 5 night:** CI holds coverage at 98%, with branches counted, over the package,
+    `scripts/` and `evals/`: everything but the tests. The suite measured 99% when the floor went
+    in, so the floor catches a real drop without failing on noise. Only CI's tests step and the
+    check skill's "tests as CI" gate measure it: a partial run would fall under the floor, and a
+    plain `pytest` stays as fast as before.
