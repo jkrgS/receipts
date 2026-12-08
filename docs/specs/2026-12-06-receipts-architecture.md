@@ -1267,7 +1267,8 @@ It fails closed: whatever it can't place, read or check is left out, or stops th
   and `agent-logs-cut`. Each must exist, empty allowed, and a missing one stops the run, so a
   forgotten cut list can't publish what it was meant to hold back. The denylist holds one name per
   line, as the check skill reads it; the other two hold one id per line, a message's (`msg_…`) or a
-  tool call's (`toolu_…`). Blank lines are skipped, and a `#` starts a note to the line's end.
+  tool call's (`toolu_…`). Blank lines are skipped. In the keep and cut lists a `#` starts a note to
+  the line's end; the denylist is read as the check skill reads it, each line literal.
 - **Curation** (`curate.py`) comes first. The logs show the build, not the arrangements between
   the owner and the planner.
   - In a top-level session, one with no `parentID`, these are left out unless the keep list holds
@@ -1277,7 +1278,8 @@ It fails closed: whatever it can't place, read or check is left out, or stops th
     with its output. The cut list wins over the keep list. The planner's tool calls that read the
     session exports, the lists or its own notes go there.
   - A message of a type the tool doesn't show, such as opencode's shell, skill and
-    location-switch messages, or a type opencode adds later, is left out.
+    location-switch messages, or a type opencode adds later, is left out. So is an assistant's
+    part of an unknown type, and a compaction that isn't completed.
   - Everything else stays: each subagent's session whole, and in a top-level session the
     planner's other tool calls, the subagents' reports and the agent and model switches.
   - An id in either list that no exported session holds stops the run with exit 1, naming the id,
@@ -1329,17 +1331,21 @@ It fails closed: whatever it can't place, read or check is left out, or stops th
 - **Index.** `sessions.md`, a table of the sessions in order (number, title linked to its
   transcript, agent, model, parent's number), with `[`, `]` and `|` escaped. `README.md` beside it
   is written by hand in S8, and the script never touches it. A run first removes the files an
-  earlier run wrote: `sessions.md`, and each file named as a transcript is, two or more digits, a
-  `-`, then lowercase letters, digits and `-`, and `.md`.
+  earlier run wrote: `sessions.md`, and each file named as a transcript is, two or three digits, a
+  `-`, then lowercase letters, digits and `-`, and `.md`, so a hand-written `2026-notes.md` stays.
 - **Check.** Before writing anything, it runs the email, home-path, secret and denylist patterns,
   and the account name in any case, over everything it would write, file names included. When one
   still matches, it writes nothing and exits 1, naming the session, or the index, and the kind of
-  pattern, never the text matched.
+  pattern, never the text matched. An account named `user` would make every run refuse, since the
+  `<user>` marker holds it: the tool fails closed.
 - **Messages.** A run that succeeds prints `Wrote {n} transcripts to {out}.`, with the home folder
   shown as `~`. Any failure, to find git or opencode, to export, to parse an export whose shape
   doesn't match, to read a list or to write, ends the run with one `agent-logs: {reason}` line on
-  stderr, naming the session where there is one, and exit 1, never a traceback. A write that fails
-  partway leaves part of a run behind, which the next run replaces.
+  stderr, naming the session where there is one, and exit 1, never a traceback. A shape that doesn't
+  match reads `{session}: the export is not shaped like a session ({field} is not text)`, and a list
+  that can't be read `cannot read {file} ({the error's class})`. A missing account name, and a text
+  that can't be written as UTF-8, end the run the same way, before any file is removed. A write that
+  fails partway leaves part of a run behind, which the next run replaces.
 - `agent-logs/` is a record, not prose, so the Markdown width rule of `tests/test_conventions.py`
   skips it, as it skips the starter kit; `docs/conventions.md` says so.
 
