@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 from dataclasses import dataclass, replace
+from datetime import datetime
 
 from pydantic_ai import Agent
 from pydantic_ai.models import Model
@@ -11,6 +12,7 @@ from receipts.examiner.agents import build_examiner, build_grader, build_questio
 from receipts.examiner.failures import describe_failure, describe_offline, log_failure
 from receipts.examiner.faults import build_fault_models
 from receipts.examiner.guard import guard_grade, guard_verdict, injection_suspected
+from receipts.examiner.limits import check_limits, read_ledger, record_run
 from receipts.examiner.prompts import render_exam_prompt, render_grade_prompt
 from receipts.examiner.schema import (
     ExamContext,
@@ -33,6 +35,7 @@ class Answer[O]:
     failure: str | None
     failed_models: tuple[str, ...] = ()
     requests: int = 0
+    tokens: int = 0
 
 
 def run_agent[D, O](
@@ -52,6 +55,7 @@ def run_agent[D, O](
         failure=None,
         failed_models=tuple(attempt.model_name for attempt in response.failed_attempts or ()),
         requests=result.usage.requests,
+        tokens=result.usage.total_tokens,
     )
 
 
@@ -75,14 +79,24 @@ def _run_checked[D, O](
     agent: Agent[D, O] | None,
     build: Callable[[Model | str, Model | str | None, ModelSettings], Agent[D, O]],
 ) -> Answer[O]:
-    """Run `agent`, or the agent `build` makes on the configured models, unless offline."""
+    """Run `agent`, or the agent `build` makes on the configured models, unless a limit holds."""
     if (variable := settings.find_missing_key()) is not None:
         return Answer(None, None, describe_offline(variable))
 
     def make_agent() -> Agent[D, O]:
         return agent if agent is not None else build_configured_agent(settings, build)
 
-    return run_agent(make_agent, prompt, deps, settings)
+    ledger = read_ledger(settings.home)
+    if held := check_limits(ledger, settings.llm_daily_tokens, datetime.now().astimezone()):
+        return Answer(None, None, held)
+    answer = run_agent(make_agent, prompt, deps, settings)
+    record_run(
+        settings.home,
+        datetime.now().astimezone(),
+        failed=answer.failure is not None,
+        tokens=answer.tokens,
+    )
+    return answer
 
 
 def examine(

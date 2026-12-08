@@ -6,6 +6,7 @@ from receipts.domain.catalog import Requirement
 from receipts.domain.path import Step
 from receipts.domain.profile import Profile
 from receipts.evidence.detectors import COMMIT_REGISTRY, REGISTRY
+from receipts.examiner.limits import describe_limits
 from receipts.service.planning import PathView, refresh_path
 from receipts.service.session import Session
 
@@ -15,10 +16,11 @@ _TIMES = "\u00d7"
 
 @dataclass(frozen=True, slots=True)
 class StatusView:
-    """The path as it stands, and how far its ETA moved since the last status."""
+    """The path as it stands, how far its ETA moved, and what holds the examiner back."""
 
     view: PathView
     eta_change: int | None
+    examiner: str | None = None
 
 
 def show_status(session: Session, profile: Profile) -> StatusView:
@@ -28,7 +30,7 @@ def show_status(session: Session, profile: Profile) -> StatusView:
     previous, current = profiles.get_last_eta(profile.id), view.progress.eta
     profiles.set_last_eta(profile.id, current)
     change = (current - previous).days if previous is not None and current is not None else None
-    return StatusView(view, change)
+    return StatusView(view, change, describe_limits(session.settings))
 
 
 def describe_proof(step: Step) -> tuple[str, ...]:
