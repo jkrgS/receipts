@@ -10,6 +10,7 @@ from scripts.agent_logs.curate import Call, Item, Left
 # The check skill's own patterns (.claude/skills/check/SKILL.md); a test keeps them identical.
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z0-9.-]+")
 HOME_PATH = re.compile(r"/Users/[A-Za-z0-9._-]+/|/home/[A-Za-z0-9._-]+/")
+USER_FOLDER = re.compile(r"/var/folders/[A-Za-z0-9_+-]+/[A-Za-z0-9_+-]+/")
 SECRET = re.compile(
     r"sk-ant-[A-Za-z0-9_-]{20,}|sk-[A-Za-z0-9]{20,}|gh[pousr]_[A-Za-z0-9]{36,}"
     r"|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|xox[abprs]-[A-Za-z0-9-]{10,}"
@@ -22,6 +23,7 @@ _PRIVATE_KEY = re.compile(
     r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)", re.DOTALL
 )
 _HOME = re.compile(r"/(?:Users|home)/[A-Za-z0-9._-]+")
+_VAR_FOLDERS = re.compile(r"/var/folders/[A-Za-z0-9_+-]+/[A-Za-z0-9_+-]+")
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,8 +61,9 @@ def _mask_email(match: re.Match[str]) -> str:
 
 
 def mask_patterns(text: str, rules: Rules) -> str:
-    """Apply steps 1 to 4: home paths, emails, secrets, then the account name."""
-    text = EMAIL.sub(_mask_email, _HOME.sub("~", text))
+    """Apply steps 1 to 4: home and per-user folders, emails, secrets, then the account name."""
+    text = _VAR_FOLDERS.sub("/var/folders/…", _HOME.sub("~", text))
+    text = EMAIL.sub(_mask_email, text)
     text = SECRET.sub("<secret>", _PRIVATE_KEY.sub("<secret>", text))
     return rules.account.sub("<user>", text) if rules.account else text
 
@@ -97,6 +100,7 @@ def find_leaks(text: str, rules: Rules) -> list[str]:
     found = {
         "email": any(not _is_exempt(_split_address(m[0])[0]) for m in EMAIL.finditer(text)),
         "home path": HOME_PATH.search(text) is not None,
+        "per-user folder": USER_FOLDER.search(text) is not None,
         "secret": SECRET.search(text) is not None,
         "account name": rules.account is not None and rules.account.search(text) is not None,
         "denylisted name": holds_name(text, rules),

@@ -11,6 +11,7 @@ from scripts.agent_logs.scrub import (
     EXEMPT_EMAILS,
     HOME_PATH,
     SECRET,
+    USER_FOLDER,
     build_rules,
     find_leaks,
     scrub_items,
@@ -29,7 +30,9 @@ def test_the_patterns_are_the_check_skills_own() -> None:
     quoted = re.findall(r"-E '([^']*)'", SKILL.read_text(encoding="utf-8"))
     by_start = {next(p for p in quoted if marker in p) for marker in ("sk-ant-", "Users")}
 
-    assert by_start == {SECRET.pattern, f"{EMAIL.pattern}|{HOME_PATH.pattern}"}
+    personal = f"{EMAIL.pattern}|{HOME_PATH.pattern}|{USER_FOLDER.pattern}"
+
+    assert by_start == {SECRET.pattern, personal}
     assert EXEMPT_EMAILS in quoted
 
 

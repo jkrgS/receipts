@@ -2,6 +2,7 @@
 
 HOME = "/" + "Users" + "/"
 LINUX_HOME = "/" + "home" + "/"
+VAR_FOLDERS = "/var" + "/folders/"
 AT = "@"
 SECRETS = {
     "anthropic": "sk-ant-" + "x" * 24,

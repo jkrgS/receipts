@@ -37,10 +37,11 @@ git ls-files -co --exclude-standard | grep -E '\.(js|mjs|cjs|jsx|ts|tsx|php|go|r
 git grep --untracked -n -I -E 'sk-ant-[A-Za-z0-9_-]{20,}|sk-[A-Za-z0-9]{20,}|gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|xox[abprs]-[A-Za-z0-9-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----' | cut -d: -f1,2
 ```
 
-**No personal data:** email addresses (fixtures use `example.com`) and home paths.
+**No personal data:** email addresses (fixtures use `example.com`), home paths, and macOS's
+per-user folders under `/var/folders`, whose names macOS derives from the account.
 
 ```bash
-git grep --untracked -n -I -E '[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z0-9.-]+|/Users/[A-Za-z0-9._-]+/|/home/[A-Za-z0-9._-]+/' | grep -v -E '@example\.(com|org|net)|git@github\.com' | cut -d: -f1,2
+git grep --untracked -n -I -E '[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z0-9.-]+|/Users/[A-Za-z0-9._-]+/|/home/[A-Za-z0-9._-]+/|/var/folders/[A-Za-z0-9_+-]+/[A-Za-z0-9_+-]+/' | grep -v -E '@example\.(com|org|net)|git@github\.com' | cut -d: -f1,2
 ```
 
 **No private names.** `.git/info/denylist` lists names that must never appear, such as other
