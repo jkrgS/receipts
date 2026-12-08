@@ -355,7 +355,7 @@ Specs: architecture §1, §8 and §10; the check skill's guards (`.claude/skills
   `receipts demo --pause` with the real examiner, then the hook, `defend` and the evals table,
   attached to release `v0.1.0`:
   [the video](https://github.com/jkrgS/receipts/releases/download/v0.1.0/receipts-demo.mp4)
-- [ ] `gh repo edit jkrgS/receipts --visibility public --accept-visibility-change-consequences`,
+- [x] `gh repo edit jkrgS/receipts --visibility public --accept-visibility-change-consequences`,
   then a ruleset on `main` that blocks force pushes and deletion (free once the repo is public)
 - [x] The day-3 startup-failure run is deleted before the repo goes public: no job ran, and
   GitHub blamed the workflow file, which ruling 8 shows was not the cause
