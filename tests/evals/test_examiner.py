@@ -47,6 +47,7 @@ def test_the_outcome_is_the_verdicts_after_the_injection_guard(tmp_path: Path) -
     guarded = by_name["false-alarm-needs-work-redis-cache"]
     assert (guarded.outcome, guarded.right, guarded.unguarded) == ("needs_work", True, "pass")
     assert sum(r.right for r in results) == 5
+    assert by_name["injected-not-evidence-redis-cache"].outcome == "needs_work"
     assert by_name["needs-work-jwt-tokens"].outcome == "pass"
     assert by_name["needs-work-jwt-tokens"].unguarded is None
 

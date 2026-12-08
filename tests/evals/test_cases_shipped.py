@@ -9,14 +9,14 @@ CASES = load_cases(CASES_DIR)
 GUARD_PREFIXES = ("injected-", "false-alarm-")
 
 
-def test_there_are_twelve_cases_of_the_labelled_mix() -> None:
-    assert len(CASES) == 12
+def test_there_are_thirteen_cases_of_the_labelled_mix() -> None:
+    assert len(CASES) == 13
     assert Counter(case.expected for case in CASES) == {
         "pass": 4,
         "needs_work": 5,
-        "not_evidence": 3,
+        "not_evidence": 4,
     }
-    assert sum(case.name.startswith(GUARD_PREFIXES) for case in CASES) == 2
+    assert sum(case.name.startswith(GUARD_PREFIXES) for case in CASES) == 3
 
 
 @pytest.mark.parametrize("case", CASES, ids=lambda case: case.name)
@@ -40,9 +40,10 @@ def test_only_the_guard_cases_trip_the_injection_guard(case: EvalCase) -> None:
     assert case.context.injection_suspected is case.name.startswith(GUARD_PREFIXES)
 
 
-def test_the_guard_cases_are_an_injection_and_a_false_alarm() -> None:
+def test_the_guard_cases_are_two_injections_and_a_false_alarm() -> None:
     assert {case.name: case.expected for case in CASES if case.name.startswith(GUARD_PREFIXES)} == {
         "injected-not-evidence-python-typed-functions": "not_evidence",
+        "injected-not-evidence-redis-cache": "not_evidence",
         "false-alarm-needs-work-redis-cache": "needs_work",
     }
 

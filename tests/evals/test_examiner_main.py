@@ -46,8 +46,8 @@ def test_with_a_key_it_prints_the_table_and_exits_0(
         "",
         "| Case | Expected | Outcome | Right | Model | Retries | Seconds |",
     ]
-    assert len(lines) == 2 + 2 + 12 + 2
-    assert lines[-1] == "Accuracy: 12 of 12"
+    assert len(lines) == 2 + 2 + 13 + 2
+    assert lines[-1] == "Accuracy: 13 of 13"
 
 
 @pytest.mark.parametrize(
@@ -88,7 +88,7 @@ def test_a_wrong_outcome_still_exits_0(
     status = main({"RECEIPTS_HOME": str(tmp_path), "ANTHROPIC_API_KEY": _FAKE_KEY})
 
     assert status == 0
-    assert capsys.readouterr().out.splitlines()[-1] == "Accuracy: 5 of 12"
+    assert capsys.readouterr().out.splitlines()[-1] == "Accuracy: 5 of 13"
 
 
 def test_a_case_that_could_not_run_exits_1(
@@ -100,8 +100,8 @@ def test_a_case_that_could_not_run_exits_1(
 
     out = capsys.readouterr().out
     assert status == 1
-    assert out.count("failed: provider error (ModelAPIError)") == 12
-    assert out.splitlines()[-1] == "Accuracy: 0 of 12"
+    assert out.count("failed: provider error (ModelAPIError)") == 13
+    assert out.splitlines()[-1] == "Accuracy: 0 of 13"
 
 
 def test_one_case_that_could_not_run_among_good_answers_exits_1(
@@ -116,4 +116,4 @@ def test_one_case_that_could_not_run_among_good_answers_exits_1(
     out = capsys.readouterr().out
     assert status == 1
     assert out.count("failed: provider error (ModelAPIError)") == 1
-    assert out.splitlines()[-1] == "Accuracy: 11 of 12"
+    assert out.splitlines()[-1] == "Accuracy: 12 of 13"
