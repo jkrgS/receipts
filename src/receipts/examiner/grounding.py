@@ -20,13 +20,13 @@ def norm(text: str) -> str:
 
 
 def find_excerpt(citation: Citation, evidence: Sequence[Excerpt]) -> Excerpt | None:
-    """Return the first excerpt that holds the cited line, or None when none does."""
+    """Return the first excerpt whose cited line holds the quote, or None when none does."""
+    wanted = norm(citation.quote)
     return next(
         (
             excerpt
-            for excerpt in evidence
-            if excerpt.path == citation.path
-            and 0 <= citation.line - excerpt.line_start < len(excerpt.lines)
+            for excerpt in _list_containing(citation, evidence)
+            if wanted in norm(excerpt.lines[citation.line - excerpt.line_start])
         ),
         None,
     )
@@ -36,12 +36,24 @@ def check_citations(citations: Sequence[Citation], evidence: Sequence[Excerpt]) 
     """Return one problem for each citation that is not an exact quote of an evidence line."""
     problems = []
     for citation in citations:
+        if find_excerpt(citation, evidence) is not None:
+            continue
         where = f"{citation.path}:{citation.line}"
-        if (excerpt := find_excerpt(citation, evidence)) is None:
-            problems.append(f"{where} is not in the evidence")
-        elif norm(citation.quote) not in norm(excerpt.lines[citation.line - excerpt.line_start]):
+        if _list_containing(citation, evidence):
             problems.append(f"{where} does not contain {citation.quote!r}")
+        else:
+            problems.append(f"{where} is not in the evidence")
     return problems
+
+
+def _list_containing(citation: Citation, evidence: Sequence[Excerpt]) -> list[Excerpt]:
+    """Return the excerpts on the citation's path that contain its line, in order."""
+    return [
+        excerpt
+        for excerpt in evidence
+        if excerpt.path == citation.path
+        and 0 <= citation.line - excerpt.line_start < len(excerpt.lines)
+    ]
 
 
 def validate_verdict(ctx: RunContext[ExamContext], verdict: Verdict) -> Verdict:

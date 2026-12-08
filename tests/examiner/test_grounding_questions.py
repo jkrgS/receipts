@@ -45,14 +45,15 @@ def test_a_focus_on_a_context_line_is_not_a_line_they_wrote() -> None:
     )
 
 
-def test_a_wrong_quote_on_a_context_line_reports_both_problems_in_order() -> None:
+def test_a_wrong_quote_on_a_context_line_cites_no_excerpt_so_only_the_quote_is_named() -> None:
     question = make_question(make_citation(1, "def sub"))
 
     with pytest.raises(ModelRetry) as error:
         validate_question(make_run_context(_FOCUS_NOT_WRITTEN), question)
 
-    assert error.value.message.endswith(
-        "app/util.py:1 does not contain 'def sub'; app/util.py:1 is not a line they wrote"
+    assert error.value.message == (
+        "Your focus must quote a numbered line they wrote, exactly: "
+        "app/util.py:1 does not contain 'def sub'"
     )
 
 
