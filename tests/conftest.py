@@ -22,7 +22,8 @@ from tests.repos import TempRepo
 from tests.service.maya import add_maya, create_maya
 from tests.service.repos import link_practice
 
-pytest_plugins = ["pytester", "tests.examiner.limits"]  # shared fixtures: key, set_timezone
+# pytester for test_limits_fixtures.py; tests.examiner.limits shares key and set_timezone
+pytest_plugins = ["pytester", "tests.examiner.limits"]
 models.ALLOW_MODEL_REQUESTS = False
 # The render consoles read these once, when `receipts.cli` is imported, so they go first.
 for variable in ("COLUMNS", "TERM"):
