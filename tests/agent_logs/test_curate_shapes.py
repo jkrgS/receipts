@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from scripts.agent_logs.__main__ import ListPaths, run
-from scripts.agent_logs.curate import Message, curate, find_unknown_ids
+from scripts.agent_logs.curate import Left, Message, curate, find_unknown_ids
 from scripts.agent_logs.export import ExportError
 from tests.agent_logs.fakes import assistant, export, fake_exporter, parsed, user
 
@@ -33,6 +33,16 @@ def test_a_message_of_another_shape_is_refused_by_the_curation(
 
     with pytest.raises(ExportError, match=f"^{re.escape(expected)}$"):
         curate(session, frozenset(), frozenset())
+
+
+@pytest.mark.parametrize("kind", ["shell", "skill", "location-switched", "a-type-added-later"])
+@pytest.mark.parametrize("parent", [None, "ses_top"])
+def test_the_text_of_a_message_that_is_never_shown_is_not_read(
+    kind: str, parent: str | None
+) -> None:
+    message = {"id": "msg_x", "type": kind, "text": ["not", "text"], "description": 5}
+
+    assert curate(parsed("ses_x", message, parent=parent), frozenset(), frozenset()) == [Left()]
 
 
 @pytest.mark.parametrize("message", [BAD_MESSAGES[0][1], BAD_MESSAGES[4][1]], ids=["content", "id"])

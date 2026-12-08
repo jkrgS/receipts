@@ -148,12 +148,12 @@ def _switch_note(message: Message) -> str:
 
 def _plain_item(message: Message) -> Item:
     """Show a message that is no assistant's, or leave out one of a type the tool doesn't show."""
-    text = get_str(message, "text")
     match get_str(message, "type"):
         case "user":
-            return Said(text, "User", quoted=True)
+            return Said(get_str(message, "text"), "User", quoted=True)
         case "synthetic":
-            return Said(text, get_str(message, "description") or "Synthetic message")
+            label = get_str(message, "description") or "Synthetic message"
+            return Said(get_str(message, "text"), label)
         case "compaction" if get_str(message, "status") == "completed":
             return Said(get_str(message, "summary"), "Context compacted")
         case "agent-switched" | "model-switched":
