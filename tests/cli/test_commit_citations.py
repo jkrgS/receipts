@@ -58,6 +58,20 @@ def test_verify_shows_a_verdict_that_cites_a_commit_with_that_commits_sha(
     assert f"    Cited commit {shas[-1][:7]}: {LATEST}" in lines
 
 
+def test_receipt_shows_a_verdict_that_cites_a_commit_with_that_commits_sha(
+    commits: tuple[Path, list[str]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    home, shas = commits
+    subject = COMMIT_SUBJECTS[1]
+    citation = Citation(path="", line=1, quote=subject)
+    use_examiner(monkeypatch, make_verdict("needs_work", citations=[citation]))
+    run_cli(home, "verify")
+
+    lines = read_plain(home, "receipt", "git:1")
+
+    assert f"  Cited commit {shas[1][:7]}: {subject}" in lines
+
+
 def test_the_template_question_names_the_commit_and_the_focus_line_reads_as_it(
     commits: tuple[Path, list[str]],
 ) -> None:
