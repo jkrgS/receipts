@@ -611,3 +611,6 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     a fake `git` on `PATH`, the only place git is faked: no real repository makes `git init` fail
     where the demo runs it, and every other test runs real git. Shared descriptions moved to the
     domain, so the export and the CLI word a step, a proof count and an outcome alike.
+41. **Scope, day 5:** architecture §6's command table listed a `receipts doctor` that no slice
+    planned. It leaves the table: `verify`, `exam` and `status` already say when the examiner is
+    offline and why, and the README names the variables a fault or a key needs.

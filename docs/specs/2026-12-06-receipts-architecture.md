@@ -431,7 +431,6 @@ it. Typer checks the numbers: a LEVEL is 1 to 5, `--years` is 0 or more, and dai
 | `receipts hook install [--repo PATH] [--force] \| uninstall [--repo PATH]` | Post-commit hook (E1, evidence §7). |
 | `receipts demo [--dir D] [--pause] [--no-llm]` | Sandbox demo (E3). |
 | `receipts export [--out FILE]` | Proof portfolio (E5). |
-| `receipts doctor` | git version, DB path, whether an LLM key is present (never its value), the active fault. |
 
 STEP is a 1-based position in the current path, a step key, or a unique prefix of one (planning
 §5, "Finding a step"). Exit codes: 0 for success, 1 for `ReceiptsError`, 2 for usage errors (from
