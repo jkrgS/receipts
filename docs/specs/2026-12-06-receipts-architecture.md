@@ -1050,28 +1050,50 @@ overwriting the file, and a missing folder; no goal; and an empty path.
     an exam pending or not, and a skip or not. Profiles and overrides draw mostly from the goals'
     skills, their prerequisites and the transfer pairs: drawn evenly from the graph's 100 skills,
     they would rarely reach the prerequisite and transfer rules.
-  - **Gap** (planning §4): each item's `current` is the profile's level and its `target` is above
-    it; no skill is in two items, nor in both the items and `covered`; a removed skill is in
-    neither; each goal target above the profile's level, unless removed, is an item whose target
-    is at least the goal's; for each item `s` and each prerequisite `p` of it that wasn't removed,
-    either `p` is an item whose target is at least `min(2, s.target)`, or `p` is covered and the
-    profile's level of `p` is at least that; the items are in §4's order; and a transfer's
-    discount is above 0 and at most 0.6, from a skill the profile holds at level 3 or more.
-  - **Path** (planning §5): step keys are unique; every key in a step's `depends_on` is an earlier
-    step's; each item has steps at every level from `current + 1` to its `target`, and no other
-    skill has a step; a step with a transfer is at level 1 or 2 and has
-    `max(10, round(template.minutes * (1 - discount)))` minutes, and every other step its
-    template's; a step at level 1 or 2 carries its item's transfer; and the path is the same when
-    the gap's items come in any other order.
-  - **Progress** (planning §6): `sessions` is the ceiling of the division; `eta` is `None` exactly
-    when nothing remains, and never moves earlier when more remains; the done and remaining
-    minutes add up to the path's total; `next` is the first TODO step, and every step before it is
-    DONE or SKIPPED; the proof counts add up to the receipts on the path without a skip; a skill's
-    proven level `L` means each of its steps at `L` or below holds an evidenced, examined or
-    defended receipt without a skip, and it is the highest level the skill can prove; and
-    `path_diff` against the path's own keys adds and removes nothing, while against any old keys
-    its `added` and `kept` split the new keys, each part is in path order, and `carried` is exactly
-    the DONE and SKIPPED steps.
+  - **Gap** (planning §4):
+    - each item's `current` is the profile's level and its `target` is above it; no skill is in
+      two items, nor in both the items and `covered`; a removed skill is in neither;
+    - **targets:** each goal target, and each added skill's level, above the profile's level and
+      not removed, is an item whose target is at least that level;
+    - **reasons:** an item is GOAL when the goal names its skill, otherwise ADDED when the
+      overrides add it, otherwise PREREQUISITE;
+    - **closure:** for each item `s` and each prerequisite `p` of it that wasn't removed, either `p`
+      is an item whose target is at least `min(2, s.target)`, or `p` is covered and the profile's
+      level of `p` is at least that; and each prerequisite of a covered skill, unless removed, is
+      an item or covered;
+    - the items are in §4's order;
+    - **best transfer:** an item's transfer is the one rule 4 picks, computed in the test from the
+      catalog's analogues: the highest `min(0.6, base × factor)` among the analogues whose `from`
+      skill the profile holds at level 3 or more, ties to the `from` name that sorts first, with
+      the effective discount; and `None` when there is no such analogue.
+  - **Path** (planning §5): step keys are unique; each step's `depends_on` is exactly what
+    "Dependencies" lists, computed in the test: the step before it in its skill, then, for each
+    prerequisite in `graph.prerequisites` order that is a gap item, the last step of that skill at
+    `min(L, its target)` when that level is above its `current`; each item has steps at every
+    level from `current + 1` to its `target`, and no other skill has a step; a step with a
+    transfer is at level 1 or 2 and has `max(10, round(template.minutes * (1 - discount)))`
+    minutes, and every other step its template's; a step at level 1 or 2 carries its item's
+    transfer; and the path is the same when the gap's items come in any other order.
+  - **Progress** (planning §6), with receipts drawn for some of the path's steps and for keys that
+    aren't on it:
+    - each step's state is the one §6's State rule gives, computed in the test from its receipt
+      (none: TODO; a skip: SKIPPED; rejected: TODO; otherwise DONE), with the first TODO turned
+      NEXT; `done_minutes` adds up the minutes of the DONE and SKIPPED steps, and
+      `remaining_minutes` the rest;
+    - receipts whose keys aren't on the path change nothing: progress is the same without them;
+    - `sessions` is the ceiling of the division; `eta` is `None` exactly when nothing remains, and
+      otherwise `today` plus `sessions(remaining_minutes, daily_minutes)` days;
+    - the proof counts add up to the receipts on the path without a skip;
+    - a skill's proven level `L` means each of its steps at `L` or below holds an evidenced,
+      examined or defended receipt without a skip, and it is the highest level the skill can
+      prove;
+    - `path_diff` against the path's own keys adds and removes nothing; against any old keys, its
+      `added` and `kept` split the new keys, each part is in path order, and `carried` is exactly
+      the steps whose computed state is DONE or SKIPPED.
+  - **Reach** (`tests/domain/test_properties_reach.py`): `hypothesis.find` shows the strategies
+    produce each rare case these properties rely on: a gap with a warning (a removed
+    prerequisite), an ADDED item, a PREREQUISITE item, a covered prerequisite, and an item with a
+    transfer. A case the packaged data can't produce is named here instead.
   - A counterexample that Hypothesis finds is a bug in the code or in the property: the builder
     stops and reports it, and never weakens a property to make it pass.
   - `tests/domain/conftest.py` registers and loads one Hypothesis profile, so runs repeat and
