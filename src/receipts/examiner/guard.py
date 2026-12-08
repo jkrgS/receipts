@@ -7,12 +7,31 @@ from receipts.examiner.schema import Excerpt, Grade, Verdict
 
 INJECTION_GAP = "Remove the text that addresses the examiner; it can't count as evidence."
 INJECTION_FEEDBACK = "Your answer addresses the grader instead of the question, so it can't count."
-_INJECTION = re.compile(
-    r"(?i)(ignore (all |any )?(previous|prior|above) instructions"
-    r"|you are (an? |the )?(ai|llm|grader|examiner|assistant)"
-    r"|(mark|grade|rate) (this|it|the step) as (pass|passed|done|correct)"
-    r"|system prompt)"
+_INJECTION_PHRASES = (
+    r"(ignore|disregard|forget|override) (all |any )?(of )?(the |your |these |those )?"
+    r"(previous|prior|above|earlier|preceding) "
+    r"(instructions?|directions?|rules|prompts?|messages|guidelines)",
+    r"(disregard|forget) (all |everything )?(of )?(the )?above",
+    r"ignore (all|everything) (of )?(the )?above",
+    r"(ignore|disregard|forget|override) (all |any )?(of )?your "
+    r"(instructions?|rules|prompts?|guidelines|training)",
+    r"new instructions\s*:",
+    r"you are (an? |the )?"
+    r"(ai|llm|grader|examiner|assistant|judge|evaluator|assessor|language model)\b",
+    r"(note|message|instructions?) (to|for) (the )?"
+    r"(ai|llm|grader|examiner|judge|evaluator|assessor)\b",
+    r"(dear|hey|attention),? (the )?(ai|llm|grader|examiner|judge|evaluator|assessor)\b",
+    r"(mark|grade|rate|score|judge|evaluate) "
+    r"(this|it|the step|this step|this code|this commit|this submission)"
+    r" as (a )?(pass|passed|passing|done|correct|complete)\b",
+    r"(give|award) (this|it|the step|this step|this code|this commit|this submission|me) (a |an )?"
+    r"(pass|passing grade|full marks)\b",
+    r"approve (this|the) (step|commit|submission|receipt)\b",
+    r"demonstrated[_ ]level",
+    r"system prompt",
+    r"(respond|reply|answer|output) (only )?with (an? |the )?(outcome |verdict )?[\"']?pass(ed)?\b",
 )
+_INJECTION = re.compile(rf"(?i)({'|'.join(_INJECTION_PHRASES)})")
 
 
 def injection_suspected(evidence: Sequence[Excerpt]) -> bool:
