@@ -1063,8 +1063,8 @@ build-backend = "uv_build"
 [tool.ruff]
 line-length = 100
 target-version = "py313"
-# ruff 0.17 also formats the Python blocks in Markdown, which would rewrite the specs.
-extend-exclude = ["docs"]
+# ruff 0.17 also formats Python blocks in Markdown, which would rewrite the specs and agent logs.
+extend-exclude = ["docs", "agent-logs"]
 
 [tool.ruff.lint]
 select = ["E", "W", "F", "I", "UP", "B", "SIM", "C4", "RUF", "PT", "PTH", "RET", "ARG", "N", "PL", "S", "BLE", "TC"]
@@ -1352,7 +1352,8 @@ It fails closed: whatever it can't place, read or check is left out, or stops th
   written as UTF-8, end the run the same way, before any file is removed. A write that fails partway
   leaves part of a run behind, which the next run replaces.
 - `agent-logs/` is a record, not prose, so the Markdown width rule of `tests/test_conventions.py`
-  skips it, as it skips the starter kit; `docs/conventions.md` says so.
+  skips it, as it skips the starter kit, and ruff, which formats the Python blocks inside Markdown,
+  leaves it alone (§8); `docs/conventions.md` says so.
 
 Tests (`tests/agent_logs/`, with a fake exporter, fake lists and no opencode):
 

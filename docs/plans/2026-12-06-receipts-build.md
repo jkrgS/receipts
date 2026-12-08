@@ -653,3 +653,7 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     planner's research calls into other entries that the first cut list missed, loops over their
     READMEs, and the planner's reads of its machine's git and shell settings; the cut list now
     holds them, and the transcripts were searched for every repository those calls named.
+47. **Agent logs, day 5:** the last review found that ruff 0.17 formats the Python blocks inside
+    Markdown, so committing the transcripts would have failed CI's format check, and
+    `ruff format .` would have rewritten a record. ruff now excludes `agent-logs/`, as it excludes
+    `docs/`.
