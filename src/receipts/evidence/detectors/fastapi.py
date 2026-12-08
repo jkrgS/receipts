@@ -4,6 +4,7 @@ import ast
 import sys
 from collections.abc import Iterator
 
+from receipts.evidence.detectors.files import is_test_file
 from receipts.evidence.detectors.framework import FileContext, Match, detector
 from receipts.evidence.detectors.syntax import (
     find_routes,
@@ -118,3 +119,10 @@ def find_routers(context: FileContext) -> Iterator[Match]:
     """Match a call of `APIRouter(…)` or `include_router(…)`."""
     if context.tree is not None:
         yield from match_calls(context.tree, "APIRouter", "include_router")
+
+
+@detector("fastapi.test_client", description="a FastAPI TestClient in a test file")
+def find_test_clients(context: FileContext) -> Iterator[Match]:
+    """Match a call of `TestClient(…)` in a test file."""
+    if context.tree is not None and is_test_file(context.path):
+        yield from match_calls(context.tree, "TestClient")
