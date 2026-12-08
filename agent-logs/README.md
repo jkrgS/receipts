@@ -16,8 +16,8 @@ each one's agent, model and parent. `scripts/agent_logs/` made them from opencod
     and a daily token budget, and property tests check the planning rules. S10 closed three more
     that a second assessment named: an injection guard that catches more wordings without flagging a
     learner's own prompts, evals of each model alone, and a coverage floor in CI. S11 closed what a
-    third named without a new video: five more project goals, goals in the learner's own words (E7),
-    a guard that normalizes text before it matches, and a README that plays the video.
+    third named without a new video, five more project goals, goals in the learner's own words (E7)
+    and a README that plays the video, and taught the guard to normalize text before it matches.
 - **Each slice** of the [build plan](../docs/plans/2026-12-06-receipts-build.md):
   1. A fresh Sonnet 5.5 builder worked from the specs alone.
   2. An Opus 5.5 reviewer checked the range read-only and reported every finding.
