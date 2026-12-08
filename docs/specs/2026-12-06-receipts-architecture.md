@@ -1053,8 +1053,12 @@ overwriting the file, and a missing folder; no goal; and an empty path.
   - **Gap** (planning §4):
     - each item's `current` is the profile's level and its `target` is above it; no skill is in
       two items, nor in both the items and `covered`; a removed skill is in neither;
-    - **targets:** each goal target, and each added skill's level, above the profile's level and
-      not removed, is an item whose target is at least that level;
+    - **targets:** each item's target is exactly the one rules 1 and 2 give, computed in the test
+      with their work queue: the largest of the goal's target, the added level, and `min(2, t)`
+      for each dependent with target `t`; and each goal target, and each added skill's level,
+      above the profile's level and not removed, is an item;
+    - **required_by:** a PREREQUISITE item lists, sorted by name, the skills among the targets
+      that name it as a prerequisite; every other item lists none;
     - **reasons:** an item is GOAL when the goal names its skill, otherwise ADDED when the
       overrides add it, otherwise PREREQUISITE;
     - **closure:** for each item `s` and each prerequisite `p` of it that wasn't removed, either `p`
@@ -1090,10 +1094,12 @@ overwriting the file, and a missing folder; no goal; and an empty path.
     - `path_diff` against the path's own keys adds and removes nothing; against any old keys, its
       `added` and `kept` split the new keys, each part is in path order, and `carried` is exactly
       the steps whose computed state is DONE or SKIPPED.
-  - **Reach** (`tests/domain/test_properties_reach.py`): `hypothesis.find` shows the strategies
-    produce each rare case these properties rely on: a gap with a warning (a removed
-    prerequisite), an ADDED item, a PREREQUISITE item, a covered prerequisite, and an item with a
-    transfer. A case the packaged data can't produce is named here instead.
+  - **Reach** (`tests/domain/test_properties_reach.py`): `hypothesis.find`, held to the
+    properties' own budget with `settings(max_examples=100)`, shows the strategies produce each
+    rare case these properties rely on: a gap with a warning (a removed prerequisite), an ADDED
+    item, a PREREQUISITE item, a covered prerequisite, a covered skill that has a prerequisite,
+    and an item with a transfer. The packaged data holds no transfer tie, so no property sees
+    one; S2's unit tests in `tests/domain/test_gap_transfer.py` cover the tie rule.
   - A counterexample that Hypothesis finds is a bug in the code or in the property: the builder
     stops and reports it, and never weakens a property to make it pass.
   - `tests/domain/conftest.py` registers and loads one Hypothesis profile, so runs repeat and
