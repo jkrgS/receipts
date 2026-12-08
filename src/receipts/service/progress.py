@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from receipts.domain.catalog import Requirement
 from receipts.domain.path import Step
 from receipts.domain.profile import Profile
-from receipts.evidence.detectors import REGISTRY
+from receipts.evidence.detectors import COMMIT_REGISTRY, REGISTRY
 from receipts.service.planning import PathView, refresh_path
 from receipts.service.session import Session
 
@@ -38,7 +38,7 @@ def describe_proof(step: Step) -> tuple[str, ...]:
 
 def describe_detector(detector_id: str) -> str:
     """Return a detector's description, or its id when none is registered."""
-    registered = REGISTRY.get(detector_id)
+    registered = REGISTRY.get(detector_id) or COMMIT_REGISTRY.get(detector_id)
     return detector_id if registered is None else registered.description
 
 

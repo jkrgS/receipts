@@ -3,8 +3,9 @@
 from receipts.cli.render import console
 from receipts.cli.render.defenses import print_kept_defense
 from receipts.cli.render.exams import print_verdict
+from receipts.cli.render.hits import describe_hit
 from receipts.cli.render.plans import print_revision_panel
-from receipts.domain.hits import describe_lines, number_lines
+from receipts.domain.hits import number_lines
 from receipts.domain.path import describe_step
 from receipts.domain.receipts import ExamStatus
 from receipts.domain.skills import SkillGraph
@@ -31,7 +32,9 @@ def print_receipt(detail: ReceiptDetail, graph: SkillGraph) -> None:
         print_kept_defense(detail.defense)
     for hit, permalink in zip(detail.hits, detail.permalinks, strict=True):
         console.print()
-        console.print(f"{hit.path}:{describe_lines(hit)} · {hit.detector}")
+        console.print(describe_hit(hit), soft_wrap=True)
+        if not hit.path:
+            continue
         if permalink is not None:
             console.print(permalink, soft_wrap=True)
         for line in number_lines(hit.line_start, hit.excerpt.split("\n"), hit.added):

@@ -95,9 +95,12 @@ def _format_evidence(session: Session, receipt: Receipt, remotes: _Remotes) -> l
         return []
     lines = []
     for hit in session.store.receipts.list_hits(receipt.id):
-        place = _link_code(
-            f"{hit.path}:{describe_lines(hit)}", build_permalink(remotes.get(hit.repo_id), hit)
-        )
+        remote = remotes.get(hit.repo_id)
+        if not hit.path:
+            commit = _link_code(hit.commit_sha[:7], build_commit_link(remote, hit.commit_sha))
+            lines.append(f"- Evidence: commit {commit}: {_clean(hit.excerpt)}")
+            continue
+        place = _link_code(f"{hit.path}:{describe_lines(hit)}", build_permalink(remote, hit))
         lines.append(f"- Evidence: {place} · {describe_detector(hit.detector)}")
     return lines
 
