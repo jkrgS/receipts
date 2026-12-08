@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 
 from receipts.domain.profile import RepoLink
-from receipts.evidence.detectors import run_file
+from receipts.evidence.detectors import run_commit, run_file
 from receipts.evidence.git import GitRepo
 from receipts.service.session import Session
 
@@ -32,10 +32,13 @@ def scan_repo(session: Session, repo: RepoLink) -> ScanReport:
     with git.blobs() as blobs:
         for commit, changes in git.changes(since):
             hits = [
-                hit
-                for change in changes
-                if (text := blobs.read(commit.sha, change.path)) is not None
-                for hit in run_file(change, text)
+                *run_commit(commit),
+                *(
+                    hit
+                    for change in changes
+                    if (text := blobs.read(commit.sha, change.path)) is not None
+                    for hit in run_file(change, text)
+                ),
             ]
             new_hits += session.store.hits.save(repo.id, hits)
             commits += 1
