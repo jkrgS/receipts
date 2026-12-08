@@ -271,8 +271,8 @@ row gives others.
 **AST helpers.** Like every function, each starts with a verb (conventions, "Code style"). In
 `syntax.py`:
 
-- `imports(tree, module) -> bool`: true for `import m`, `import m.x`, `from m import …` and
-  `from m.x import …`.
+- `imports(tree, *modules) -> bool`: true for `import m`, `import m.x`, `from m import …` and
+  `from m.x import …`, for any of the modules.
 - `format_dotted(node) -> str`: a `Name`, an `Attribute`, or the `func` of a `Call`, as `a.b.c`;
   any other node gives `""`.
 - `list_decorators(node) -> list[str]`: the dotted names of a function's or class's decorators; a
@@ -283,6 +283,11 @@ row gives others.
 - `walk_scoped(tree) -> Iterator[tuple[ast.AST, str]]`: every node, with the name of its nearest
   function or class ancestor in the tree, or `<module>`. So a decorator, a default value or an
   annotation belongs to the function it sits on.
+- From S7: `calls_method(node, *names) -> TypeGuard[ast.Call]`, a call of an attribute with one of
+  the names, and `get_receiver(call)`, what that attribute is read from; `map_scopes(tree)`, each
+  node's scope name as `walk_scoped` gives it; `walk_own_nodes(scope)`, the nodes of a module, a
+  function, a class, a lambda or a `with` block that no nested function, class or lambda owns; and
+  `match_imports(tree, *modules)`, each import of one of the modules as a match.
 
 In `sqltext.py`, `find_sql_texts(tree) -> Iterator[tuple[ast.Call, str]]`: each call of a method
 named `execute`, `executemany` or `executescript` whose first argument is SQL text, with that
