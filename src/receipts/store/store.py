@@ -8,6 +8,7 @@ from typing import Self
 from receipts.store.db import connect
 from receipts.store.hits import Hits
 from receipts.store.overrides import Overrides
+from receipts.store.own_goals import OwnGoals
 from receipts.store.paths import Paths
 from receipts.store.profiles import Profiles
 from receipts.store.receipts import Receipts
@@ -25,6 +26,7 @@ class Store:
         self.paths = Paths(connection)
         self.hits = Hits(connection)
         self.receipts = Receipts(connection)
+        self.own_goals = OwnGoals(connection)
 
     @classmethod
     def open(cls, path: Path) -> Self:

@@ -18,6 +18,7 @@ TABLES = {
     "path_steps",
     "receipts",
     "receipt_hits",
+    "own_goals",
 }
 
 
@@ -27,12 +28,35 @@ def list_tables(connection: sqlite3.Connection) -> set[str]:
     return {row[0] for row in rows}
 
 
-def test_connect_creates_the_folder_and_the_v1_schema(tmp_path: Path) -> None:
+def test_connect_creates_the_folder_and_the_v2_schema(tmp_path: Path) -> None:
     connection = connect(tmp_path / "nested" / "receipts.db")
 
     assert list_tables(connection) == TABLES
-    assert connection.execute("PRAGMA user_version").fetchone()[0] == 1
+    assert connection.execute("PRAGMA user_version").fetchone()[0] == 2
     connection.close()
+
+
+def test_a_v1_database_gains_own_goals_and_keeps_its_rows(tmp_path: Path) -> None:
+    old = sqlite3.connect(tmp_path / "receipts.db")
+    old.executescript(f"{db.SCHEMA_V1} PRAGMA user_version = 1;")
+    with old:
+        old.execute(
+            "INSERT INTO profiles (handle, goal_key, created_at, updated_at)"
+            " VALUES ('maya', 'python-backend', 'then', 'then')"
+        )
+        old.execute("INSERT INTO settings (key, value) VALUES ('active_profile', 'maya')")
+    old.close()
+
+    migrated = connect(tmp_path / "receipts.db")
+
+    assert migrated.execute("PRAGMA user_version").fetchone()[0] == 2
+    assert migrated.execute("SELECT handle, goal_key FROM profiles").fetchall()[0][:] == (
+        "maya",
+        "python-backend",
+    )
+    assert migrated.execute("SELECT value FROM settings").fetchone()[0] == "maya"
+    assert migrated.execute("SELECT COUNT(*) FROM own_goals").fetchone()[0] == 0
+    migrated.close()
 
 
 def test_connect_turns_on_foreign_keys_and_named_columns(tmp_path: Path) -> None:
@@ -64,7 +88,7 @@ def test_connect_applies_only_the_pending_migrations(
     connection = connect(tmp_path / "receipts.db")
 
     assert list_tables(connection) == {*TABLES, "extra"}
-    assert connection.execute("PRAGMA user_version").fetchone()[0] == 2
+    assert connection.execute("PRAGMA user_version").fetchone()[0] == 3
     connection.close()
 
 
@@ -82,7 +106,7 @@ def test_a_failing_migration_leaves_no_trace_and_no_lock(
     other = sqlite3.connect(tmp_path / "receipts.db", timeout=0)
     other.execute("BEGIN IMMEDIATE")
     assert list_tables(other) == TABLES
-    assert other.execute("PRAGMA user_version").fetchone()[0] == 1
+    assert other.execute("PRAGMA user_version").fetchone()[0] == 2
     assert "no such table: missing" in str(failure.value)
     other.close()
 

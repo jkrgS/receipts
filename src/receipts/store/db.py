@@ -55,7 +55,14 @@ CREATE TABLE receipt_hits (
   hit_id INTEGER NOT NULL REFERENCES hits(id) ON DELETE CASCADE, PRIMARY KEY (receipt_id, hit_id));
 """
 
-MIGRATIONS: tuple[str, ...] = (SCHEMA_V1,)
+SCHEMA_V2 = """
+CREATE TABLE own_goals (
+  profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE, key TEXT NOT NULL,
+  title TEXT NOT NULL, targets TEXT NOT NULL,
+  created_at TEXT NOT NULL, PRIMARY KEY (profile_id, key));
+"""
+
+MIGRATIONS: tuple[str, ...] = (SCHEMA_V1, SCHEMA_V2)
 
 
 def connect(path: Path) -> sqlite3.Connection:
