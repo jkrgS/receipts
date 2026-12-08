@@ -65,6 +65,7 @@ src/receipts/
     context.py             make_context(): the agents' deps from a step's template and its evidence
     failures.py            describe_failure(), log_failure(): the failure texts and the log; describe_offline() from E4
     guard.py               injection_suspected(), guard_verdict(); guard_grade() from E2
+    limits.py              Ledger, read_ledger(), check_limits(), record_run(), describe_limits(): the breaker and the daily token budget (S9b)
     faults.py              build_fault_models(): FunctionModel fakes behind RECEIPTS_LLM_FAULT
     service.py             Answer, run_agent(), examine(); ask(), grade() from E2; build_configured_agent() from E4: never raise
   store/
@@ -178,6 +179,7 @@ class Settings:
     llm_timeout_s: float        # RECEIPTS_LLM_TIMEOUT, default 45
     fault: Fault | None         # RECEIPTS_LLM_FAULT (see the examiner spec §6)
     exam_mode: ExamMode         # RECEIPTS_EXAM_MODE, default inline; the hook uses background
+    llm_daily_tokens: int = DEFAULT_LLM_DAILY_TOKENS   # RECEIPTS_LLM_DAILY_TOKENS, 300_000 (S9b, examiner §5a)
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] = os.environ) -> Self: ...
@@ -201,6 +203,7 @@ names: `timeout`, `api_error`, `primary_down`, `ungrounded`, `invalid`, `refusal
 | `RECEIPTS_LLM_TIMEOUT` | `45.0` | a finite number of seconds above 0 | "RECEIPTS_LLM_TIMEOUT must be a number of seconds above 0, not '<value>'" |
 | `RECEIPTS_LLM_FAULT` | `None` | a `Fault` value, in any case | "RECEIPTS_LLM_FAULT must be one of timeout, api_error, …, not '<value>'" |
 | `RECEIPTS_EXAM_MODE` | `inline` | an `ExamMode` value, in any case | "RECEIPTS_EXAM_MODE must be one of inline, background, off, not '<value>'" |
+| `RECEIPTS_LLM_DAILY_TOKENS` | `300000` | a whole number above 0, as `int()` reads it | "RECEIPTS_LLM_DAILY_TOKENS must be a whole number above 0, not '<value>'" |
 
 - Values are stripped. A blank value counts as unset, except for `RECEIPTS_FALLBACK_MODEL`.
 - Each error is a `ReceiptsError` with the hint "Unset it to use the default." The model errors
@@ -586,6 +589,7 @@ commands:
 @dataclass(frozen=True, slots=True)
 class StatusView:                                # service/progress.py
     view: PathView; eta_change: int | None       # days later (+) or earlier (-) than last time
+    examiner: str | None = None                  # from S9b: what holds the examiner back (examiner §5a)
 
 def show_status(session: Session, profile: Profile) -> StatusView
 def describe_proof(step: Step) -> tuple[str, ...]
@@ -669,8 +673,10 @@ the render reads counts and positions off the views, as S4's does.
   `Skipped: {s}` when steps are skipped; `Proven: {name} {level}, …` in `proven_levels` order, or
   `Proven: none yet`; the progress line that `path` prints; and, when `eta_change` isn't `None`,
   `ETA {pluralize(d, "day")} later than at the last check.`, `… earlier than …` for a negative
-  change, with `d` its size, or `ETA unchanged since the last check.` Last, `Pending exams: {k}`
-  when `k`, the path's steps with `exam_pending`, is above 0.
+  change, with `d` its size, or `ETA unchanged since the last check.` Then `Pending exams: {k}`
+  when `k`, the path's steps with `exam_pending`, is above 0. Last, from S9b,
+  `Examiner: {examiner}` when `examiner` isn't `None`: `show_status` fills it from
+  `describe_limits(session.settings)`.
 - `receipt STEP`: `{title} ({skill} {level}) · {proof}`, then ` · {sha[:7]}` when the receipt has
   a commit. Then `Skipped: {reason}` for a skip, then, when the exam status isn't `none`,
   `Exam: {status}`, plus `: {note}` when there is a note. Then, for each hit, a blank line,

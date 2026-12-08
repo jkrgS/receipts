@@ -368,6 +368,9 @@ a part that doesn't finish before the deadline leaves `main` as good as it was (
 
 - [x] S9a: `scripts/guards.py`, `tests/test_guards.py` and `tests/test_guards_files.py`, CI's
   guards step, and the script's per-file ignore (architecture §8 and §9)
+- [ ] S9b: `examiner/limits.py`, the runner's limits step, `Answer.tokens`,
+  `RECEIPTS_LLM_DAILY_TOKENS`, the `Examiner:` line of `status`, and every test examiner §9 adds;
+  then the README's failure section and settings table
 - [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
   findings, and CI is green after the push
 
@@ -685,3 +688,10 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     budget, and the domain had no property tests. S9 closes them in parts, each
     pushed on its own once reviewed, so `main` never holds half of one. They extend D9, D7 and D4
     rather than adding decisions, since each carries out a choice those entries already made.
+50. **S9b, day 5 night:** the breaker and the budget keep their state in a small JSON ledger in
+    the home folder, beside the failure log, rather than in a table. The examiner may not import
+    the store (architecture §2), and a ledger written whole under a lock needs no migration. Three
+    failures in a row pause the examiner for five minutes: enough to stop a dead provider being
+    called for every commit, short enough that a retry soon works. The budget, 300,000 tokens a
+    day, is far above a day of learning, so only a runaway loop meets it. `status` names a limit
+    only while it holds the examiner back, so the usual output, and the video, stay as they were.

@@ -225,6 +225,7 @@ def examine(ctx: ExamContext, settings: Settings, *, agent: Agent[ExamContext, V
 class Answer[O]:                                         # what one agent run gave
     output: O | None; model: str | None; failure: str | None; failed_models: tuple[str, ...] = ()
     requests: int = 0                                    # result.usage.requests; 0 for a failure
+    tokens: int = 0                                      # from S9b: result.usage.total_tokens; 0 for a failure
 
 def run_agent[D, O](make_agent: Callable[[], Agent[D, O]], prompt: str, deps: D, settings: Settings) -> Answer[O]
 def build_configured_agent[D, O](settings: Settings, build: Callable[[Model | str, Model | str | None, ModelSettings], Agent[D, O]]) -> Agent[D, O]
@@ -241,8 +242,9 @@ adds its two calls. `examine` works in these steps:
 1. **Offline.** When `settings.find_missing_key()` names a variable, it makes no call, logs nothing,
    and returns the failure `describe_offline(variable)` (`examiner/failures.py`),
    `f"examiner offline: {variable} is not set"`. This holds when `agent` is passed too, so tests
-   that pass one set a fake key. `Settings` gains the method, and `llm_available()` becomes
-   `find_missing_key() is None`:
+   that pass one set a fake key. From S9b, the limits of §5a come next: a call they hold back
+   reaches no model, and every run after them is recorded. `Settings` gains the method, and
+   `llm_available()` becomes `find_missing_key() is None`:
 
    ```python
    def find_missing_key(self, env: Mapping[str, str] = os.environ) -> str | None
@@ -273,9 +275,9 @@ adds its two calls. `examine` works in these steps:
    limit is set.
 4. **Success.** The answer's `output` is `result.output`, its `model` is
    `result.response.model_name`, and `failed_models` holds the `model_name` of each item of
-   `result.response.failed_attempts`, which is `None`, not empty, when nothing failed. `examine`
-   turns it into an `ExamOutcome` whose verdict is
-   `guard_verdict(answer.output, ctx.injection_suspected)` (§4).
+   `result.response.failed_attempts`, which is `None`, not empty, when nothing failed. From S9b,
+   `tokens` is `result.usage.total_tokens`. `examine` turns it into an `ExamOutcome` whose verdict
+   is `guard_verdict(answer.output, ctx.injection_suspected)` (§4).
 5. **Failure.** Building and running the agent sit in one `try` in `run_agent`. When anything in
    it raises, the answer has no output and the failure `describe_failure(error, settings)`, one
    plain phrase picked with `match`, in the order below, because several classes inherit from two
@@ -438,6 +440,68 @@ def hold_exam_lock(settings: Settings) -> Iterator[None]
 From S6, S5b's services carry views: `IssuedReceipt.exam` and `ExamResult.exam` are `ExamView`s, and
 `ReceiptDetail` (architecture §6) gains `verdict: VerdictView | None`, from `read_record` and
 `view_record`, which from S7 takes the receipt's linked hits.
+
+## 5a. Limits (`examiner/limits.py`, S9b)
+
+Every call that `examine`, and E2's `ask` and `grade`, make goes through `_run_checked`, the private
+runner in `examiner/service.py`, after the offline check of §5's step 1. The evals call `run_agent`
+directly (§8), so no limit ever holds them back. Two limits keep a failing or busy examiner from
+wasting the learner's time and tokens. A call that either limit holds back fails at once, reaches no
+model and logs nothing, and like any failure it leaves the receipt evidenced and the exam pending,
+which `receipts exam --pending` retries later.
+
+- **Circuit breaker.** After `FAILURES_TO_PAUSE` failed runs in a row, the examiner pauses for
+  `PAUSE`. The first call after a pause is a trial: when it fails, the examiner pauses again; when
+  it succeeds, the count starts over.
+- **Daily token budget.** `settings.llm_daily_tokens` (architecture §4) caps the tokens of a day's
+  successful runs, by the machine's local date. Once they reach it, calls wait until the date
+  changes. A failed run's tokens are unknown to receipts, so they don't count.
+
+```python
+FAILURES_TO_PAUSE = 3
+PAUSE = timedelta(minutes=5)
+
+class Ledger(BaseModel, frozen=True):         # what the ledger file holds
+    failures: NonNegativeInt = 0                # failed runs in a row
+    paused_until: AwareDatetime | None = None
+    day: date | None = None                     # the local date that `tokens` counts
+    tokens: NonNegativeInt = 0
+
+def read_ledger(home: Path) -> Ledger
+def check_limits(ledger: Ledger, budget: int, now: datetime) -> str | None
+def record_run(home: Path, now: datetime, *, failed: bool, tokens: int) -> None
+def describe_limits(settings: Settings) -> str | None
+```
+
+- The ledger is `home / "examiner.json"`: the examiner's own file, as its failure log is, so it
+  needs no table, and the examiner stays apart from the store (architecture §2).
+- `read_ledger` parses the file with `Ledger.model_validate_json`. A missing file, an `OSError`
+  and a `ValidationError`, such as a pause without a time zone or a negative count, each read as
+  `Ledger()`, so a damaged ledger never blocks an exam.
+- `check_limits` returns the paused text while `now < ledger.paused_until`, then the budget text
+  when `ledger.day == now.date()` and `ledger.tokens >= budget`, and otherwise `None`:
+
+  ```python
+  f"examiner paused until {ledger.paused_until.astimezone():%H:%M} after {FAILURES_TO_PAUSE} failed calls in a row"
+  f"today's token budget of {budget:,} is used up; exams wait until tomorrow"
+  ```
+
+- `record_run` creates `home` when it is missing, holds `fcntl.flock(fd, LOCK_EX)` on
+  `home / "examiner.lock"` while it reads the ledger and writes the new one, and writes through a
+  temporary file in `home` that `os.replace` moves over `examiner.json`, so no reader ever sees
+  half a file. It all sits in `contextlib.suppress(OSError)`, as the failure log's write does (§5),
+  so a ledger that can't be written never breaks an exam. A failure adds 1 to `failures` and, from
+  `FAILURES_TO_PAUSE` on, sets `paused_until` to `now + PAUSE`. A success sets `failures` to 0 and
+  `paused_until` to `None`, and adds `tokens` to the day's count, which starts again from 0 when
+  `day` isn't `now.date()`; `day` becomes `now.date()`.
+- `_run_checked` reads the ledger and calls `check_limits` with `settings.llm_daily_tokens` and
+  `datetime.now().astimezone()` after the offline check. When it returns a text, the answer is
+  `Answer(None, None, text)`. Otherwise it runs the agent, then calls `record_run` with a
+  fresh `datetime.now().astimezone()`, `failed=answer.failure is not None` and `answer.tokens`. An
+  offline failure makes no run, so nothing is recorded.
+- `describe_limits` returns `check_limits` for the ledger in `settings.home`, the budget and
+  `datetime.now().astimezone()`: what holds the examiner back, or `None`. `receipts status` shows
+  it (architecture §6).
 
 ## 6. Fault injection (`examiner/faults.py`)
 
@@ -868,6 +932,23 @@ S6 adds these, also with fakes:
   exam; `examine_pending` in path order, skipping a receipt whose step left the path;
   `find_last_micro_task`, skipping a skipped step; the views; and `start_background_exam`'s command,
   with `subprocess.Popen` replaced.
+
+S9b adds these, in `tests/examiner/`, with a fake key and fakes as above:
+
+- Three failed runs pause the examiner: the fourth call reaches no model (a `FunctionModel` that
+  counts its calls), returns the paused text and logs nothing, and the receipt's exam stays
+  pending with that text as its note.
+- A pause that has ended lets one trial call through, which pauses again when it fails; a success
+  sets the failures back to 0 and ends the pause.
+- The day's tokens add up across successful runs; at the budget, the next call reaches no model
+  and returns the budget text; on a new local date the count starts again from 0.
+- A missing, malformed or unreadable ledger reads as empty, and a home that can't be written
+  never breaks an exam. An offline call records nothing, and `run_agent` alone, as the evals use
+  it, writes no ledger.
+- `check_limits` at the edges: one second before and at `paused_until`, and one token under and at
+  the budget. The paused text shows the local time.
+- `record_run` from two processes at once loses neither run.
+- `describe_limits` gives the paused text, the budget text, or `None`.
 
 A developer's own key must never reach a test: `tests/conftest.py` removes `ANTHROPIC_API_KEY` and
 `OPENAI_API_KEY` from `os.environ` as it is imported, as it does `COLUMNS` (architecture §7), and
