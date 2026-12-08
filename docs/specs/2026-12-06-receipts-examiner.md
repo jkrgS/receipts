@@ -78,7 +78,7 @@ both use it.
 
 ```python
 def model_settings(settings: Settings) -> ModelSettings:
-    return ModelSettings(request_timeout=settings.llm_timeout_s, max_tokens=1200, temperature=0.0)
+    return ModelSettings(request_timeout=settings.llm_timeout_s, max_tokens=1200)
 
 def build_examiner(model: Model | str, fallback: Model | str | None, ms: ModelSettings) -> Agent[ExamContext, Verdict]
 def build_questioner(model: Model | str, fallback: Model | str | None, ms: ModelSettings) -> Agent[ExamContext, Question]   # E2
@@ -95,6 +95,9 @@ Agent(model, output_type=…, deps_type=…, instructions=…, retries={"output"
 - `retries={"output": 2}` allows three tries in all. pydantic-ai ignores a key it doesn't know, so
   a test pins the budget: answers that always fail validation make exactly three requests.
 - `ModelFallback` needs a model to fall back to, hence the guard.
+- `model_settings` sets no sampling setting (`temperature`, `top_p`, `top_k`). Both default models
+  reject them, and pydantic-ai drops them with a `UserWarning` on every request, which would print
+  under every exam. A test pins that the settings hold none of the three.
 - The builders take models as arguments, so tests can pass `FunctionModel` for both the primary and
   the fallback. No global agent instances exist. An `"anthropic:…"` string needs the key when the
   agent is built, which is why the service checks for it first (§5).

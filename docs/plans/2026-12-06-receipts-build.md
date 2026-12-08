@@ -598,3 +598,7 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     the views fill from the hits the exam or the question read, choosing the commit hit whose
     subject holds the quote. The second review made the hits a required argument, named the hits
     each caller passes, and gave the fallbacks.
+39. **Sampling, day 5:** S6 asked the models for `temperature=0.0`, but both default models reject
+    sampling settings, so pydantic-ai dropped it and printed a `UserWarning` on every request,
+    under every exam. The setting goes; the grounding validator and the guard keep the verdicts
+    honest, not the temperature.
