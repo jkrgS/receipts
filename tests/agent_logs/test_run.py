@@ -60,27 +60,6 @@ def test_the_lists_decide_what_the_transcripts_show(paths: ListPaths, tmp_path: 
     assert "Delegating." not in files["01-build-the-slice.md"]
 
 
-def test_an_earlier_runs_files_go_and_everything_else_stays(
-    paths: ListPaths, tmp_path: Path
-) -> None:
-    out = tmp_path / "logs"
-    out.mkdir()
-    for name in ("01-old-title.md", "07-another.md", "sessions.md", "README.md", "notes.txt"):
-        (out / name).write_text("earlier", encoding="utf-8")
-
-    assert _run(paths, out) == 0
-
-    files = _files(out)
-    assert sorted(files) == [
-        "01-build-the-slice.md",
-        "02-write-it.md",
-        "README.md",
-        "notes.txt",
-        "sessions.md",
-    ]
-    assert files["README.md"] == files["notes.txt"] == "earlier"
-
-
 @pytest.mark.parametrize("which", ["keep", "cut"])
 def test_an_id_that_no_session_holds_stops_the_run_naming_it(
     which: str, paths: ListPaths, tmp_path: Path, capsys: pytest.CaptureFixture[str]

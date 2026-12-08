@@ -4,9 +4,8 @@ from collections.abc import Collection
 
 import pytest
 
-from scripts.agent_logs.curate import Call, Item, Left, Said, curate, find_unknown_ids
+from scripts.agent_logs.curate import Call, Item, Left, Message, Said, curate, find_unknown_ids
 from tests.agent_logs.fakes import (
-    Message,
     assistant,
     compaction,
     idle,

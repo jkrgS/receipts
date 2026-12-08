@@ -2,11 +2,10 @@
 
 import pytest
 
-from scripts.agent_logs.curate import Call, Item, Left, Said, curate
+from scripts.agent_logs.curate import Call, Item, Left, Message, Said, curate
 from scripts.agent_logs.render import LEFT_OUT, fence, render_page
 from tests.agent_logs.fakes import (
     MODEL,
-    Message,
     assistant,
     idle,
     make_page,

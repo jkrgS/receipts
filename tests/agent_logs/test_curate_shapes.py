@@ -6,9 +6,9 @@ from pathlib import Path
 import pytest
 
 from scripts.agent_logs.__main__ import ListPaths, run
-from scripts.agent_logs.curate import curate, find_unknown_ids
+from scripts.agent_logs.curate import Message, curate, find_unknown_ids
 from scripts.agent_logs.export import ExportError
-from tests.agent_logs.fakes import Message, assistant, export, fake_exporter, parsed, user
+from tests.agent_logs.fakes import assistant, export, fake_exporter, parsed, user
 
 TOOL = {"type": "tool", "id": "toolu_1", "name": "read", "state": {}}
 LIST_OF_OBJECTS = "content is not a list of objects"

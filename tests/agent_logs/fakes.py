@@ -1,13 +1,13 @@
 """Builders for fake exported sessions, and an exporter that serves them."""
 
 import json
+from pathlib import Path
 from typing import Any
 
-from scripts.agent_logs.curate import Item
+from scripts.agent_logs.__main__ import ListPaths
+from scripts.agent_logs.curate import Item, Message
 from scripts.agent_logs.export import Exporter, ExportError, Session, parse_session
 from scripts.agent_logs.render import Page
-
-type Message = dict[str, Any]
 
 MODEL = "anthropic/claude-opus-5-5"
 
@@ -96,6 +96,16 @@ def export(
 def parsed(session_id: str, *messages: Message, **fields: Any) -> Session:
     """Build a session and parse it as the tool does."""
     return parse_session(export(session_id, *messages, **fields))
+
+
+def make_lists(tmp_path: Path, denylist: str = "Quillfeather\n") -> ListPaths:
+    """Write the three lists, the keep and cut lists empty, and name them."""
+    folder = tmp_path / "info"
+    folder.mkdir()
+    (folder / "denylist").write_text(denylist, encoding="utf-8")
+    (folder / "agent-logs-keep").touch()
+    (folder / "agent-logs-cut").touch()
+    return ListPaths.in_folder(folder)
 
 
 def make_page(

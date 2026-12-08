@@ -24,7 +24,7 @@ from scripts.agent_logs.render import Page, render_index, render_page
 from scripts.agent_logs.scrub import Rules, build_rules, find_leaks, scrub_items, scrub_text
 
 INDEX = "sessions.md"
-EARLIER_TRANSCRIPT = re.compile(r"\d{2,}-.+\.md")
+EARLIER_TRANSCRIPT = re.compile(r"\d{2,3}-[a-z0-9-]+\.md")
 PREFIX = "agent-logs:"
 
 
@@ -109,6 +109,15 @@ def write_outputs(out: Path, outputs: Sequence[Output]) -> None:
         raise RunError(f"cannot write the transcripts ({type(error).__name__})") from error
 
 
+def _show_folder(folder: Path) -> str:
+    """Name a folder as the run's message shows it, the home folder as `~`."""
+    try:
+        relative = folder.relative_to(Path.home())
+    except ValueError:
+        return str(folder)
+    return f"~/{relative}" if relative.parts else "~"
+
+
 def _fail(*problems: str) -> int:
     for problem in problems:
         print(f"{PREFIX} {problem}", file=sys.stderr)
@@ -138,7 +147,7 @@ def run(ids: Sequence[str], out: Path, exporter: Exporter, paths: ListPaths, acc
         return _fail(str(error))
     except RunError as error:
         return _fail(*error.args)
-    print(f"{PREFIX} wrote {len(outputs) - 1} transcripts to {out}")
+    print(f"Wrote {len(outputs) - 1} transcripts to {_show_folder(out)}.")
     return 0
 
 

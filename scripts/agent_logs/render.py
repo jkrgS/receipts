@@ -106,12 +106,21 @@ def render_page(page: Page, names: Mapping[int, str]) -> str:
     return "\n\n".join([f"# {page.title}", header, *_render_items(page.items)]) + "\n"
 
 
+def _escape(cell: str) -> str:
+    return re.sub(r"([\[\]|])", r"\\\1", cell)
+
+
 def render_index(pages: Sequence[Page]) -> str:
     """Render the table of sessions, each title linked to its transcript."""
     rows = ["| # | Session | Agent | Model | Parent |", "|---|---|---|---|---|"]
     for page in pages:
-        title = page.title.replace("|", "\\|")
         parent = NO_PARENT if page.parent is None else f"{page.parent:02d}"
-        cells = [f"{page.number:02d}", f"[{title}]({page.name})", page.agent, page.model, parent]
+        cells = [
+            f"{page.number:02d}",
+            f"[{_escape(page.title)}]({page.name})",
+            _escape(page.agent),
+            _escape(page.model),
+            parent,
+        ]
         rows.append(f"| {' | '.join(cells)} |")
     return "# Sessions\n\n" + "\n".join(rows) + "\n"
