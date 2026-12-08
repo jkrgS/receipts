@@ -128,7 +128,8 @@ def _write_file(path: Path, text: str) -> None:
     try:
         path.write_text(f"{text}\n", encoding="utf-8")
     except OSError as error:
-        raise ReceiptsError(f"Can't write {format_path(path)}: {error.strerror}.") from error
+        reason = error.strerror or type(error).__name__
+        raise ReceiptsError(f"Can't write {format_path(path)}: {reason}.") from error
 
 
 def _link_code(text: str, url: str | None) -> str:

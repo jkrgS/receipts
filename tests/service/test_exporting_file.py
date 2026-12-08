@@ -73,3 +73,18 @@ def test_an_empty_path_gives_a_head_with_no_steps(session: Session, stored_maya:
         "Goal: New stack: Git · path revision 1 · exported 2026-12-07\n\n"
         "0 of 0 steps done. Proof: claimed 0 · evidenced 0 · examined 0 · defended 0 · rejected 0"
     )
+
+
+def test_a_write_error_with_no_reason_is_named_by_its_class(
+    session: Session, stored_maya: Profile, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refuse(*_args: object, **_kwargs: object) -> int:
+        raise PermissionError("no reason given")
+
+    monkeypatch.setattr(Path, "write_text", refuse)
+    out = tmp_path / "portfolio.md"
+
+    with pytest.raises(ReceiptsError) as raised:
+        export_portfolio(session, stored_maya, out)
+
+    assert raised.value.message == f"Can't write {format_path(out)}: PermissionError."
