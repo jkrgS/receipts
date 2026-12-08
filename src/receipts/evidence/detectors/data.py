@@ -5,6 +5,9 @@ from collections.abc import Iterator
 from typing import TypeGuard
 
 from receipts.evidence.detectors.framework import FileContext, Match, detector
+from receipts.evidence.detectors.scopes import (
+    walk_scoped,
+)
 from receipts.evidence.detectors.syntax import (
     calls_method,
     get_receiver,
@@ -13,7 +16,6 @@ from receipts.evidence.detectors.syntax import (
     match_calls,
     match_statement,
     order_matches,
-    walk_scoped,
 )
 
 _AGGREGATIONS = frozenset(

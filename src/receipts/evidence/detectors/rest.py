@@ -4,6 +4,9 @@ import ast
 from collections.abc import Iterator
 
 from receipts.evidence.detectors.framework import FileContext, Match, detector
+from receipts.evidence.detectors.scopes import (
+    walk_scoped,
+)
 from receipts.evidence.detectors.syntax import (
     find_routes,
     format_dotted,
@@ -15,7 +18,6 @@ from receipts.evidence.detectors.syntax import (
     match_definition,
     match_statement,
     order_matches,
-    walk_scoped,
 )
 
 _MIN_VERBS = 3

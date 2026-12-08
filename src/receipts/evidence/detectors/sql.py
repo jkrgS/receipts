@@ -6,14 +6,16 @@ from collections.abc import Iterator
 from typing import TypeGuard
 
 from receipts.evidence.detectors.framework import FileContext, Match, detector
+from receipts.evidence.detectors.scopes import (
+    walk_own_nodes,
+    walk_scoped,
+)
 from receipts.evidence.detectors.sqltext import match_sql_calls, match_sql_texts
 from receipts.evidence.detectors.syntax import (
     calls_method,
     match_calls,
     match_statement,
     order_matches,
-    walk_own_nodes,
-    walk_scoped,
 )
 
 _INDEX = re.compile(r"\bCREATE\s+(?:UNIQUE\s+)?INDEX\b", re.IGNORECASE)

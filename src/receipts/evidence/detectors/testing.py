@@ -6,6 +6,10 @@ from typing import TypeGuard
 
 from receipts.evidence.detectors.files import is_test_file
 from receipts.evidence.detectors.framework import FileContext, Match, detector
+from receipts.evidence.detectors.scopes import (
+    walk_own_nodes,
+    walk_scoped,
+)
 from receipts.evidence.detectors.syntax import (
     FUNCTIONS,
     is_named,
@@ -16,8 +20,6 @@ from receipts.evidence.detectors.syntax import (
     match_statement,
     matches_name,
     order_matches,
-    walk_own_nodes,
-    walk_scoped,
 )
 
 _MOCK_FIXTURES = frozenset({"monkeypatch", "mocker"})

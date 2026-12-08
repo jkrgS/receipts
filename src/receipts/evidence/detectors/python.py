@@ -4,6 +4,10 @@ import ast
 from collections.abc import Iterator
 
 from receipts.evidence.detectors.framework import FileContext, Match, detector
+from receipts.evidence.detectors.scopes import (
+    walk_own_nodes,
+    walk_scoped,
+)
 from receipts.evidence.detectors.syntax import (
     FUNCTIONS,
     format_dotted,
@@ -12,8 +16,6 @@ from receipts.evidence.detectors.syntax import (
     match_statement,
     matches_name,
     order_matches,
-    walk_own_nodes,
-    walk_scoped,
 )
 
 _COMPREHENSIONS = (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)

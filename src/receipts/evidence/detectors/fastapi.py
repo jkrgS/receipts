@@ -6,6 +6,9 @@ from collections.abc import Iterator
 
 from receipts.evidence.detectors.files import is_test_file
 from receipts.evidence.detectors.framework import FileContext, Match, detector
+from receipts.evidence.detectors.scopes import (
+    walk_scoped,
+)
 from receipts.evidence.detectors.syntax import (
     find_routes,
     get_status_code,
@@ -19,7 +22,6 @@ from receipts.evidence.detectors.syntax import (
     match_statement,
     order_matches,
     split_annotated,
-    walk_scoped,
 )
 
 # Types that arrive in an endpoint as itself, not as a body, so they never name a request model.

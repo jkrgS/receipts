@@ -10,20 +10,8 @@ from receipts.evidence.detectors.syntax import (
     match_definition,
     match_statement,
     split_annotated,
-    walk_own_nodes,
 )
 from tests.evidence.detectors.syntax import first_function, parse_expression
-
-
-def test_walk_own_nodes_never_enters_a_nested_function_class_or_lambda() -> None:
-    function = first_function(
-        "def f():\n    a = 1\n    def g():\n        b = 2\n    class C:\n        c = 3\n"
-        "    d = lambda: e\n    return a\n"
-    )
-
-    names = {node.id for node in walk_own_nodes(function) if isinstance(node, ast.Name)}
-
-    assert names == {"a", "d"}
 
 
 def test_list_parameters_pair_each_one_with_its_default() -> None:

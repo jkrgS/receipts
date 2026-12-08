@@ -5,7 +5,14 @@ from collections import defaultdict
 from collections.abc import Callable, Iterator
 from functools import partial
 
-from receipts.evidence.detectors.syntax import NESTED, Definition, walk_nodes, walk_own_nodes
+from receipts.evidence.detectors.scopes import (
+    NESTED,
+    walk_nodes,
+    walk_own_nodes,
+)
+from receipts.evidence.detectors.syntax import (
+    Definition,
+)
 
 type Reader[T] = Callable[[ast.expr], T | None]
 type Resolver[T] = Callable[[str], T | None]

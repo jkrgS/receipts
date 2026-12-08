@@ -1,19 +1,17 @@
 """AST helpers that several detector families share."""
 
 import ast
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Iterable, Iterator
 from typing import TypeGuard
 
 from receipts.evidence.detectors.framework import Match
+from receipts.evidence.detectors.scopes import map_scopes, walk_scoped
 
 HTTP_VERBS = frozenset({"get", "post", "put", "patch", "delete"})
 FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
-SCOPES = (*FUNCTIONS, ast.ClassDef)
-NESTED = (*SCOPES, ast.Lambda)
 
 type Function = ast.FunctionDef | ast.AsyncFunctionDef
 type Definition = Function | ast.ClassDef
-type Scope = ast.Module | Definition | ast.Lambda | ast.With | ast.AsyncWith
 
 
 def find_import_nodes(tree: ast.Module, *modules: str) -> Iterator[ast.Import | ast.ImportFrom]:
@@ -64,7 +62,9 @@ def is_call_of(node: ast.AST, *names: str) -> bool:
 
 def calls_method(node: ast.AST, *names: str) -> TypeGuard[ast.Call]:
     """Return whether the node calls an attribute named one of the names, as in `x.name(…)`."""
-    return isinstance(node, ast.Call) and getattr(node.func, "attr", None) in names
+    if not isinstance(node, ast.Call):
+        return False
+    return isinstance(node.func, ast.Attribute) and node.func.attr in names
 
 
 def get_receiver(call: ast.Call) -> ast.expr | None:
@@ -94,36 +94,6 @@ def find_routes(tree: ast.Module) -> Iterator[Function]:
     for node in ast.walk(tree):
         if isinstance(node, FUNCTIONS) and list_route_calls(node):
             yield node
-
-
-def walk_scoped(tree: ast.Module) -> Iterator[tuple[ast.AST, str]]:
-    """Yield every node in source order with its nearest function or class, or `<module>`."""
-    stack: list[tuple[ast.AST, str]] = [(tree, "<module>")]
-    while stack:
-        node, scope = stack.pop()
-        yield node, scope
-        inner = node.name if isinstance(node, SCOPES) else scope
-        stack.extend((child, inner) for child in reversed(list(ast.iter_child_nodes(node))))
-
-
-def map_scopes(tree: ast.Module) -> dict[int, str]:
-    """Map the id of every node to its nearest function or class, or `<module>`."""
-    return {id(node): scope for node, scope in walk_scoped(tree)}
-
-
-def walk_own_nodes(scope: Scope) -> Iterator[ast.AST]:
-    """Yield the nodes of a body, never entering a nested function, class or lambda."""
-    return walk_nodes(scope.body if isinstance(scope.body, list) else [scope.body])
-
-
-def walk_nodes(roots: Sequence[ast.AST]) -> Iterator[ast.AST]:
-    """Yield the roots and the nodes under them, never entering a nested scope or lambda."""
-    stack = list(reversed(roots))
-    while stack:
-        node = stack.pop()
-        yield node
-        if not isinstance(node, NESTED):
-            stack.extend(reversed(list(ast.iter_child_nodes(node))))
 
 
 def get_status_code(call: ast.Call) -> ast.expr | None:
