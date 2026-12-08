@@ -297,9 +297,11 @@ text. SQL text is a string constant, or a name bound to one:
   counts when it binds the name at all; otherwise each function or lambda around it does, inside
   out, and then the module. A class body counts only for code written directly in it: a function or
   a lambda inside a class never sees the class's names. Only the scope that resolves the name
-  counts. Every way of binding a name counts: assignments of each kind, a parameter, a `for` target,
-  `with … as`, `except … as`, an import, a `def` or `class`, a `match` capture, and `global` or
-  `nonlocal`, which make the name the scope's own, so it is never SQL text.
+  counts. A definition's decorators and default values, and a class's bases and keywords, are read
+  in the scope around it, as Python evaluates them. Every way of binding a name counts: assignments
+  of each kind, a parameter, a `for` target, `with … as`, `except … as`, an import, a `def` or
+  `class`, a `match` capture, and `global` or `nonlocal`, which make the name the scope's own, so it
+  is never SQL text.
 - The name is SQL text when those bindings are exactly one, `name = …` or `name: T = …`, to a
   string constant. An f-string is never SQL text.
 
@@ -403,7 +405,7 @@ paths of the three Docker detectors.
 | Id | Slice | Matches |
 |---|---|---|
 | `git.conventional_commit` | S7 | a commit subject that matches `^(feat\|fix\|docs\|refactor\|test\|chore\|perf\|ci\|build\|style\|revert)(\([\w./-]+\))?!?: .{4,}` |
-| `ai.llm_call` | S7 | in a file that imports `anthropic`, `openai` or `pydantic_ai`: a call of `messages.create(…)`, `responses.create(…)` or `chat.completions.create(…)`; or a call of a method named `run`, `run_sync` or `run_stream` on an `Agent(…)` call, or on a name that the same function, or else the module, binds to one, by the rule SQL text follows: exactly one binding |
+| `ai.llm_call` | S7 | in a file that imports `anthropic`, `openai` or `pydantic_ai`: a call of `messages.create(…)`, `responses.create(…)` or `chat.completions.create(…)`; or a call of a method named `run`, `run_sync` or `run_stream` on an `Agent(…)` call, or on a name bound to one, resolved as SQL text's names are (above): exactly one binding |
 | `ai.openai_call` | S7 | in a file that imports `openai`: a call of `responses.create(…)` or `chat.completions.create(…)` |
 | `ai.structured_output` | S7 | an `Agent(…)` call with an `output_type` keyword; or, in a file that imports `openai`, a call of `responses.create`, `responses.parse`, `chat.completions.create` or `chat.completions.parse` with a `response_format` or `text_format` keyword |
 | `ai.failure_handling` | S7 | a `try` statement with a handler for an exception whose dotted name starts with `anthropic.`, `openai.` or `pydantic_ai.`, or that the file imports from one of those packages, where each element of a handler's tuple counts; or a call or import of `ModelFallback` or `FallbackModel` |
