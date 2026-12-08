@@ -8,7 +8,7 @@ from rich.text import Text
 from receipts.cli.render import console, make_table, pluralize
 from receipts.domain.catalog import Requirement
 from receipts.domain.gap import Gap, GapItem, Reason, Transfer
-from receipts.domain.path import Step, describe_step
+from receipts.domain.path import Step, describe_skill, describe_step
 from receipts.domain.profile import Profile
 from receipts.domain.progress import PathDiff, StepState
 from receipts.domain.skills import SkillGraph
@@ -60,7 +60,7 @@ def print_path(view: PathView, profile: Profile, graph: SkillGraph) -> None:
         table.add_row(
             str(position),
             step.template.title,
-            _describe_skill(step, graph),
+            describe_skill(step, graph),
             _describe_minutes(step),
             ", ".join(_describe_requirement(requirement) for requirement in step.template.proof),
             entry.state.value if entry.state in _SHOWN_STATES else "",
@@ -122,11 +122,6 @@ def _describe_minutes(step: Step) -> str:
     if step.transfer is None:
         return str(step.minutes)
     return f"{step.minutes} ({_describe_discount(step.transfer)})"
-
-
-def _describe_skill(step: Step, graph: SkillGraph) -> str:
-    """Return a step's skill and level, as `Python 1`."""
-    return f"{graph[step.template.skill_id].name} {step.template.level}"
 
 
 def _describe_requirement(requirement: Requirement) -> str:

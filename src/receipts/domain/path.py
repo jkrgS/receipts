@@ -123,9 +123,14 @@ def _sort(steps: Mapping[str, Step], order: Mapping[str, _OrderKey]) -> list[Ste
     return ordered
 
 
+def describe_skill(step: Step, graph: SkillGraph) -> str:
+    """Return a step's skill and level, as `Python 1`."""
+    return f"{graph[step.template.skill_id].name} {step.template.level}"
+
+
 def describe_step(step: Step, graph: SkillGraph) -> str:
     """Return a step's title with its skill and level, as `Typed functions (Python 1)`."""
-    return f"{step.template.title} ({graph[step.template.skill_id].name} {step.template.level})"
+    return f"{step.template.title} ({describe_skill(step, graph)})"
 
 
 def find_step(path: LearningPath, text: str) -> Step:
