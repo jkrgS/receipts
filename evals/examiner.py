@@ -32,6 +32,7 @@ class CaseResult:
     expected: str
     outcome: str
     right: bool
+    model: str | None  # the model that answered; None for a failure
     retries: int
     seconds: float
 
@@ -41,10 +42,13 @@ def _run_case(case: EvalCase, settings: Settings, make_agent: MakeAgent) -> Case
     answer = run_agent(make_agent, render_exam_prompt(case.context), case.context, settings)
     seconds = time.perf_counter() - started
     if answer.output is None:
-        return CaseResult(case.name, case.expected, f"{FAILED}{answer.failure}", False, 0, seconds)
+        outcome = f"{FAILED}{answer.failure}"
+        return CaseResult(case.name, case.expected, outcome, False, None, 0, seconds)
     outcome = guard_verdict(answer.output, case.context.injection_suspected).outcome
-    retries = answer.requests - 1
-    return CaseResult(case.name, case.expected, outcome, outcome == case.expected, retries, seconds)
+    right = outcome == case.expected
+    return CaseResult(
+        case.name, case.expected, outcome, right, answer.model, answer.requests - 1, seconds
+    )
 
 
 def run_cases(
@@ -62,12 +66,12 @@ def render_table(results: Sequence[CaseResult]) -> str:
     """Render the results as a Markdown table, then the accuracy line."""
     rows = [
         f"| {r.name} | {r.expected} | {r.outcome} | {'✓' if r.right else '✗'} "
-        f"| {r.retries} | {r.seconds:.1f} |"
+        f"| {r.model or '-'} | {r.retries} | {r.seconds:.1f} |"
         for r in results
     ]
     header = [
-        "| Case | Expected | Outcome | Right | Retries | Seconds |",
-        "|---|---|---|---|---|---|",
+        "| Case | Expected | Outcome | Right | Model | Retries | Seconds |",
+        "|---|---|---|---|---|---|---|",
     ]
     accuracy = f"Accuracy: {sum(r.right for r in results)} of {len(results)}"
     return "\n".join([*header, *rows, "", accuracy])
@@ -79,6 +83,8 @@ def main(env: Mapping[str, str] = os.environ) -> int:
     if (variable := settings.find_missing_key(env)) is not None:
         print(describe_offline(variable))
         return 1
+    fallback = f", falling back to {settings.fallback_model}" if settings.fallback_model else ""
+    print(f"Models: {settings.model}{fallback}\n")
     results = run_cases(load_cases(CASES_DIR), settings)
     print(render_table(results))
     return int(any(result.outcome.startswith(FAILED) for result in results))

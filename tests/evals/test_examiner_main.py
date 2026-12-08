@@ -41,8 +41,43 @@ def test_with_a_key_it_prints_the_table_and_exits_0(
 
     lines = capsys.readouterr().out.splitlines()
     assert status == 0
-    assert len(lines) == 2 + 12 + 2
+    assert lines[:3] == [
+        "Models: anthropic:claude-sonnet-5-5, falling back to anthropic:claude-haiku-5-5",
+        "",
+        "| Case | Expected | Outcome | Right | Model | Retries | Seconds |",
+    ]
+    assert len(lines) == 2 + 2 + 12 + 2
     assert lines[-1] == "Accuracy: 12 of 12"
+
+
+@pytest.mark.parametrize(
+    ("env", "models"),
+    [
+        pytest.param(
+            {"RECEIPTS_MODEL": "openai:big", "RECEIPTS_FALLBACK_MODEL": "openai:small"},
+            "Models: openai:big, falling back to openai:small",
+            id="both",
+        ),
+        pytest.param(
+            {"RECEIPTS_FALLBACK_MODEL": ""},
+            "Models: anthropic:claude-sonnet-5-5",
+            id="no-fallback",
+        ),
+    ],
+)
+def test_the_models_line_names_the_fallback_only_when_there_is_one(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    env: dict[str, str],
+    models: str,
+) -> None:
+    _use_script(monkeypatch, Script([make_answer(case) for case in load_cases(CASES_DIR)]))
+    keys = {"ANTHROPIC_API_KEY": _FAKE_KEY, "OPENAI_API_KEY": _FAKE_KEY}
+
+    main({"RECEIPTS_HOME": str(tmp_path), **keys, **env})
+
+    assert capsys.readouterr().out.splitlines()[:2] == [models, ""]
 
 
 def test_a_wrong_outcome_still_exits_0(

@@ -50,6 +50,25 @@ def test_the_outcome_is_the_verdicts_after_the_injection_guard(tmp_path: Path) -
     assert by_name["needs-work-jwt-tokens"].outcome == "pass"
 
 
+def test_the_result_names_the_model_that_answered(tmp_path: Path) -> None:
+    case = _load_one(tmp_path)
+    primary = Script([ModelAPIError("first", "down")], "first")
+    agent = make_agent(primary, Script([make_answer(case)], "second"))
+
+    (result,) = run_cases([case], make_settings(tmp_path), make_agent=lambda: agent)
+
+    assert result.model == "second"
+
+
+def test_a_failed_case_names_no_model(tmp_path: Path) -> None:
+    case = _load_one(tmp_path)
+    agent = make_agent(Script([ModelAPIError("fake", "down")]))
+
+    (result,) = run_cases([case], make_settings(tmp_path), make_agent=lambda: agent)
+
+    assert result.model is None
+
+
 def test_a_wrong_outcome_is_not_right(tmp_path: Path) -> None:
     case = _load_one(tmp_path, "needs_work")
     agent = make_agent(Script([make_answer(case, "pass")]))
