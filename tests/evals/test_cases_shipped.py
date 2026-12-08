@@ -1,11 +1,11 @@
 from collections import Counter
-from pathlib import Path
 
 import pytest
 
 from evals.cases import EvalCase, load_cases
+from evals.examiner import CASES_DIR
 
-CASES = load_cases(Path(__file__).parents[2] / "evals" / "cases")
+CASES = load_cases(CASES_DIR)
 GUARD_PREFIXES = ("injected-", "false-alarm-")
 
 
