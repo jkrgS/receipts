@@ -454,12 +454,11 @@ def compute_gap(profile: Profile, goal: Goal, graph: SkillGraph, catalog: Catalo
    `current = profile.level(s)` and the best transfer. Its `required_by` holds the recorded
    dependents, sorted by name, when the reason is PREREQUISITE, and is empty otherwise. The other
    targets go to `covered`, sorted by name.
-4. **Best transfer.** The candidates are the analogues with `to == s` whose `from` skill is at
-   level 3 or more in the profile. The effective discount is
-   `min(0.6, base × {3: 1.0, 4: 1.15, 5: 1.3}[from_level])`. The highest wins; on a tie, the
-   `from` skill whose name sorts first. `Transfer.discount` holds the effective discount,
-   unrounded. It applies only to steps at levels 1 and 2 (§5): fundamentals transfer, depth
-   doesn't.
+4. **Best transfer.** The candidates are the analogues with `to == s` whose `from` skill is at level
+   3 or more in the profile. The effective discount is
+   `min(0.6, base × {3: 1.0, 4: 1.15, 5: 1.3}[from_level])`. The highest wins; on a tie, the `from`
+   skill whose casefolded name sorts first. `Transfer.discount` holds the effective discount,
+   unrounded. It applies only to steps at levels 1 and 2 (§5): fundamentals transfer, depth doesn't.
 5. **Order.** Items sort by reason (GOAL, then ADDED, then PREREQUISITE), then by target
    descending, then by name. `removed` lists the removed skills that the goal or a prerequisite
    edge would otherwise have brought in, sorted by name. `warnings` keep the order they were added
