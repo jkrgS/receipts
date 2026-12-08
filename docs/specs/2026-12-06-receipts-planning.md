@@ -184,7 +184,7 @@ aliases = ["python backend", "backend python", "fastapi developer"]
 "Redis" = 1
 ```
 
-The v1 set, in file order:
+The set, in file order. The last five come from S11b (ruling 59):
 
 | Key | Kind | Title | Aliases | Targets |
 |---|---|---|---|---|
@@ -195,6 +195,15 @@ The v1 set, in file order:
 | `platform-engineer` | role | Platform engineer | devops engineer, sre, infrastructure engineer | Linux 3, Bash 2, Docker 3, Kubernetes 2, Terraform 2, GitHub Actions 3, AWS 2, Grafana 1, Git 3 |
 | `rag-chatbot` | project | A RAG chatbot over your docs | rag chatbot, docs chatbot | Python 2, AI Engineering 2, RAG 3, OpenAI API 2, FastAPI 2, Docker 1 |
 | `rest-api-service` | project | A REST API with auth and a database | rest api service, api with auth, crud api | REST API 3, FastAPI 2, Python 2, SQL 2, PostgreSQL 2, JWT 2, Automation Testing 2, Docker 1 |
+| `data-pipeline` | project | A data pipeline from files into PostgreSQL | data pipeline, etl pipeline, csv to postgres | Python 2, Pandas 2, SQL 2, PostgreSQL 2, Automation Testing 1, Git 1 |
+| `cached-api` | project | An API with a Redis cache | cached api, redis cache, api with a cache | Python 2, FastAPI 2, REST API 2, Redis 1, Automation Testing 2, Docker 1 |
+| `cli-tool` | project | A command-line tool with tests and CI | cli tool, command line tool, python cli | Python 3, Automation Testing 2, SQLite 1, Git 2, GitHub Actions 2 |
+| `llm-assistant` | project | An LLM assistant behind an API | llm assistant, ai assistant, llm api | Python 2, AI Engineering 2, OpenAI API 1, FastAPI 2, REST API 1, Automation Testing 1 |
+| `containerized-service` | project | A containerized service with CI | containerized service, dockerized service, ci pipeline | Docker 2, GitHub Actions 2, Git 2, Python 2, FastAPI 1, Automation Testing 2 |
+
+S11b's projects target only levels whose steps are curated, and so do the prerequisites the gap adds
+for them (§4), so a learner with none of the skills gets a path that commits can check from end to
+end.
 
 The loader checks that keys are lowercase kebab-case (`^[a-z0-9]+(-[a-z0-9]+)*$`) and aliases
 lowercase; that no two keys, casefolded titles or aliases are equal, within a goal or across goals;

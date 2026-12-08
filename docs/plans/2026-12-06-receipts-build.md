@@ -393,6 +393,23 @@ own once its review approves.
 - [x] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
   findings, and CI is green after the push
 
+### S11 Before submitting (day 5 night). `Decision: D5`, `Decision: D7`, `Decision: D11`
+
+A third read of the public entries, which the owner asked for, named what still stands between this
+entry and the top two without a new video (ruling 58). Each part is pushed on its own once its
+review approves, so a part that runs out of time is left out whole.
+
+- [ ] S11a: the README: the video plays on the page, a CI badge, a "Code" column in the
+  capabilities table, and the test count explained
+- [ ] S11b: five more project goals, each checkable from code at every step (planning §2, ruling 59)
+- [ ] S11c: the guard normalizes text before it matches (examiner §4)
+- [ ] S11d: E7, a goal in the learner's own words, read by the LLM, with a keyword match as the
+  fallback
+- [ ] S11e: two more eval runs of the default pair, and the README's Evals section from them
+- [ ] S11f: the agent logs rendered again, read by the privacy review before they are committed
+- [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
+  findings, and CI is green after the push
+
 ## Video script (target 2:50)
 
 | Time | Shows |
@@ -755,3 +772,13 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     `RECEIPTS_LLM_FAULT` puts any of six failures on screen on demand, and the video shows one,
     which is what the brief asks of an extension. The breaker and the daily budget of S9b stay off
     the list, because the video doesn't show them.
+58. **S11, day 5 night:** a third read of the public entries, at the owner's request, moved no score
+    and named what still stands between this entry and the top two: a CLI where they show a web UI,
+    project goals limited to two templates, an LLM that judges code but plays no part in setting a
+    goal, and a video the README offers only as a download. The owner chose every fix that needs no
+    new video, E7 included. The video stays as it is, so nothing S11 adds counts as an extension
+    (ruling 57).
+59. **S11b, day 5 night:** the five new projects use only skills whose steps are curated at every
+    level they target, and at the levels their prerequisites take, so every step of their paths can
+    be checked against code. The v1 goals keep their targets, some above the curated levels, because
+    those are what the role or project needs; the generic step covers the rest.
