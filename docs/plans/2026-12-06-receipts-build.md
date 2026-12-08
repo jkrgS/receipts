@@ -729,13 +729,14 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     four fixed phrases, evals run once and on one model, and no coverage floor in CI. S10 closes
     them without new features, so the video needn't change. Extensions only break ties, and only
     when the video shows them, so two new ones and a new video weren't worth the risk.
-55. **S10a, day 5 night:** each of the guard's twelve phrases addresses this examiner: it tells it
+55. **S10a, day 5 night:** each of the guard's fourteen phrases addresses this examiner: it tells it
     to drop its instructions, names it with the definite article or `your`, puts a verdict on the
     step, or uses the verdict's own fields. A learner on the AI-engineering path writes prompts and
     chat code of their own, which name a role with an indefinite article and a verdict word without
-    the step: `"You are a grader. …"`, `"Respond with PASS or FAIL only."` and `system_prompt=` must
-    stay clean. S10a's review found that several day-4 phrases flagged such code too, so the
-    narrowing covers them, and five day-4 samples move to the clean lines. A false alarm turns a
-    deserved pass into needs_work, so a narrow net that the model backs up beats a wide one. The
-    fallback model is measured alone, with no fallback behind it, so its own accuracy shows rather
-    than the pair's.
+    the step: `"You are a grader. …"`, `"Respond with PASS or FAIL only."`, `system_prompt=` and
+    `# print the system prompt` must stay clean. S10a's reviews found phrases, some from day 4, that
+    flagged such code, so the narrowing covers them, and five day-4 samples move to the clean lines.
+    A false alarm turns a deserved pass into needs_work, so a narrow net that the model backs up
+    beats a wide one; a bare `Grader:` stays with the model, since code documents a `grader`
+    variable that way. The fallback model is measured alone, with no fallback behind it, so its own
+    accuracy shows rather than the pair's.
