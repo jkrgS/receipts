@@ -135,6 +135,21 @@ def test_a_title_is_scrubbed_before_it_names_the_file(paths: ListPaths, tmp_path
     )
 
 
+def test_the_check_refuses_the_account_name_in_another_case_than_the_marker(
+    paths: ListPaths, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    exports = slice_exports()
+    exports[1] = export("ses_sub", user("msg_u2", "a USER"), parent="ses_root", title="Write it")
+
+    assert _run(paths, tmp_path / "logs", exports, account="USER") == 1
+
+    assert capsys.readouterr().err.splitlines() == [
+        "agent-logs: ses_sub: account name",
+        "agent-logs: nothing was written",
+    ]
+    assert not (tmp_path / "logs").exists()
+
+
 def test_the_check_writes_nothing_and_names_the_session_not_the_text(
     paths: ListPaths, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

@@ -145,17 +145,19 @@ def test_nothing_is_replaced_without_an_account_or_names() -> None:
     ("text", "kinds"),
     [
         (f"bob{AT}corp.io", ["email"]),
-        (f"maya{AT}example.com and git{AT}github.com", []),
-        (f"at {HOME}maya/x", ["home path"]),
-        (f"at {LINUX_HOME}maya/x", ["home path"]),
+        (f"ana{AT}example.com and git{AT}github.com", []),
+        (f"at {HOME}ana/x", ["home path"]),
+        (f"at {LINUX_HOME}ana/x", ["home path"]),
         (SECRETS["github"], ["secret"]),
         ("a QUILLFEATHER", ["denylisted name"]),
+        ("by maya, MAYA and Maya", ["account name"]),
+        ("mayas xmaya maya_dev", []),
         (f"bob{AT}corp.io {SECRETS['aws']}", ["email", "secret"]),
         ("~/x <user> <email> <secret> [private]", []),
     ],
 )
 def test_the_check_names_the_kinds_of_pattern_that_still_match(text: str, kinds: list[str]) -> None:
-    assert find_leaks(text, build_rules("", ["quillfeather"])) == kinds
+    assert find_leaks(text, build_rules("maya", ["quillfeather"])) == kinds
 
 
 def test_the_denylist_skips_blank_lines_and_trims_names(tmp_path: Path) -> None:

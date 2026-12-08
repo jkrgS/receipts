@@ -104,6 +104,7 @@ def find_leaks(text: str, rules: Rules) -> list[str]:
         "email": any(not _is_exempt(_split_address(m[0])[0]) for m in EMAIL.finditer(text)),
         "home path": HOME_PATH.search(text) is not None,
         "secret": SECRET.search(text) is not None,
+        "account name": rules.account is not None and rules.account.search(text) is not None,
         "denylisted name": holds_name(text, rules),
     }
     return [kind for kind, present in found.items() if present]
