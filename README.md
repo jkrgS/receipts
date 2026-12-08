@@ -122,6 +122,7 @@ Each receipt climbs a ladder: claimed, evidenced (a detector found the code in a
 | Sandbox demo | `receipts demo` replays Maya's week, for judges and for the video |
 | Evals | 13 labelled cases for the examiner, run on GitHub for each model; the results are below |
 | Portfolio | `receipts export` writes your receipts as Markdown, linked to the commits and lines on GitHub, with no code |
+| Faults on demand | `RECEIPTS_LLM_FAULT` swaps the models for fakes, so each failure above can be shown on screen; the demo shows a timeout |
 
 ## Evals
 

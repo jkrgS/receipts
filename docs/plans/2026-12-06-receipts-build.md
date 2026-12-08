@@ -388,6 +388,8 @@ own once its review approves.
   pair and one of the fallback model alone, and the README's Evals section from them
 - [x] S10b: the coverage floor in `pyproject.toml` and CI's tests step (architecture §8 and §9),
   the check skill's "tests as CI" gate and AGENTS.md's command table
+- [ ] S10c: fault injection listed as an extension in the README and the work log (ruling 57);
+  then the agent logs rendered again, read by the privacy review before they are committed
 - [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
   findings, and CI is green after the push
 
@@ -748,3 +750,8 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     in, so the floor catches a real drop without failing on noise. Only CI's tests step and the
     check skill's "tests as CI" gate measure it: a partial run would fall under the floor, and a
     plain `pytest` stays as fast as before.
+57. **S10c, day 5 night:** the README and the work log list fault injection (examiner §6) as a sixth
+    extension. S6 built it as part of the examiner, but it goes beyond the five capabilities:
+    `RECEIPTS_LLM_FAULT` puts any of six failures on screen on demand, and the video shows one,
+    which is what the brief asks of an extension. The breaker and the daily budget of S9b stay off
+    the list, because the video doesn't show them.

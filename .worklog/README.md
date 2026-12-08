@@ -12,7 +12,7 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
 | Interface (API, CLI, UI, other) | CLI (Typer + Rich), run inside the learner's repo, plus a git post-commit hook |
 | Coding agent(s) and model(s) | opencode: Claude Opus 5.5 for the PRD, specs, plan and reviews; Claude Sonnet 5.5 for every implementation slice; Claude Haiku 5.5 for one-line fixes |
 | LLM used in the agent feature | Claude Sonnet 5.5, falling back to Claude Haiku 5.5, through pydantic-ai |
-| Extensions built, if any | Post-commit hook (E1), explain-back with `receipts defend` (E2), sandbox demo (E3), examiner evals (E4), proof portfolio export (E5) |
+| Extensions built, if any | Post-commit hook (E1), explain-back with `receipts defend` (E2), sandbox demo (E3), examiner evals (E4), proof portfolio export (E5), faults on demand with `RECEIPTS_LLM_FAULT` |
 
 ## Decisions
 
