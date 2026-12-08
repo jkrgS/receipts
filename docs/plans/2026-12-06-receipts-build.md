@@ -374,7 +374,7 @@ a part that doesn't finish before the deadline leaves `main` as good as it was (
   §9 adds; then the README's failure section and settings table
 - [x] S9c: Hypothesis as a dev dependency, `tests/domain/strategies.py`, `tests/domain/conftest.py`
   and the property tests that architecture §7 lists
-- [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
+- [x] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
   findings, and CI is green after the push
 
 ## Video script (target 2:50)
@@ -707,3 +707,8 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     tests check the planning spec's rules on many. Hypothesis is the standard tool for that in
     Python. Its profile is derandomized and keeps no example database, so a run in CI repeats the
     local one exactly, and a flaky property can't appear.
+53. **S9d, day 5 night:** the agent logs were rendered again once S9 was pushed, so they hold
+    every session of the build. The planner's research into other entries on day 5, and the four
+    sessions that assessed them, are cut whole, as day 3's research was; so are the review rounds
+    that named the demo video's host, whose link goes only into the submission form. The privacy
+    review read the new render before it was committed.
