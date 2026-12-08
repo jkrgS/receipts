@@ -7,10 +7,11 @@ really shows the skill, and asks you to explain it.
 
 Built for the Proxify hackathon "Go beyond your stack" ([the brief](docs/challenge/README.md)).
 
-**The demo video** (2:53):
+**The demo video** (2:59):
 [receipts-demo.mp4](https://github.com/jkrgS/receipts/releases/download/v0.1.0/receipts-demo.mp4), a
-terminal recording of a real run, with the real examiner: Maya's week, a model call that times out
-and is retried, the hook, `defend`, and the evals.
+terminal recording of a real run with the real examiner: Maya's week, a simulated timeout
+(`RECEIPTS_LLM_FAULT`) whose receipt still counts and whose exam is retried, the hook, `defend`, and
+the evals. A badge in the corner names each capability as it appears.
 
 | | |
 |---|---|
@@ -18,6 +19,15 @@ and is retried, the hook, `defend`, and the evals.
 | Interface | A CLI you run inside your practice repo, plus a git post-commit hook |
 | LLM | Claude Sonnet 5.5, falling back to Claude Haiku 5.5; every command works without a key |
 | Checks | ruff, mypy `--strict`, 3,475 tests with no network, and CI on every push |
+
+**The examiner's verdict on a commit**, citing the lines it judged:
+
+![The examiner's verdict on a receipt, with its citations](docs/images/examiner-verdict.png)
+
+**When both models fail** (here a simulated timeout), the receipt still counts and the exam waits
+for a retry:
+
+![Both models time out, and the receipt still counts](docs/images/llm-timeout.png)
 
 ## Try it in a minute
 
