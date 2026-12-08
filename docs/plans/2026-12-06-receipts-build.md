@@ -404,7 +404,7 @@ review approves, so a part that runs out of time is left out whole.
 - [ ] S11b: five more project goals, each checkable from code at every step (planning §2, ruling 59)
 - [ ] S11c: the guard normalizes text before it matches (examiner §4 and §9, ruling 60)
 - [ ] S11d: E7, a goal in the learner's own words, read by the LLM, with a keyword match as the
-  fallback
+  fallback (planning §1, §3 and §3a, architecture §5 and §6, examiner §5 and §10; ruling 61)
 - [ ] S11e: two more eval runs of the default pair, and the README's Evals section from them
 - [ ] S11f: the agent logs rendered again, read by the privacy review before they are committed
 - [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
@@ -787,3 +787,12 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     reads the same to a model and differently to a regex. The table of look-alikes holds only the
     Cyrillic letters that pass for Latin ones, so other scripts stay as they are and can't raise a
     false alarm. A paraphrase is still the model's to catch.
+61. **S11d, day 5 night:** E7 reads a goal in the learner's own words through its own command,
+    `profile goal describe`, rather than when `goal set` finds no template: a mistyped key should
+    get suggestions, not a model call, and a learner should know when the model is asked. The
+    examiner names up to eight of the graph's skills, each checked against the graph's names with
+    three tries, so a goal can only name skills the planner knows. When it can't, the skills the
+    words name stand in at level 2, and the screen says why. The goal is stored with its targets,
+    because a model's reading can change from one call to the next and a replan must not. An own
+    goal is a project, since roles and stacks already have their templates and `stack:`. It shares
+    the examiner's limits, so a dead provider pauses goal reading too.

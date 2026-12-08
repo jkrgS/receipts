@@ -31,6 +31,7 @@ class SkillGraph:
     def __iter__(self) -> Iterator[Skill]
     def prerequisites(self, skill_id: int) -> tuple[Prerequisite, ...]  # parent if in builds_on, then extras
     def resolve(self, text: str) -> Skill                               # raises UnknownSkillError
+    def phrases(self) -> tuple[tuple[str, int], ...]                    # from S11d (§3a)
 ```
 
 - `slug(name)`: special cases first:
@@ -47,6 +48,9 @@ class SkillGraph:
   id is `key`, when `key.isdecimal()`; the skill whose slug is `key`; the skill whose casefolded
   name is `key`; the skill that the alias `key` names. Anything else raises `UnknownSkillError`
   with the stripped text.
+- From S11d, `phrases()` returns each skill's casefolded name and slug, and each alias, with the id
+  of the skill it names, each phrase once, longest first and then in alphabetical order.
+  `match_words` reads it (§3a).
 - `UnknownSkillError(text: str, suggestions: Sequence[str])` subclasses `ReceiptsError` and keeps
   both as attributes, `suggestions` as a tuple. `resolve` computes the suggestions as
   `difflib.get_close_matches(key, candidates, n=3, cutoff=0.6)` over every skill's casefolded name
@@ -407,14 +411,118 @@ class Profile:
    strips it, §1), and an `UnknownSkillError` propagates. Without one, text that `graph.resolve`
    accepts also gives a stack goal (§2).
 2. A goal template whose key, casefolded title or alias equals the casefolded text.
-3. Otherwise `UnknownGoalError(text: str, suggestions: Sequence[str])`, a `ReceiptsError` that
-   keeps both as attributes, `suggestions` as a tuple. The suggestions are
-   `difflib.get_close_matches(key, candidates, n=3, cutoff=0.6)`, where `key` is the casefolded
-   text and the candidates are the goals' keys, casefolded titles and aliases, mapped back to goal
-   keys, without duplicates. The message is `f"No goal matches '{text}'."`, and the hint
+3. Otherwise `UnknownGoalError(text: str, suggestions: Sequence[str])`, a `ReceiptsError` that keeps
+   both as attributes, `suggestions` as a tuple. The suggestions are
+   `difflib.get_close_matches(key, candidates, n=3, cutoff=0.6)`, where `key` is the casefolded text
+   and the candidates are the goals' keys, casefolded titles and aliases, mapped back to goal keys,
+   without duplicates. The message is `f"No goal matches '{text}'."`, and the hint
    `f"Did you mean {', '.join(suggestions)}? Run receipts goals to see them all."`, or
-   `"Run receipts goals to see every goal, or use stack:<skill>."` when there are none. E7 later
-   adds the LLM interpreter here.
+   `"Run receipts goals, use stack:<skill>, or describe yours with receipts profile goal describe."`
+   when there are none; S11d added the last clause. E7 doesn't read free text here: a mistyped key
+   should get suggestions, not a model call, so a goal in the learner's own words has its own
+   command (§3a).
+
+### 3a. A goal in the learner's own words (E7, from S11d)
+
+A goal that no template fits can be described: `receipts profile goal describe "a Slack bot that
+summarizes threads"`. The examiner reads the words onto the graph's skills (examiner §10). When it
+can't, the skills the words name stand in, and the screen says why (ruling 61). Either way the
+result is an ordinary `Goal` of kind PROJECT, so the gap, the path and replanning treat it like a
+template's.
+
+`domain/own_goals.py` is pure:
+
+```python
+OWN_PREFIX = "own:"
+KEYWORD_LEVEL = 2                       # the target of each skill the words name
+MAX_OWN_SKILLS = 8
+
+def own_key(text: str) -> str
+def is_own_key(key: str) -> bool
+def own_goal(text: str, targets: Mapping[int, int]) -> Goal
+def match_words(text: str, graph: SkillGraph) -> tuple[int, ...]
+```
+
+- `own_key(text)` is `OWN_PREFIX`, the text's slug, `-`, and the first 6 hex digits of the SHA-256
+  of the casefolded text in UTF-8. The slug is the casefolded text with each run of characters
+  other than `a` to `z` and `0` to `9` turned into one `-`, stripped of `-` at both ends, cut to 32
+  characters, and stripped of a trailing `-` again. So `own_key("a Slack bot that summarizes
+  threads")` starts `own:a-slack-bot-that-summarizes-thre-`, the same text in any case gives the
+  same key, and two texts that share their first 32 characters don't. `is_own_key(key)` is
+  `key.startswith(OWN_PREFIX)`.
+- `own_goal(text, targets)` returns `Goal(GoalKind.PROJECT, own_key(text), text, dict(targets))`.
+- `match_words(text, graph)` returns the ids of the skills the text names, in the order of their
+  first mention, at most `MAX_OWN_SKILLS`. The candidates are `graph.phrases()` (§1), except a
+  phrase of fewer than three characters that is all letters, such as `js`, `go`, `ai` or `qa`, so
+  `c#` stays. A phrase matches where it appears in the casefolded text with no letter or digit
+  right before or after it. Phrases are tried longest first, and a match that overlaps one already
+  taken doesn't count, so `a REST API` names REST API and not API, and `postgresql` never names
+  SQL. A skill named twice counts once, at its first mention. Examples:
+  `"a FastAPI service with Redis and pytest"` gives FastAPI, Redis and Automation Testing;
+  `"a REST API in Go"` gives REST API; `"postgresql or sqlite"` gives PostgreSQL and SQLite;
+  `"a game in C#"` gives C#; `"a nodejs backend"` gives Node.js; and
+  `"a Slack bot that summarizes threads"` gives nothing.
+
+`service/own_goals.py` holds the use case:
+
+```python
+@dataclass(frozen=True, slots=True)
+class GoalDescribed:
+    goal: Goal
+    reasons: Mapping[int, str]          # skill id → the examiner's why; empty for a word match
+    model: str | None                   # the model that read it; None for a word match
+    failed_models: tuple[str, ...]      # the models that failed before `model` answered
+    failure: str | None                 # why the examiner didn't read it; None when it did
+
+def describe_goal(session: Session, profile: Profile, text: str, *,
+                  agent: Agent[GoalContext, GoalReading] | None = None) -> GoalDescribed
+```
+
+1. It turns each run of whitespace in `text` into one space and strips it. A text under 3 or over
+   200 characters, or without a letter, raises the first error below.
+2. It calls `read_goal(GoalContext(text, names), session.settings, agent=agent)` (examiner §10),
+   where `names` holds every skill's name in the graph's order.
+3. With a reading, the targets map each skill it names, through `graph.resolve`, to its level, in
+   the reading's order, and `reasons` keeps each one's `why`.
+4. Without one, the targets are `match_words(text, graph)`, each at `KEYWORD_LEVEL`. When the words
+   name no skill either, it raises the second error below and stores nothing.
+5. It saves `own_goal(text, targets)` with `store.own_goals.save` (architecture §5), then makes it
+   the profile's goal with `store.profiles.update(profile.id, goal_key=goal.key)`, in that order,
+   so a profile never points at a goal the store lacks. Describing the same text again replaces the
+   stored goal, and the next `path` replans as for any goal change (§7).
+
+```python
+ReceiptsError("Describe the goal in 3 to 200 characters.",
+              'For example: receipts profile goal describe "a Slack bot that summarizes threads"')
+ReceiptsError(f"No skill in the graph matches '{text}'.",
+              f"The examiner couldn't read it ({failure}). Name a tool or two, such as FastAPI or "
+              "Redis, or run receipts goals.")
+```
+
+`service/profiles.py` turns a stored goal key into a goal through `is_own_key`: an own key comes
+from `store.own_goals.get(profile_id, key)`, and any other key from `catalog.goal` as before. An own
+key the store doesn't hold raises `ReceiptsError(f"{handle}'s goal is missing.", "Run receipts
+profile goal set GOAL or receipts profile goal describe TEXT.")`. An own key typed to `goal set` or
+`init --goal` still raises `UnknownGoalError`, since only `describe` makes own goals.
+
+Tests (`tests/domain/`, `tests/service/`, `tests/store/`, `tests/cli/`):
+
+- `own_key`: the example's prefix; the same key for the same text in another case; different keys
+  for two texts that share their first 32 characters. `match_words`: each example above; a phrase
+  of two letters left out; an alias such as `postgres`; a text that names ten skills gives the first
+  eight.
+- `describe_goal` with a reader on `FunctionModel`s: the goal is stored and set, with the reading's
+  targets, levels and reasons in order, and its model. With no key: the words' skills at level 2,
+  and the failure. With no key and no skill named: the error above, nothing stored, and the old goal
+  kept. Text too short, too long, or without a letter. The same text described twice keeps one
+  stored goal, the second reading's.
+- A profile whose goal is an own goal loads with it, and `gap` and `path` work on it; describing a
+  goal makes a path revision whose reason is `goal changed to {text}`. A missing own goal raises the
+  error above.
+- The store: a database at schema v1 opens at v2 with its rows kept; `save` and `get` keep the
+  targets' order; `save` replaces; `get` of an unknown key returns `None`.
+- The CLI, faking the reader as the `exam` tests fake the examiner (examiner §9): both outputs of
+  `profile goal describe` (architecture §6), its error, and the line under `goals`.
 
 ## 4. Gap (`domain/gap.py`)
 

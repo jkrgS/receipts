@@ -277,6 +277,16 @@ CREATE TABLE receipt_hits (
   hit_id INTEGER NOT NULL REFERENCES hits(id) ON DELETE CASCADE, PRIMARY KEY (receipt_id, hit_id));
 ```
 
+From S11d, `SCHEMA_V2` adds one table, and `MIGRATIONS = (SCHEMA_V1, SCHEMA_V2)`, so a database
+made earlier gains it the first time a command opens it (planning §3a):
+
+```sql
+CREATE TABLE own_goals (
+  profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE, key TEXT NOT NULL,
+  title TEXT NOT NULL, targets TEXT NOT NULL,           -- JSON list of [skill_id, level], in order
+  created_at TEXT NOT NULL, PRIMARY KEY (profile_id, key));
+```
+
 Step titles and texts are not stored: they come from the catalog through `step_key`
 (`"<skill-slug>:<level>:<template-key>"`). The key is stable across path revisions, and that is what
 lets receipts carry over. A skipped step is a receipt row with `proof='claimed'` and a
@@ -320,6 +330,10 @@ class Paths:                                     # store/paths.py
     def save(self, profile_id: int, path: LearningPath, inputs: PlanInputs, reason: str) -> StoredPath
     def get_current(self, profile_id: int) -> StoredPath | None   # the highest revision
     def get_revision(self, profile_id: int, revision: int) -> StoredPath | None
+
+class OwnGoals:                                  # store/own_goals.py, from S11d; Store.own_goals
+    def save(self, profile_id: int, goal: Goal) -> None        # insert or replace; sets created_at
+    def get(self, profile_id: int, key: str) -> Goal | None    # kind PROJECT, targets in order
 ```
 
 The records are frozen, slotted dataclasses. `RepoLink` lives in `domain/profile.py`, because the
@@ -335,10 +349,12 @@ class StoredPath:     revision: int; fingerprint: str; reason: str; created_at: 
                       inputs: PlanInputs; steps: tuple[StoredStep, ...]          # by position
 ```
 
-- **Goals.** A profile stores only its goal's key, which identifies the goal: a role or project
-  key, or `stack:<slug>`. The store can't rebuild a `Goal`, whose targets come from the catalog,
-  so `service/profiles.py` turns a `StoredProfile` into a domain `Profile` with
-  `catalog.goal(goal_key, graph)`. Profiles keep goal keys, so a released key never changes.
+- **Goals.** A profile stores only its goal's key, which identifies the goal: a role or project key,
+  or `stack:<slug>`. The store can't rebuild a `Goal`, whose targets come from the catalog, so
+  `service/profiles.py` turns a `StoredProfile` into a domain `Profile` with
+  `catalog.goal(goal_key, graph)`. Profiles keep goal keys, so a released key never changes. From
+  S11d a key can also be an own goal's, whose title and targets `own_goals` keeps, since no catalog
+  can rebuild them (planning §3a).
 - **Updates.** `Profiles.update` changes only the fields it is given, and sets `updated_at`: `None`
   means unchanged, and no command clears a goal. `set_skill` and `Overrides.set` insert or replace.
   `Overrides.set` keeps `level` only for `"add"`. `remove_skill` returns `False` when the profile
@@ -423,6 +439,7 @@ it. Typer checks the numbers: a LEVEL is 1 to 5, `--years` is 0 or more, and dai
 | `receipts profile show \| list \| use H` | Show, list, or switch profiles. |
 | `receipts profile skill set SKILL LEVEL [--years N]` / `skill rm SKILL` | Edit skills. SKILL resolves by name, slug, id or alias, with suggestions on a miss. `--years` defaults to 0. |
 | `receipts profile goal set GOAL` / `profile daily N` | Set the goal (role or project key, `stack:<skill>`, or a skill name) or the daily minutes. |
+| `receipts profile goal describe TEXT` | From S11d: set a goal in your own words. The examiner reads it onto the graph's skills, or the skills the words name stand in when it can't (planning §3a). |
 | `receipts goals` | List goal templates. |
 | `receipts link [PATH] [--all-history]` | Link a practice repo. PATH defaults to the current folder and must be an existing folder (`typer.Argument(exists=True, file_okay=False)`). `--all-history` sets no baseline, so old commits count. |
 | `receipts gap [--add SKILL[:LEVEL]]... [--remove SKILL]... [--reset]` | Show the gap. The flags persist overrides first. LEVEL defaults to one above the profile's level for that skill, at most 5. |
@@ -541,8 +558,19 @@ words are fixed. Every `{root}` is `format_path(root)`.
   `{skill} set to level {level} ({LEVEL_NAMES[level]}).` `skill rm`:
   `Removed {skill} from {handle}'s skills.` `profile goal set`: `Goal set to {title}.`
   `profile daily`: `Daily budget set to {minutes} minutes.` `link`: the line `init` prints.
-- `goals`: a table Key | Kind | Title | Targets, with the targets as `Python 3, FastAPI 3, …` in
-  the template's order.
+- `profile goal describe` (from S11d): a first line, then a table Skill | Target | Why with one row
+  per target in order and Target shown as `2 Working`, then `Next: receipts gap.` With a reading,
+  the first line names the model, with `, after {models} failed` before the colon when
+  `failed_models` isn't empty, joined by `, `, and Why is the examiner's sentence. Without one, the
+  first line gives the failure, and Why reads `named in your goal`:
+
+  ```text
+  Goal set to "a Slack bot that summarizes threads", read by claude-sonnet-5-5:
+  Goal set to "a FastAPI service with Redis" from the skills it names, because the examiner couldn't read it (examiner offline: ANTHROPIC_API_KEY is not set).
+  ```
+- `goals`: a table Key | Kind | Title | Targets, with the targets as `Python 3, FastAPI 3, …` in the
+  template's order. From S11d the line
+  `Or describe your own: receipts profile goal describe "TEXT".` follows the table.
 - `gap`: the heading `Gap for {handle} → {goal title}`, then a table Skill | Now | Target | Why |
   Transfer in the gap's order. Now and Target are the levels as numbers, with 0 for a skill the
   profile lacks. Why is `goal` or `added` for those reasons, and for a prerequisite
