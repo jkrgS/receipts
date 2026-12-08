@@ -3,7 +3,7 @@
 from hypothesis import given
 
 from receipts.domain.gap import Reason
-from tests.domain.oracles import expect_transfer
+from tests.domain.oracles import expect_required_by, expect_targets, expect_transfer
 from tests.domain.strategies import GRAPH, Plan, plans
 
 _REASON_ORDER = (Reason.GOAL, Reason.ADDED, Reason.PREREQUISITE)
@@ -42,6 +42,30 @@ def test_each_goal_target_and_added_level_above_the_profile_is_an_item_that_high
         if skill_id in plan.overrides.removed or level <= plan.profile.level(skill_id):
             continue
         assert items[skill_id].target >= level
+
+
+@given(plans())
+def test_each_items_target_is_exactly_the_one_the_work_queue_gives(plan: Plan) -> None:
+    targets = expect_targets(plan.gap.goal, plan.overrides)
+
+    assert {item.skill_id: item.target for item in plan.gap.items} == {
+        skill_id: target
+        for skill_id, target in targets.items()
+        if target > plan.profile.level(skill_id)
+    }
+    assert set(plan.gap.covered) == {
+        skill_id for skill_id, target in targets.items() if target <= plan.profile.level(skill_id)
+    }
+
+
+@given(plans())
+def test_only_a_prerequisite_item_lists_the_targets_that_need_it(plan: Plan) -> None:
+    targets = expect_targets(plan.gap.goal, plan.overrides)
+    for item in plan.gap.items:
+        expected = (
+            expect_required_by(targets, item.skill_id) if item.reason is Reason.PREREQUISITE else ()
+        )
+        assert item.required_by == expected
 
 
 @given(plans())

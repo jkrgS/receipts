@@ -1,10 +1,11 @@
 """The planning rules, worked out again in the tests' own words, to check the domain against."""
 
+from collections import deque
 from collections.abc import Mapping
 
-from receipts.domain.gap import Gap, GapItem, Transfer
+from receipts.domain.gap import Gap, GapItem, GapOverrides, Transfer
 from receipts.domain.path import LearningPath
-from receipts.domain.profile import Profile
+from receipts.domain.profile import Goal, Profile
 from receipts.domain.progress import Proof, ReceiptView, StepState
 from tests.domain.strategies import CATALOG, GRAPH
 
@@ -30,6 +31,37 @@ def expect_transfer(profile: Profile, skill_id: int) -> Transfer | None:
         key=lambda option: (-option.discount, GRAPH[option.from_skill].name.casefold()),
         default=None,
     )
+
+
+def expect_targets(goal: Goal, overrides: GapOverrides) -> dict[int, int]:
+    """Planning §4 rules 1 and 2: every target, covered ones included, after the work queue."""
+    targets = dict(goal.targets)
+    for skill_id, level in overrides.added.items():
+        targets[skill_id] = max(targets.get(skill_id, 0), level)
+    targets = {
+        skill_id: level for skill_id, level in targets.items() if skill_id not in overrides.removed
+    }
+    queue = deque(targets)
+    while queue:
+        skill_id = queue.popleft()
+        for prerequisite in GRAPH.prerequisites(skill_id):
+            if prerequisite.skill_id in overrides.removed:
+                continue
+            need = min(2, targets[skill_id])
+            if need > targets.get(prerequisite.skill_id, 0):
+                targets[prerequisite.skill_id] = need
+                queue.append(prerequisite.skill_id)
+    return targets
+
+
+def expect_required_by(targets: Mapping[int, int], skill_id: int) -> tuple[int, ...]:
+    """Planning §4 rule 3: the targets that name the skill as a prerequisite, sorted by name."""
+    dependents = [
+        target
+        for target in targets
+        if any(prerequisite.skill_id == skill_id for prerequisite in GRAPH.prerequisites(target))
+    ]
+    return tuple(sorted(dependents, key=lambda target: GRAPH[target].name.casefold()))
 
 
 def _list_keys(item: GapItem) -> list[str]:
