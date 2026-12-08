@@ -5,10 +5,10 @@ from collections.abc import Iterable, Sequence
 from receipts.cli.render import console
 from receipts.cli.render.defenses import print_defense_results
 from receipts.cli.render.hits import print_hit_lines
-from receipts.cli.render.plans import describe_step, print_revision_panel
-from receipts.domain.exams import ExamView, VerdictView
+from receipts.cli.render.plans import print_revision_panel
+from receipts.domain.exams import ExamView, VerdictView, describe_outcome
 from receipts.domain.hits import StoredHit
-from receipts.domain.path import Step
+from receipts.domain.path import Step, describe_step
 from receipts.domain.receipts import Receipt
 from receipts.domain.skills import SkillGraph
 from receipts.service.defending import DefenseResult
@@ -32,7 +32,7 @@ def print_exam_block(exam: ExamView, indent: int) -> None:
 
 def print_verdict(verdict: VerdictView, indent: int) -> None:
     """Show a verdict's first line, then its reasoning, citations, gaps and micro-task."""
-    outcome = verdict.outcome.replace("_", " ")
+    outcome = describe_outcome(verdict.outcome)
     console.print(f"{' ' * indent}Verdict: {outcome} · level {verdict.level} · {verdict.model}")
     body = [verdict.reasoning]
     body += [f"Cited {cite.path}:{cite.line}: {cite.quote}" for cite in verdict.citations]

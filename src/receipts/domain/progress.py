@@ -115,6 +115,11 @@ def progress(
     )
 
 
+def describe_proof_counts(by_proof: Mapping[Proof, int]) -> str:
+    """Return the count of each proof, in the ladder's order, as `claimed 1 · evidenced 0 · …`."""
+    return " · ".join(f"{proof} {by_proof[proof]}" for proof in Proof)
+
+
 def path_diff(
     old_keys: Sequence[str], new: LearningPath, receipts: Mapping[str, ReceiptView]
 ) -> PathDiff:

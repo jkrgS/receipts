@@ -2,16 +2,17 @@
 
 from pathlib import Path
 
+from receipts.domain.exams import describe_outcome
 from receipts.domain.hits import build_commit_link, build_permalink, describe_lines
-from receipts.domain.path import Step
+from receipts.domain.path import Step, describe_step
 from receipts.domain.profile import Profile
-from receipts.domain.progress import Proof, StepState
+from receipts.domain.progress import Proof, StepState, describe_proof_counts
 from receipts.domain.receipts import Receipt
 from receipts.errors import ReceiptsError, format_path, mask_home
-from receipts.evidence.detectors import REGISTRY
 from receipts.evidence.redact import redact
 from receipts.service.exam_records import read_defense, read_record, view_defense, view_record
 from receipts.service.planning import PathView, refresh_path
+from receipts.service.progress import describe_detector
 from receipts.service.session import Session
 
 type _Remotes = dict[int | None, str | None]
@@ -38,7 +39,7 @@ def _write_head(session: Session, profile: Profile, view: PathView) -> list[list
     """Write the title, the goal and the counts, each as a block."""
     state = view.progress
     done = sum(entry.state in _SETTLED for entry in state.steps)
-    counts = " · ".join(f"{proof} {state.by_proof[proof]}" for proof in Proof)
+    counts = describe_proof_counts(state.by_proof)
     return [
         [f"# Proof portfolio: {profile.handle}"],
         [
@@ -61,7 +62,7 @@ def _write_body(
         if receipt is not None:
             blocks.append(_write_section(session, position, step, receipt, remotes))
         if receipt is None or receipt.proof is Proof.REJECTED:
-            todo.append(f"- {position}. {_describe_step(session, step)}")
+            todo.append(f"- {position}. {describe_step(step, session.graph)}")
     if todo:
         blocks.append(["## Still to do", "", *todo])
     return blocks
@@ -71,7 +72,7 @@ def _write_section(
     session: Session, position: int, step: Step, receipt: Receipt, remotes: _Remotes
 ) -> list[str]:
     """Write a step's heading, then each line of its receipt that applies."""
-    heading = f"## {position}. {_describe_step(session, step)} · {receipt.proof}"
+    heading = f"## {position}. {describe_step(step, session.graph)} · {receipt.proof}"
     body = _write_commit(receipt, remotes) + _write_evidence(session, receipt, remotes)
     body += _write_exam(receipt) + _write_defense(receipt)
     if receipt.skipped_reason is not None:
@@ -96,7 +97,7 @@ def _write_evidence(session: Session, receipt: Receipt, remotes: _Remotes) -> li
         place = _link_code(
             f"{hit.path}:{describe_lines(hit)}", build_permalink(remotes.get(hit.repo_id), hit)
         )
-        lines.append(f"- Evidence: {place} · {_describe_detector(hit.detector)}")
+        lines.append(f"- Evidence: {place} · {describe_detector(hit.detector)}")
     return lines
 
 
@@ -106,7 +107,7 @@ def _write_exam(receipt: Receipt) -> list[str]:
     if record is None:
         return []
     verdict = view_record(record)
-    outcome = verdict.outcome.replace("_", " ")
+    outcome = describe_outcome(verdict.outcome)
     return [
         f"- Exam: {outcome} at level {verdict.level}, by {verdict.model}: "
         f"{_clean(verdict.reasoning)}"
@@ -128,18 +129,6 @@ def _write_file(path: Path, text: str) -> None:
         path.write_text(f"{text}\n", encoding="utf-8")
     except OSError as error:
         raise ReceiptsError(f"Can't write {format_path(path)}: {error.strerror}.") from error
-
-
-def _describe_step(session: Session, step: Step) -> str:
-    """Return a step's title with its skill and level, as `Typed functions (Python 1)`."""
-    skill = session.graph[step.template.skill_id].name
-    return f"{step.template.title} ({skill} {step.template.level})"
-
-
-def _describe_detector(detector_id: str) -> str:
-    """Return a detector's description, or its id when none is registered."""
-    registered = REGISTRY.get(detector_id)
-    return detector_id if registered is None else registered.description
 
 
 def _link_code(text: str, url: str | None) -> str:

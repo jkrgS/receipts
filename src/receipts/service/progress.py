@@ -36,10 +36,15 @@ def describe_proof(step: Step) -> tuple[str, ...]:
     return tuple(_describe_requirement(requirement) for requirement in step.template.proof)
 
 
+def describe_detector(detector_id: str) -> str:
+    """Return a detector's description, or its id when none is registered."""
+    registered = REGISTRY.get(detector_id)
+    return detector_id if registered is None else registered.description
+
+
 def _describe_requirement(requirement: Requirement) -> str:
-    """Return a detector's description, or its id when none is registered, with its count."""
-    registered = REGISTRY.get(requirement.detector)
-    text = requirement.detector if registered is None else registered.description
+    """Return a detector's description with its count and symbol."""
+    text = describe_detector(requirement.detector)
     if requirement.min_hits > 1:
         text += f" {_TIMES}{requirement.min_hits}"
     if requirement.symbol is not None:

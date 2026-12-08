@@ -10,6 +10,7 @@ from receipts.domain.exams import (
     QuestionView,
     VerdictOutcome,
     VerdictView,
+    describe_outcome,
 )
 
 
@@ -50,3 +51,17 @@ def test_the_defense_views_are_frozen() -> None:
     for view in views:
         with pytest.raises(dataclasses.FrozenInstanceError):
             setattr(view, dataclasses.fields(view)[0].name, None)
+
+
+@pytest.mark.parametrize(
+    ("outcome", "text"),
+    [
+        (VerdictOutcome.PASS, "pass"),
+        (VerdictOutcome.NEEDS_WORK, "needs work"),
+        (VerdictOutcome.NOT_EVIDENCE, "not evidence"),
+    ],
+)
+def test_an_outcome_reads_with_spaces_instead_of_underscores(
+    outcome: VerdictOutcome, text: str
+) -> None:
+    assert describe_outcome(outcome) == text

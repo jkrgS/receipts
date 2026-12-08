@@ -3,7 +3,7 @@ from datetime import timedelta
 import pytest
 
 from receipts.domain.path import LearningPath
-from receipts.domain.progress import Proof, eta, progress, sessions
+from receipts.domain.progress import Proof, describe_proof_counts, eta, progress, sessions
 from receipts.domain.skills import SkillGraph
 from tests.domain.paths import DEMO_GOAL
 from tests.domain.progresses import (
@@ -112,3 +112,11 @@ def test_an_empty_path_has_nothing_to_show() -> None:
     assert (result.steps, result.next, result.eta, result.proven_levels) == ((), None, None, {})
     assert (result.done_minutes, result.remaining_minutes) == (0, 0)
     assert list(result.by_proof.values()) == [0] * len(Proof)
+
+
+def test_describe_proof_counts_lists_every_proof_in_order() -> None:
+    counts = {Proof.CLAIMED: 1, Proof.EVIDENCED: 0, Proof.EXAMINED: 2, Proof.DEFENDED: 0}
+
+    assert describe_proof_counts({**counts, Proof.REJECTED: 3}) == (
+        "claimed 1 · evidenced 0 · examined 2 · defended 0 · rejected 3"
+    )

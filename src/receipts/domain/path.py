@@ -123,6 +123,11 @@ def _sort(steps: Mapping[str, Step], order: Mapping[str, _OrderKey]) -> list[Ste
     return ordered
 
 
+def describe_step(step: Step, graph: SkillGraph) -> str:
+    """Return a step's title with its skill and level, as `Typed functions (Python 1)`."""
+    return f"{step.template.title} ({graph[step.template.skill_id].name} {step.template.level})"
+
+
 def find_step(path: LearningPath, text: str) -> Step:
     """Return the step that `text` names: its 1-based position, a key, or the start of one."""
     text = text.strip()

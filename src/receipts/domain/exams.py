@@ -12,6 +12,11 @@ class VerdictOutcome(StrEnum):
     NOT_EVIDENCE = auto()
 
 
+def describe_outcome(outcome: VerdictOutcome) -> str:
+    """Return an outcome as the learner reads it: `pass`, `needs work` or `not evidence`."""
+    return outcome.replace("_", " ")
+
+
 @dataclass(frozen=True, slots=True)
 class CitedLine:
     """A line of the evidence that a verdict quotes."""

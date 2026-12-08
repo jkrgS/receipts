@@ -1,7 +1,7 @@
 """Output for the post-commit hook: its install and uninstall, and what `verify --hook` prints."""
 
 from receipts.cli.render import console
-from receipts.cli.render.plans import describe_step
+from receipts.domain.path import describe_step
 from receipts.domain.skills import SkillGraph
 from receipts.errors import format_path
 from receipts.service.hooks import HookChange

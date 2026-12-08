@@ -3,8 +3,9 @@
 from collections.abc import Sequence
 
 from receipts.cli.render import console
-from receipts.cli.render.plans import describe_step, print_revision_panel
+from receipts.cli.render.plans import print_revision_panel
 from receipts.domain.exams import DefenseView, GradeView
+from receipts.domain.path import describe_step
 from receipts.domain.progress import Proof
 from receipts.domain.skills import SkillGraph
 from receipts.service.defending import DefenseResult, DefenseStart, DefenseTarget

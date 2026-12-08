@@ -11,7 +11,7 @@ from receipts.domain.skills import SkillGraph
 from receipts.errors import ReceiptsError
 from receipts.service.planning import refresh_path
 from receipts.service.profiles import load_profile, set_daily_minutes
-from receipts.service.progress import StatusView, describe_proof, show_status
+from receipts.service.progress import StatusView, describe_detector, describe_proof, show_status
 from receipts.service.session import Session
 from tests.domain.paths import plan_for
 from tests.service.receipts import save_receipt, save_receipts
@@ -148,3 +148,13 @@ def test_describe_proof_falls_back_to_the_id_of_a_detector_no_registry_has(
     step = with_proof(first_step, Requirement("commits.conventional", 2))
 
     assert describe_proof(step) == ("commits.conventional \u00d72",)
+
+
+def test_a_registered_detector_reads_as_its_description() -> None:
+    assert describe_detector("python.typed_functions") == (
+        "a function with every parameter and its return annotated"
+    )
+
+
+def test_a_detector_that_is_not_registered_reads_as_its_id() -> None:
+    assert describe_detector("commits.not_built_yet") == "commits.not_built_yet"

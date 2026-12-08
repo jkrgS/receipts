@@ -3,8 +3,9 @@
 from receipts.cli.render import console
 from receipts.cli.render.defenses import print_kept_defense
 from receipts.cli.render.exams import print_verdict
-from receipts.cli.render.plans import describe_step, print_revision_panel
+from receipts.cli.render.plans import print_revision_panel
 from receipts.domain.hits import describe_lines, number_lines
+from receipts.domain.path import describe_step
 from receipts.domain.receipts import ExamStatus
 from receipts.domain.skills import SkillGraph
 from receipts.service.receipts import ReceiptDetail, StepChange

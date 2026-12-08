@@ -8,7 +8,7 @@ from rich.text import Text
 from receipts.cli.render import console, make_table, pluralize
 from receipts.domain.catalog import Requirement
 from receipts.domain.gap import Gap, GapItem, Reason, Transfer
-from receipts.domain.path import Step
+from receipts.domain.path import Step, describe_step
 from receipts.domain.profile import Profile
 from receipts.domain.progress import PathDiff, StepState
 from receipts.domain.skills import SkillGraph
@@ -94,11 +94,6 @@ def print_next_line(view: PathView) -> None:
     if view.progress.next is not None:
         template = view.progress.next.step.template
         console.print(f"Next: {template.title}. {template.task}")
-
-
-def describe_step(step: Step, graph: SkillGraph) -> str:
-    """Return a step's title with its skill and level, as `Typed functions (Python 1)`."""
-    return f"{step.template.title} ({_describe_skill(step, graph)})"
 
 
 def _describe_reason(item: GapItem, graph: SkillGraph) -> str:

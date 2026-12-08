@@ -3,14 +3,13 @@
 from receipts.cli.render import console, pluralize
 from receipts.cli.render.exams import print_receipt_summary
 from receipts.cli.render.plans import (
-    describe_step,
     print_next_line,
     print_progress_line,
     print_revision_panel,
 )
-from receipts.domain.path import Step
+from receipts.domain.path import Step, describe_step
 from receipts.domain.profile import Profile
-from receipts.domain.progress import Proof, StepState, sessions
+from receipts.domain.progress import StepState, describe_proof_counts, sessions
 from receipts.domain.skills import SkillGraph
 from receipts.errors import format_path
 from receipts.service.planning import PathView
@@ -81,8 +80,7 @@ def print_status(status: StatusView, profile: Profile, graph: SkillGraph) -> Non
         f"Status for {profile.handle} → {view.path.goal.title} · revision {view.revision}",
         style="bold",
     )
-    counts = " · ".join(f"{proof} {state.by_proof[proof]}" for proof in Proof)
-    console.print(f"Proof: {counts}")
+    console.print(f"Proof: {describe_proof_counts(state.by_proof)}")
     skipped = sum(entry.state is StepState.SKIPPED for entry in state.steps)
     if skipped:
         console.print(f"Skipped: {skipped}")
