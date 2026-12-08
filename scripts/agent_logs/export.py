@@ -10,6 +10,7 @@ from contextlib import suppress
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Self
 
 type Exporter = Callable[[str], str]
 
@@ -26,12 +27,11 @@ class ShapeError(Exception):
 
     def __init__(self, field: str, kind: str) -> None:
         super().__init__(f"{field} is not {kind}")
-        self.field = field
-        self.kind = kind
+        self.field, self.kind = field, kind
 
-    def within(self, parent: str) -> "ShapeError":
+    def within(self, parent: str) -> Self:
         """Return the error for the same value, with its field named under `parent`."""
-        return ShapeError(f"{parent}.{self.field}", self.kind)
+        return type(self)(f"{parent}.{self.field}", self.kind)
 
 
 class GitError(Exception):
@@ -92,7 +92,7 @@ def model_name(reference: object) -> str:
 
 
 def _read_time(value: object) -> float:
-    """Read a count of milliseconds that is a time of day, as the transcript will show it."""
+    """Read a count of milliseconds that is a time, as the transcript will show it."""
     if isinstance(value, int | float) and not isinstance(value, bool):
         with suppress(OverflowError, ValueError, OSError):
             datetime.fromtimestamp(value / 1000, UTC)
