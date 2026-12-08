@@ -674,8 +674,9 @@ the render reads counts and positions off the views, as S4's does.
   `Proven: none yet`; the progress line that `path` prints; and, when `eta_change` isn't `None`,
   `ETA {pluralize(d, "day")} later than at the last check.`, `… earlier than …` for a negative
   change, with `d` its size, or `ETA unchanged since the last check.` Then `Pending exams: {k}`
-  when `k`, the path's steps with `exam_pending`, is above 0. Last, from S9b,
-  `Examiner: {examiner}` when `examiner` isn't `None`: `show_status` fills it from
+  when `k`, the path's steps with `exam_pending`, is above 0. Last, from S9b, when `examiner`
+  isn't `None`, its text as a sentence, with a capital first letter and a full stop, such as
+  `Examiner paused until 22:15 after 3 failed calls in a row.`: `show_status` fills it from
   `describe_limits(session.settings)`.
 - `receipt STEP`: `{title} ({skill} {level}) · {proof}`, then ` · {sha[:7]}` when the receipt has
   a commit. Then `Skipped: {reason}` for a skip, then, when the exam status isn't `none`,

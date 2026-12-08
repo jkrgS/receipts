@@ -478,22 +478,27 @@ def describe_limits(settings: Settings) -> str | None
 - `read_ledger` parses the file with `Ledger.model_validate_json`. A missing file, an `OSError`
   and a `ValidationError`, such as a pause without a time zone or a negative count, each read as
   `Ledger()`, so a damaged ledger never blocks an exam.
-- `check_limits` returns the paused text while `now < ledger.paused_until`, then the budget text
-  when `ledger.day == now.date()` and `ledger.tokens >= budget`, and otherwise `None`:
+- `check_limits` returns the paused text while `now < ledger.paused_until <= now + PAUSE`, then the
+  budget text when `ledger.day == now.date()` and `ledger.tokens >= budget`, and otherwise `None`:
 
   ```python
   f"examiner paused until {ledger.paused_until.astimezone():%H:%M} after {FAILURES_TO_PAUSE} failed calls in a row"
   f"today's token budget of {budget:,} is used up; exams wait until tomorrow"
   ```
 
+  A pause that ends more than `PAUSE` after `now` can only come from a clock that was set back or
+  a ledger edited by hand, so it reads as no pause. So no pause holds the examiner for longer than
+  `PAUSE`, and a pause in the far future, near the year 9999, which `.astimezone()` can't convert
+  east of UTC, is never formatted.
+
 - `record_run` creates `home` when it is missing, holds `fcntl.flock(fd, LOCK_EX)` on
   `home / "examiner.lock"` while it reads the ledger and writes the new one, and writes through a
-  temporary file in `home` that `os.replace` moves over `examiner.json`, so no reader ever sees
-  half a file. It all sits in `contextlib.suppress(OSError)`, as the failure log's write does (§5),
-  so a ledger that can't be written never breaks an exam. A failure adds 1 to `failures` and, from
-  `FAILURES_TO_PAUSE` on, sets `paused_until` to `now + PAUSE`. A success sets `failures` to 0 and
-  `paused_until` to `None`, and adds `tokens` to the day's count, which starts again from 0 when
-  `day` isn't `now.date()`; `day` becomes `now.date()`.
+  scratch file, `home / "examiner.json.tmp"`, that `os.replace` moves over `examiner.json`, so no
+  reader ever sees half a file. It all sits in `contextlib.suppress(OSError)`, as the failure log's
+  write does (§5), so a ledger that can't be written never breaks an exam. A failure adds 1 to
+  `failures` and, from `FAILURES_TO_PAUSE` on, sets `paused_until` to `now + PAUSE`. A success sets
+  `failures` to 0 and `paused_until` to `None`, and adds `tokens` to the day's count, which starts
+  again from 0 when `day` isn't `now.date()`; `day` becomes `now.date()`.
 - `_run_checked` reads the ledger and calls `check_limits` with `settings.llm_daily_tokens` and
   `datetime.now().astimezone()` after the offline check. When it returns a text, the answer is
   `Answer(None, None, text)`. Otherwise it runs the agent, then calls `record_run` with a
@@ -946,7 +951,12 @@ S9b adds these, in `tests/examiner/`, with a fake key and fakes as above:
   never breaks an exam. An offline call records nothing, and `run_agent` alone, as the evals use
   it, writes no ledger.
 - `check_limits` at the edges: one second before and at `paused_until`, and one token under and at
-  the budget. The paused text shows the local time.
+  the budget. A pause that ends more than `PAUSE` from now, a year ahead and in the year 9999 with
+  `TZ` east of UTC, reads as no pause and raises nothing, through `examine` and `status` too. The
+  paused text shows the local time: with `TZ=UTC` set and `time.tzset()` called, a pause until
+  12:35 UTC reads `12:35`.
+- Through `examine_step` (`tests/service/`), a paused ledger leaves the receipt evidenced, its
+  exam `PENDING`, and the paused text as its note.
 - `record_run` from two processes at once loses neither run.
 - `describe_limits` gives the paused text, the budget text, or `None`.
 

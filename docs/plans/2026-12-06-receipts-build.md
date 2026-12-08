@@ -695,3 +695,8 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     called for every commit, short enough that a retry soon works. The budget, 300,000 tokens a
     day, is far above a day of learning, so only a runaway loop meets it. `status` names a limit
     only while it holds the examiner back, so the usual output, and the video, stay as they were.
+52. **S9b review:** a simulated fault counts toward the breaker like a real failure. That is how
+    the pause can be shown on screen, and the README says that three simulated failures in a
+    row pause the real examiner too, for five minutes. No fault answers with a fake success, so
+    no fake tokens reach the budget. The status line prints the limit as a sentence, so it never
+    reads "Examiner: examiner paused".
