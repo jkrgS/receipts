@@ -3,14 +3,7 @@
 from collections.abc import Iterable
 
 from receipts.cli.render import console
-from receipts.domain.hits import Hit
-
-
-def describe_lines(hit: Hit) -> str:
-    """Return a hit's lines as `3-5`, or the one line a single-line hit covers."""
-    if hit.line_start == hit.line_end:
-        return str(hit.line_start)
-    return f"{hit.line_start}-{hit.line_end}"
+from receipts.domain.hits import Hit, describe_lines
 
 
 def print_hit_lines(hits: Iterable[Hit]) -> None:

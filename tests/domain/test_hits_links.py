@@ -6,6 +6,7 @@ from receipts.domain.hits import (
     Hit,
     build_commit_link,
     build_permalink,
+    describe_lines,
     number_lines,
     parse_github_repo,
 )
@@ -154,3 +155,8 @@ def test_a_github_remote_links_the_commit() -> None:
 )
 def test_other_remotes_give_no_commit_link(remote: str | None) -> None:
     assert build_commit_link(remote, SHA) is None
+
+
+def test_describe_lines_gives_a_range_or_the_one_line() -> None:
+    assert describe_lines(make_hit(line_start=3, line_end=5)) == "3-5"
+    assert describe_lines(make_hit(line_start=7, line_end=7)) == "7"

@@ -32,6 +32,13 @@ class StoredHit(Hit):
     repo_id: int
 
 
+def describe_lines(hit: Hit) -> str:
+    """Return a hit's lines as `3-5`, or the one line a single-line hit covers."""
+    if hit.line_start == hit.line_end:
+        return str(hit.line_start)
+    return f"{hit.line_start}-{hit.line_end}"
+
+
 def build_permalink(remote_url: str | None, hit: Hit) -> str | None:
     """Return a GitHub link to the hit's lines at its commit, or None if there is none to give."""
     repo = parse_github_repo(remote_url)
