@@ -25,10 +25,10 @@ that carries it out, and each such commit ends with a `Decision: Dn` trailer. To
   evidence from the learner's own commits, checked by detectors and an LLM examiner.
 - **Choice:** evidence from commits ("receipts").
 - **Why:** learners already commit, so the proof costs them nothing, and a receipt links to real
-  code a reviewer can open. None of the 20 public rival entries I could read does this. Trade-off:
+  code a reviewer can open. None of the 20 public rival entries checked does this. Trade-off:
   detectors only cover code skills, so the other skills use a written note as their artifact.
 - **Agent's role:** I asked for three options that stand out from the crowd. The agent read the
-  starter kit and 20 rival READMEs, proposed three concepts and recommended this one. I chose it.
+  starter kit and checked 20 rival READMEs, proposed three concepts and recommended one. I chose it.
 - **Commits:** `caa5264`, `7536431`, `bfe3f76`, `ddb27c7`, `8b7808f`, `12798fd`, `9b704f0`, `73ace99`, `4801a2d`, `2af4652`, `f6c5139`, `99365a9`, `b60a10e`, `9e9682a`, `1b0f4f9`, `65b2250`, `a5d827a`, `00f9ada`, `13d1010`, `d6545a9`, `02b65f4`, `cd2ffcb`, `55706f3`, `5ea9e8c`, `6bf1983`, `9a79815`, `482ab70`, `03cafff`, `f06efd0`, `f7c3299`, `9ca1a12`, `8f827da`, `1184a15`, `56e7b51`, `ede90fa`, `cbf8504`, `f1c6014`, `bcb4458`, `365ef13`, `693ca5e`, `2491de2`, `4310bab`, `e1c31f1`, `2627571`, `b290fd7`, `8041e07`, `ff97402`, `5f27404`, `8a09ce8`, `6b915c0`, `546ed65`, `52e3cd3`, `5a4d09e`, `46fc1b7`, `29f936b`, `ea5bcfe`, `4045bfc`, `43180be`, `bed869c`, `a404797`, `db62ba7`, `2d81a3e`, `251a71f`, `bc083e5`, `6dad0d1`, `5f6ec98`, `8da4ea1`, `a3e7002`, `126f289`, `cc90a55`, `d69786b`, `a7fb207`, `293908b`, `794edc8`, `cd43600`, `ce2f4ee`, `8b4e03e`, `0256fd2`
 - **Looking back:** Held up: 48 detectors cover every curated step; notes cover the other skills.
 
