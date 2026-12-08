@@ -1,0 +1,176 @@
+"""What a transcript leaves out: the owner's side of a top-level session, and the cut list."""
+
+from collections.abc import Collection
+from pathlib import Path
+
+import pytest
+
+from scripts.agent_logs.curate import (
+    NO_IDS,
+    Call,
+    Item,
+    Left,
+    Said,
+    curate,
+    find_unknown_ids,
+    read_ids,
+)
+from tests.agent_logs.fakes import (
+    Message,
+    assistant,
+    compaction,
+    idle,
+    parsed,
+    reasoning,
+    synthetic,
+    text,
+    tool,
+    user,
+)
+
+ASKED = {"questions": [{"question": "Which one?"}]}
+KINDS = {
+    "user": (user("msg_u", "hello"), "msg_u", Said("hello", "User", quoted=True)),
+    "assistant text": (assistant("msg_a", text("a plan")), "msg_a", Said("a plan")),
+    "question": (
+        assistant("msg_q", tool("toolu_q", "question", ASKED, "Pick A")),
+        "toolu_q",
+        Call("question", (("questions", '[{"question": "Which one?"}]'),), "Pick A"),
+    ),
+    "compaction": (compaction("msg_c", "so far"), "msg_c", Said("so far", "Context compacted")),
+}
+
+
+def _curate(
+    *messages: Message,
+    parent: str | None = None,
+    keep: Collection[str] = (),
+    cut: Collection[str] = (),
+) -> list[Item]:
+    return curate(parsed("ses_x", *messages, parent=parent), frozenset(keep), frozenset(cut))
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_a_top_level_session_leaves_out_what_the_keep_list_does_not_hold(kind: str) -> None:
+    message, _, _ = KINDS[kind]
+
+    assert _curate(message) == [Left()]
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_a_top_level_session_shows_what_the_keep_list_holds(kind: str) -> None:
+    message, kept_id, shown = KINDS[kind]
+
+    assert _curate(message, keep={kept_id}) == [shown]
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_a_subagent_session_shows_all_four_kinds(kind: str) -> None:
+    message, _, shown = KINDS[kind]
+
+    assert _curate(message, parent="ses_top") == [shown]
+
+
+def test_a_planners_tool_call_stays_while_its_text_is_left_out() -> None:
+    message = assistant(
+        "msg_a", text("reading"), tool("toolu_r", "read", {"path": "a.py"}, "x = 1")
+    )
+
+    assert _curate(message) == [Left(), Call("read", (("path", "a.py"),), "x = 1")]
+
+
+def test_reports_and_switches_stay_in_a_top_level_session() -> None:
+    messages = [
+        synthetic("msg_s", "found it", "Subagent report"),
+        {"id": "msg_g", "type": "agent-switched", "time": {"created": 1}, "agent": "build"},
+        {
+            "id": "msg_m",
+            "type": "model-switched",
+            "time": {"created": 1},
+            "model": {"providerID": "anthropic", "id": "claude-sonnet-5-5"},
+        },
+    ]
+
+    assert _curate(*messages) == [
+        Said("found it", "Subagent report"),
+        Said("*Switched to the build agent.*"),
+        Said("*Switched to the model anthropic/claude-sonnet-5-5.*"),
+    ]
+
+
+def test_a_cut_message_and_a_cut_tool_call_are_left_out_of_a_subagent_session() -> None:
+    messages = [
+        user("msg_1", "task"),
+        assistant("msg_2", text("hidden")),
+        assistant("msg_3", tool("toolu_a", "read"), tool("toolu_b", "grep")),
+    ]
+
+    shown = _curate(*messages, parent="ses_top", cut={"msg_2", "toolu_a"})
+
+    assert shown == [Said("task", "User", quoted=True), Left(), Left(), Call("grep", (), "done")]
+
+
+def test_the_cut_list_wins_over_the_keep_list() -> None:
+    message = assistant("msg_a", text("kept"), tool("toolu_q", "question"))
+
+    assert _curate(message, keep={"msg_a", "toolu_q"}, cut={"msg_a"}) == [Left()]
+    assert _curate(message, keep={"msg_a", "toolu_q"}, cut={"toolu_q"}) == [Said("kept"), Left()]
+
+
+def test_a_cut_message_that_shows_nothing_leaves_no_trace() -> None:
+    assert _curate(idle("msg_i"), assistant("msg_r", reasoning("hm")), cut={"msg_i", "msg_r"}) == []
+
+
+def test_reasoning_idle_markers_and_empty_text_are_never_shown() -> None:
+    messages = [idle("msg_i"), assistant("msg_a", reasoning("thinking"), text("  "))]
+
+    assert _curate(*messages, parent="ses_top") == []
+
+
+def test_a_running_compaction_is_never_shown() -> None:
+    message = {**compaction("msg_c", "partial"), "status": "running"}
+
+    assert _curate(message, parent="ses_top") == []
+
+
+def test_a_tool_calls_input_and_output_are_flattened_to_strings() -> None:
+    state = {
+        "status": "error",
+        "input": {"files": ["a", "b"], "n": 2},
+        "error": {"type": "Failure", "message": "no such file"},
+        "content": [
+            {"type": "text", "text": "partial"},
+            {"type": "file", "uri": "x", "mime": "image/png"},
+        ],
+    }
+    part = {"type": "tool", "id": "toolu_e", "name": "view", "state": state, "time": {"created": 1}}
+
+    assert _curate(assistant("msg_a", part), parent="ses_top") == [
+        Call(
+            "view",
+            (("files", '["a", "b"]'), ("n", "2")),
+            "error: no such file\npartial\n[file: image/png]",
+        )
+    ]
+
+
+def test_ids_that_no_session_holds_are_reported() -> None:
+    sessions = [
+        parsed("ses_a", user("msg_1", "x"), assistant("msg_2", tool("toolu_1", "read"))),
+        parsed("ses_b", user("msg_3", "y")),
+    ]
+
+    listed = ["msg_1", "toolu_1", "msg_3", "msg_typo", "toolu_gone"]
+
+    assert find_unknown_ids(listed, sessions) == ["msg_typo", "toolu_gone"]
+
+
+def test_a_list_skips_blank_lines_and_comments(tmp_path: Path) -> None:
+    path = tmp_path / "keep"
+    path.write_text("# why\nmsg_1\n\n  msg_2  # the decision\n", encoding="utf-8")
+
+    assert read_ids(path) == {"msg_1", "msg_2"}
+
+
+def test_a_missing_list_is_empty(tmp_path: Path) -> None:
+    assert read_ids(tmp_path / "absent") == NO_IDS
