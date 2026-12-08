@@ -61,6 +61,7 @@ def test_a_missing_git_is_a_receipts_error(tmp_path: Path, monkeypatch: pytest.M
 def test_a_repository_that_cant_be_set_up_says_so_with_gits_stderr(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """The one fake git: no real repository makes `git init` fail where the demo runs it."""
     bin_folder = tmp_path / "bin"
     bin_folder.mkdir()
     fake_git = bin_folder / "git"
