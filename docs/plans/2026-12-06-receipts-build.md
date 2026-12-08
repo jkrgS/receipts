@@ -604,3 +604,10 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     sampling settings, so pydantic-ai dropped it and printed a `UserWarning` on every request,
     under every exam. The setting goes; the grounding validator and the guard keep the verdicts
     honest, not the temperature.
+40. **S7c, day 5:** the review settled what the demo's and the export's specs left open. The export
+    joins a skip's reason as it joins the reasoning, and masks and redacts both, since both are free
+    text; it checks `--out`'s folder before the path refreshes. The demo's own setup failure has a
+    message, and shares `require_git()` with `GitRepo`. Its one test forces `git init` to fail with
+    a fake `git` on `PATH`, the only place git is faked: no real repository makes `git init` fail
+    where the demo runs it, and every other test runs real git. Shared descriptions moved to the
+    domain, so the export and the CLI word a step, a proof count and an outcome alike.

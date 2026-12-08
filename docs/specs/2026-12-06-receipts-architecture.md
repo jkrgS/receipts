@@ -27,12 +27,12 @@ src/receipts/
     profile.py             Profile, SkillLevel, Goal, GoalKind, LEVEL_NAMES, RepoLink
     catalog.py             Catalog, GoalTemplate, Analogue, StepTemplate, Requirement, generic_step(), UnknownGoalError
     gap.py                 GapOverrides, Transfer, GapItem, Gap, compute_gap()
-    path.py                Step, LearningPath, plan_path(); find_step() from S5b
-    progress.py            Proof, StepState, ReceiptView, StepProgress, Progress, PathDiff, progress(), path_diff(), eta(), sessions()
+    path.py                Step, LearningPath, plan_path(); find_step() from S5b; describe_step() from E5
+    progress.py            Proof, StepState, ReceiptView, StepProgress, Progress, PathDiff, progress(), path_diff(), eta(), sessions(); describe_proof_counts() from E5
     replan.py              PlanInputs, plan_inputs(), describe_change() (planning spec §7)
-    hits.py                Hit, StoredHit: what detectors find and what the store keeps; build_permalink(), number_lines() from S5b
+    hits.py                Hit, StoredHit: what detectors find and what the store keeps; build_permalink(), number_lines() from S5b; parse_github_repo(), build_commit_link(), describe_lines() from E5
     receipts.py            ExamStatus, Receipt, view_receipts() (§5), from S5b
-    exams.py               VerdictOutcome, CitedLine, VerdictView, ExamView: what the CLI shows of an exam, from S6; GradeMark, QuestionView, GradeView, DefenseView from E2
+    exams.py               VerdictOutcome, CitedLine, VerdictView, ExamView: what the CLI shows of an exam, from S6; GradeMark, QuestionView, GradeView, DefenseView from E2; describe_outcome() from E5
     demo.py                DemoFile, DemoStep: the demo's script (E3)
   catalog/                 packaged data to domain types, validated with Pydantic, cached with functools.cache
     loader.py              build_graph(), build_catalog(); cached load_graph(), load_catalog(); exports CatalogError
@@ -42,7 +42,7 @@ src/receipts/
     _version.py            hash_toml_files(): the catalog's version, private to the package
     demo.py                load_demo_script(): the demo's script (E3)
   evidence/                git to hits
-    git.py                 GitRepo, Commit, FileChange, BlobReader, NotAGitRepoError; GitRepo.hooks_dir(), common_dir() from E1
+    git.py                 GitRepo, Commit, FileChange, BlobReader, NotAGitRepoError; GitRepo.hooks_dir(), common_dir() from E1; require_git() from E3
     _diff.py               Commit, FileChange and the log's parser, private; git.py re-exports the two types
     _remote.py             keep_network_address(): a remote with no credentials and nothing local, private
     detectors/__init__.py  imports every detector module; re-exports the framework, run_file(), run_commit(), build_context()
@@ -61,10 +61,10 @@ src/receipts/
     prompts.py             EXAMINER_INSTRUCTIONS, render_exam_prompt(); QUESTIONER_INSTRUCTIONS, GRADER_INSTRUCTIONS, render_grade_prompt() from E2
     grounding.py           check_citations(), validate_verdict(); validate_question(), validate_grade() from E2
     context.py             make_context(): the agents' deps from a step's template and its evidence
-    failures.py            describe_failure(), log_failure(): the failure texts and the log
+    failures.py            describe_failure(), log_failure(): the failure texts and the log; describe_offline() from E4
     guard.py               injection_suspected(), guard_verdict(); guard_grade() from E2
     faults.py              build_fault_models(): FunctionModel fakes behind RECEIPTS_LLM_FAULT
-    service.py             Answer, run_agent(), examine(); ask(), grade() from E2: never raise
+    service.py             Answer, run_agent(), examine(); ask(), grade() from E2; build_configured_agent() from E4: never raise
   store/
     db.py                  connect(), MIGRATIONS, now()
     store.py               Store: one connection, one object per table (§5)
@@ -848,10 +848,13 @@ def run_demo(script: Sequence[DemoStep], folder: Path | None, *, no_llm: bool,
   `run_demo` creates one that is missing, and returns it. The demo ignores the global `--home`: its
   home is always the sandbox's. Inside, `home/` is the demo's receipts home and `repo/` is Maya's
   practice repository: `git init -q -b main`, then `git config user.name Maya` and
-  `git config user.email maya@example.com` in that repository only. A folder that exists and isn't
-  empty raises:
+  `git config user.email maya@example.com` in that repository only. Without git it raises what
+  `GitRepo` raises, through `require_git()` (§1). A setup command that exits with a code other
+  than 0 raises the first error below, with git's stripped stderr through `mask_home` as the hint,
+  or `None` when it is empty; a folder that exists and isn't empty raises the second:
 
   ```python
+  ReceiptsError(f"The demo couldn't set up its repository: git {subcommand} exited with {code}.", hint)
   ReceiptsError(f"{format_path(folder)} isn't empty.", "Pass --dir with a new or empty folder.")
   ```
 
@@ -940,9 +943,12 @@ fails stops the demo with its message; and a `GIT_DIR` set in the environment ch
 **E5: `receipts export [--out FILE]`** (`service/exporting.py`, `cli/export.py`,
 `cli/render/exports.py`). `export` writes the profile's proof portfolio, for `--profile` or the
 active one, as Markdown: to stdout, or to FILE, overwriting it, with `Wrote {format_path(FILE)}.`
-printed instead. A FILE whose folder doesn't exist raises
-`ReceiptsError(f"{format_path(FILE.parent)} doesn't exist.")`. It needs a goal (`require_goal`),
-refreshes the path, and prints no panel. The render prints the text with
+printed instead. FILE's folder must be an existing folder, checked before the path refreshes, so a
+bad `--out` saves no revision; otherwise it raises
+`ReceiptsError(f"{format_path(FILE.parent)} isn't a folder.")`. A FILE that can't be written raises
+`ReceiptsError(f"Can't write {format_path(FILE)}: {reason}.")`, where `reason` is the error's
+`strerror`, or its class name when it has none. It needs a goal (`require_goal`), refreshes the
+path, and prints no panel. The render prints the text with
 `console.print(text, markup=False, highlight=False, emoji=False, soft_wrap=True)`, so Rich neither
 reads its brackets as markup, nor its `:name:` codes as emoji, nor wraps its links.
 
@@ -966,13 +972,14 @@ Goal: {goal title} · path revision {n} · exported {today}
 - {position}. {title} ({skill} {level})
 ```
 
-- `{done}` counts the DONE and SKIPPED steps. There is one `##` section per step of the current
-  path that has a receipt, in path order. Each line appears only when it applies: `Commit` for a
-  receipt with a commit, one `Evidence` line per linked hit, `Exam` with a verdict, `Defense` with
-  a graded defense, `Skipped` for a skip. Outcomes read as in the exam block (`needs work`), and
-  the reasoning has every run of whitespace joined into one space. A link needs a GitHub remote;
-  without one, the text stays in its backticks and the brackets and link go. `{lines}` reads as
-  in `receipt`.
+- `{done}` counts the DONE and SKIPPED steps. There is one `##` section per step of the current path
+  that has a receipt, in path order. Each line appears only when it applies: `Commit` for a receipt
+  with a commit, one `Evidence` line per linked hit, `Exam` with a verdict, `Defense` with a graded
+  defense, `Skipped` for a skip. Outcomes read as in the exam block (`needs work`), and the
+  reasoning and a skip's reason have every run of whitespace joined into one space, so a newline
+  never breaks a list item. Both are free text, so both pass through `mask_home` and `redact` first.
+  A link needs a GitHub remote; without one, the text stays in its backticks and the brackets and
+  link go. `{lines}` reads as in `receipt`.
 - `## Still to do` lists the steps with no receipt, or with a rejected one, and is left out when
   there are none.
 - The portfolio holds no code excerpt, no home path and no email: only titles, links, verdicts,
