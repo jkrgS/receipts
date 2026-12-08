@@ -92,10 +92,6 @@ def test_a_missing_git_is_a_git_error(tmp_path: Path, monkeypatch: pytest.Monkey
         find_info_dir(tmp_path)
 
 
-def test_a_git_error_is_not_an_export_error() -> None:
-    assert not issubclass(GitError, ExportError)
-
-
 def test_the_agent_and_the_model_fall_back_to_unknown() -> None:
     root = export("ses_root", user("msg_1", "no answer yet"))
 

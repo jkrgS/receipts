@@ -71,7 +71,7 @@ def holds_name(text: str, rules: Rules) -> bool:
 
 
 def mask_names(text: str, rules: Rules) -> str:
-    """Apply step 5: each denylisted name left becomes `[private]`."""
+    """Apply step 6: each denylisted name left becomes `[private]`."""
     return rules.names.sub("[private]", text) if rules.names else text
 
 
@@ -87,7 +87,7 @@ def _finish(item: Item, rules: Rules) -> Item:
 
 
 def scrub_items(items: Iterable[Item], rules: Rules) -> list[Item]:
-    """Scrub every string of the items in the five steps, dropping a call that holds a name."""
+    """Scrub every string of the items in the six steps, dropping a call that holds a name."""
     masked = [item.map_text(partial(mask_patterns, rules=rules)) for item in items]
     return [_finish(item, rules) for item in masked]
 

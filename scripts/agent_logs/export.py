@@ -1,4 +1,4 @@
-"""Run opencode and git for the tool: export sessions, follow them to their subagents."""
+"""Run opencode and git, read an export's JSON with checked types, and follow it to subagents."""
 
 import json
 import os

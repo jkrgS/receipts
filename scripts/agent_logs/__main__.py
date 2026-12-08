@@ -126,20 +126,20 @@ def _fail(*problems: str) -> int:
 
 def _build(
     ids: Sequence[str], exporter: Exporter, paths: ListPaths, account: str
-) -> tuple[list[Output], Rules]:
+) -> tuple[list[Session], list[Output], Rules]:
     names = read_denylist(paths.denylist)
     keep, cut = read_ids(paths.keep), read_ids(paths.cut)
     sessions = find_sessions(ids, exporter)
     if unknown := find_unknown_ids(keep | cut, sessions):
         raise RunError(*(f"{listed} is listed, but no session holds it" for listed in unknown))
     rules = build_rules(account, names)
-    return build_outputs(sessions, build_pages(sessions, keep, cut, rules)), rules
+    return sessions, build_outputs(sessions, build_pages(sessions, keep, cut, rules)), rules
 
 
 def run(ids: Sequence[str], out: Path, exporter: Exporter, paths: ListPaths, account: str) -> int:
     """Write the transcripts of the sessions, or write nothing and return 1 saying why."""
     try:
-        outputs, rules = _build(ids, exporter, paths, account)
+        sessions, outputs, rules = _build(ids, exporter, paths, account)
         if problems := find_problems(outputs, rules):
             raise RunError(*problems, "nothing was written")
         write_outputs(out, outputs)
@@ -147,7 +147,7 @@ def run(ids: Sequence[str], out: Path, exporter: Exporter, paths: ListPaths, acc
         return _fail(str(error))
     except RunError as error:
         return _fail(*error.args)
-    print(f"Wrote {len(outputs) - 1} transcripts to {_show_folder(out)}.")
+    print(f"Wrote {len(sessions)} transcripts to {_show_folder(out)}.")
     return 0
 
 
