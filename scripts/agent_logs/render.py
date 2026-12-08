@@ -11,6 +11,9 @@ INPUT_LINES = 20
 OUTPUT_LINES = 30
 LEFT_OUT = "*[left out]*"
 NO_PARENT = "none"
+CONTROL_PICTURES = str.maketrans(
+    {code: chr(0x2400 + code) for code in range(0x20) if chr(code) not in "\t\n"} | {0x7F: "\u2421"}
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -103,7 +106,8 @@ def render_page(page: Page, names: Mapping[int, str]) -> str:
     started = datetime.fromtimestamp(page.started_ms / 1000, UTC).strftime("%Y-%m-%d %H:%M UTC")
     parent = names[page.parent] if page.parent is not None else NO_PARENT
     header = f"{page.agent} · {page.model} · {started} · parent: {parent}"
-    return "\n\n".join([f"# {page.title}", header, *_render_items(page.items)]) + "\n"
+    text = "\n\n".join([f"# {page.title}", header, *_render_items(page.items)]) + "\n"
+    return text.translate(CONTROL_PICTURES)
 
 
 def _escape(cell: str) -> str:
@@ -123,4 +127,4 @@ def render_index(pages: Sequence[Page]) -> str:
             parent,
         ]
         rows.append(f"| {' | '.join(cells)} |")
-    return "# Sessions\n\n" + "\n".join(rows) + "\n"
+    return ("# Sessions\n\n" + "\n".join(rows) + "\n").translate(CONTROL_PICTURES)
