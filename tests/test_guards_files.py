@@ -7,12 +7,18 @@ from pathlib import Path
 
 import pytest
 
-from scripts.guards import find_problems, main, text_files
+from scripts.guards import find_problems, list_paths, main, text_files
 from tests.agent_logs.private import SECRETS
 from tests.repos import TempRepo
 
 ROOT = Path(__file__).parents[1]
 WORKLOG = ".worklog/README.md"
+
+
+def _problems(root: Path) -> list[str]:
+    """Run the guards over what git lists in `root`, as `main` does, but for the work log."""
+    paths = list_paths(root)
+    return find_problems(paths, text_files(root, paths), None)
 
 
 def test_text_files_skips_a_binary_file_and_reads_a_non_utf8_one_with_replacements(
@@ -22,13 +28,13 @@ def test_text_files_skips_a_binary_file_and_reads_a_non_utf8_one_with_replacemen
     (git_repo.root / "late.dat").write_bytes(b"a" * 8000 + b"\x00")
     (git_repo.root / "latin.txt").write_bytes(b"caf\xe9")
 
-    files = text_files(git_repo.root)
+    files = text_files(git_repo.root, list_paths(git_repo.root))
 
     assert sorted(files) == ["late.dat", "latin.txt"]
     assert files["latin.txt"] == "caf\ufffd"
 
 
-def test_text_files_lists_tracked_and_untracked_files_but_not_ignored_or_deleted_ones(
+def test_list_paths_lists_tracked_and_untracked_files_but_not_ignored_ones(
     git_repo: TempRepo,
 ) -> None:
     git_repo.commit({".gitignore": "*.log\n", "kept.txt": "k", "gone.txt": "g"}, "init")
@@ -36,7 +42,28 @@ def test_text_files_lists_tracked_and_untracked_files_but_not_ignored_or_deleted
     (git_repo.root / "new.txt").write_text("n", encoding="utf-8")
     (git_repo.root / "x.log").write_text("l", encoding="utf-8")
 
-    assert text_files(git_repo.root) == {".gitignore": "*.log\n", "kept.txt": "k", "new.txt": "n"}
+    assert sorted(list_paths(git_repo.root)) == [".gitignore", "gone.txt", "kept.txt", "new.txt"]
+
+
+def test_text_files_skips_a_deleted_path_and_one_that_is_not_a_file(git_repo: TempRepo) -> None:
+    git_repo.commit({"gone.txt": "g", "kept.txt": "k"}, "init")
+    (git_repo.root / "gone.txt").unlink()
+    (git_repo.root / "folder").mkdir()
+
+    assert text_files(git_repo.root, ["gone.txt", "kept.txt", "folder"]) == {"kept.txt": "k"}
+
+
+def test_a_binary_file_under_another_stacks_name_is_reported(git_repo: TempRepo) -> None:
+    (git_repo.root / "app.js").write_bytes(b"a\x00b")
+
+    assert _problems(git_repo.root) == ["app.js: another stack's file"]
+
+
+def test_a_tracked_file_deleted_from_the_working_tree_is_reported(git_repo: TempRepo) -> None:
+    git_repo.commit({"app.ts": "x"}, "init")
+    (git_repo.root / "app.ts").unlink()
+
+    assert _problems(git_repo.root) == ["app.ts: another stack's file"]
 
 
 def test_main_prints_the_count_when_nothing_is_wrong(
@@ -87,4 +114,6 @@ def test_the_module_runs_as_a_script_from_the_repository_root() -> None:
 def test_the_repository_passes_its_own_guards() -> None:
     worklog = ROOT / WORKLOG
 
-    assert find_problems(text_files(ROOT), worklog.read_bytes().count(b"\n")) == []
+    paths = list_paths(ROOT)
+
+    assert find_problems(paths, text_files(ROOT, paths), worklog.read_bytes().count(b"\n")) == []

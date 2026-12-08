@@ -11,6 +11,11 @@ from tests.agent_logs.private import AT, HOME, LINUX_HOME, SECRETS, VAR_FOLDERS
 SKILL = Path(__file__).parents[1] / ".claude" / "skills" / "check" / "SKILL.md"
 
 
+def _problems(files: dict[str, str], worklog_lines: int | None = None) -> list[str]:
+    """Run the guards over files that were all listed and all read."""
+    return find_problems(list(files), files, worklog_lines)
+
+
 @pytest.mark.parametrize(
     ("text", "kind"),
     [
@@ -24,7 +29,7 @@ SKILL = Path(__file__).parents[1] / ".claude" / "skills" / "check" / "SKILL.md"
 def test_each_kind_is_reported_with_its_path_and_line_and_without_its_text(
     text: str, kind: str
 ) -> None:
-    assert find_problems({"a/b.txt": f"fine\n{text}\n"}, None) == [f"a/b.txt:2: {kind}"]
+    assert _problems({"a/b.txt": f"fine\n{text}\n"}) == [f"a/b.txt:2: {kind}"]
 
 
 @pytest.mark.parametrize(
@@ -36,10 +41,11 @@ def test_each_kind_is_reported_with_its_path_and_line_and_without_its_text(
         f"git{AT}github.com",
         f"mail ana{AT}example.com.",
         f"mail git{AT}github.com.",
+        f"mail ana{AT}example.com-",
     ],
 )
 def test_the_exempt_addresses_pass(address: str) -> None:
-    assert find_problems({"f.txt": address}, None) == []
+    assert _problems({"f.txt": address}) == []
 
 
 @pytest.mark.parametrize(
@@ -54,13 +60,13 @@ def test_the_exempt_addresses_pass(address: str) -> None:
     ],
 )
 def test_the_near_misses_are_reported(address: str) -> None:
-    assert find_problems({"f.txt": address}, None) == ["f.txt:1: an email address"]
+    assert _problems({"f.txt": address}) == ["f.txt:1: an email address"]
 
 
 def test_a_line_that_holds_two_kinds_reports_each_in_the_skills_order() -> None:
     line = f"{HOME}ana/x bob{AT}corp.io {SECRETS['aws']} {VAR_FOLDERS}ab/cd/"
 
-    assert find_problems({"f.txt": line}, None) == [
+    assert _problems({"f.txt": line}) == [
         "f.txt:1: a secret",
         "f.txt:1: an email address",
         "f.txt:1: a home path",
@@ -76,7 +82,7 @@ def test_the_problems_come_in_order_other_stacks_then_lines_then_the_work_log() 
         "b.txt": f"x\n{SECRETS['slack']}\n{HOME}ana/x",
     }
 
-    assert find_problems(files, WORKLOG_LIMIT) == [
+    assert _problems(files, WORKLOG_LIMIT) == [
         "a/app.ts: another stack's file",
         "package.json: another stack's file",
         "a/app.ts:1: a secret",
@@ -97,7 +103,14 @@ def test_the_problems_come_in_order_other_stacks_then_lines_then_the_work_log() 
     ],
 )
 def test_the_work_log_must_stay_under_the_limit(lines: int | None, expected: list[str]) -> None:
-    assert find_problems({}, lines) == expected
+    assert _problems({}, lines) == expected
+
+
+def test_a_listed_path_with_no_text_is_still_checked_for_another_stack() -> None:
+    assert find_problems(["z.ts", "a.py", "b.go"], {}, None) == [
+        "b.go: another stack's file",
+        "z.ts: another stack's file",
+    ]
 
 
 def test_the_other_stack_pattern_is_the_check_skills_own() -> None:

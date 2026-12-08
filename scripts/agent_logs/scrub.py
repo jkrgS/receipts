@@ -51,13 +51,13 @@ def _split_address(match: str) -> tuple[str, str]:
     return address, match[len(address) :]
 
 
-def _is_exempt(address: str) -> bool:
-    return _EXEMPT.fullmatch(address) is not None
+def is_exempt_email(match: str) -> bool:
+    """Say whether a match of `EMAIL`, less the sentence's punctuation at its end, may stay."""
+    return _EXEMPT.fullmatch(_split_address(match)[0]) is not None
 
 
 def _mask_email(match: re.Match[str]) -> str:
-    address, tail = _split_address(match[0])
-    return match[0] if _is_exempt(address) else f"<email>{tail}"
+    return match[0] if is_exempt_email(match[0]) else f"<email>{_split_address(match[0])[1]}"
 
 
 def mask_patterns(text: str, rules: Rules) -> str:
@@ -98,7 +98,7 @@ def scrub_items(items: Iterable[Item], rules: Rules) -> list[Item]:
 def find_leaks(text: str, rules: Rules) -> list[str]:
     """Name the kinds of pattern that still match a text, never the text matched."""
     found = {
-        "email": any(not _is_exempt(_split_address(m[0])[0]) for m in EMAIL.finditer(text)),
+        "email": any(not is_exempt_email(m[0]) for m in EMAIL.finditer(text)),
         "home path": HOME_PATH.search(text) is not None,
         "per-user folder": USER_FOLDER.search(text) is not None,
         "secret": SECRET.search(text) is not None,
