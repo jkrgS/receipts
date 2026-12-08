@@ -349,8 +349,8 @@ what receipts keep, and `service/examining.py` applies the table:
 ```python
 def read_record(receipt: Receipt) -> ExamRecord | None                  # service/exam_records.py
 def make_record(outcome: ExamOutcome) -> ExamRecord | None              # None for a failure
-def view_record(record: ExamRecord, hits: Sequence[Hit] = ()) -> VerdictView    # hits from S7
-def view_outcome(outcome: ExamOutcome, hits: Sequence[Hit] = ()) -> ExamView
+def view_record(record: ExamRecord, hits: Sequence[Hit]) -> VerdictView        # hits from S7
+def view_outcome(outcome: ExamOutcome, hits: Sequence[Hit]) -> ExamView         # hits from S7
 def find_last_micro_task(session: Session, profile: Profile, view: PathView) -> tuple[Step, str] | None
 
 @dataclass(frozen=True, slots=True)
@@ -368,8 +368,10 @@ def start_background_exam(settings: Settings, handle: str) -> None
 def hold_exam_lock(settings: Settings) -> Iterator[None]
 ```
 
-- `read_record` parses `verdict_json` with `ExamRecord.model_validate_json`, or returns `None`
-  when there is none. `view_record` and `view_outcome` copy the fields into the views.
+- `read_record` parses `verdict_json` with `ExamRecord.model_validate_json`, or returns `None` when
+  there is none. `view_record` and `view_outcome` copy the fields into the views. From S7 they take
+  the hits the exam read, for a commit citation's sha (evidence §2): `examine_receipt` passes its
+  `hits`, and `receipt STEP` the receipt's linked hits.
 - `find_last_micro_task` looks at the receipts of the view's steps that hold a record and no
   `skipped_reason`, takes the one updated last (then the larger `id`), and returns its step and its
   verdict's `next_micro_task`; `None` when no step has one.
@@ -424,9 +426,9 @@ def hold_exam_lock(settings: Settings) -> Iterator[None]
    "exam", "--pending", "--quiet"]
   ```
 
-From S6, S5b's services carry views: `IssuedReceipt.exam` and `ExamResult.exam` are `ExamView`s,
-and `ReceiptDetail` (architecture §6) gains `verdict: VerdictView | None`, from `read_record` and
-`view_record`.
+From S6, S5b's services carry views: `IssuedReceipt.exam` and `ExamResult.exam` are `ExamView`s, and
+`ReceiptDetail` (architecture §6) gains `verdict: VerdictView | None`, from `read_record` and
+`view_record`, which from S7 takes the receipt's linked hits.
 
 ## 6. Fault injection (`examiner/faults.py`)
 
@@ -599,7 +601,7 @@ def grade_pending_defenses(session: Session, profile: Profile) -> tuple[DefenseR
 def build_template_question(evidence: Sequence[Excerpt]) -> Question    # service/exam_records.py
 def read_defense(receipt: Receipt) -> Defense | None
 def view_question(question: Question, asked_by: str | None, failure: str | None,
-                  hits: Sequence[Hit] = ()) -> QuestionView                  # hits from S7
+                  hits: Sequence[Hit]) -> QuestionView                       # hits from S7
 def view_grade(answer: Answer[Grade]) -> GradeView
 def view_defense(defense: Defense) -> DefenseView
 ```
@@ -615,19 +617,20 @@ def view_defense(defense: Defense) -> DefenseView
   ReceiptsError(f"{title} has no evidence to defend.", "Commit the code, then run receipts verify.")
   ```
 
-- `ask_defense` builds the evidence with `build_context` for the target's hits (§5) and asks
-  `ask` for the question. `shown` is `view_question(question, answer.model, None)`; `focus_line` is
-  the focus line as `number_lines` numbers it, from the excerpt that holds it.
+- `ask_defense` builds the evidence with `build_context` for the target's hits (§5) and asks `ask`
+  for the question. `shown` is `view_question(question, answer.model, None, target.hits)`;
+  `focus_line` is the focus line as `number_lines` numbers it, from the excerpt that holds it.
 - When `ask` fails, `build_template_question` gives the question, and `shown` is
-  `view_question(question, None, answer.failure)`. Its focus is the first line in `added`,
-  excerpt by excerpt, whose stripped text holds at least 3 characters, the least a `Citation`
-  quote takes: `Citation(path, line, quote)`, with the quote that text cut to 160 characters. With
-  no such line it raises `ReceiptsError("The evidence holds no line you wrote to ask about.")`.
-  Its key points are `["what the line does", "what would break without it"]`, and its text reads
-  as below; for a commit hit (evidence §2), whose path is empty, it reads as the second line. The
-  text must fit `Question`'s 300 characters: a place (`{path} line {line}`, or `commit {commit}`)
-  longer than 120 characters keeps its last 119 after a `…`, and then the quote in the text, not
-  the focus's, is cut to the room left:
+  `view_question(question, None, answer.failure, target.hits)`. Its focus is the first line in
+  `added`, excerpt by excerpt, whose stripped text holds at least 3 characters, the least a
+  `Citation` quote takes: `Citation(path, line, quote)`, with the quote that text cut to 160
+  characters. With no such line it raises
+  `ReceiptsError("The evidence holds no line you wrote to ask about.")`. Its key points are
+  `["what the line does", "what would break without it"]`, and its text reads as below; for a commit
+  hit (evidence §2), whose path is empty, it reads as the second line. The text must fit
+  `Question`'s 300 characters: a place (`{path} line {line}`, or `commit {commit}`) longer than 120
+  characters keeps its last 119 after a `…`, and then the quote in the text, not the focus's, is cut
+  to the room left:
 
   ```python
   f"In {path} line {line} you wrote: {quote} What does it do, and what would break without it?"
@@ -743,6 +746,7 @@ def load_cases(folder: Path) -> list[EvalCase]
 class CaseResult:                                        # evals/examiner.py
     name: str; expected: str; outcome: str; right: bool; model: str | None; retries: int
     seconds: float                                       # model: who answered; None for a failure
+    unguarded: str | None = None                         # the model's own outcome, if the guard changed it
 
 def run_cases(cases: Sequence[EvalCase], settings: Settings, *,
               make_agent: Callable[[], Agent[ExamContext, Verdict]] | None = None) -> list[CaseResult]
@@ -758,22 +762,25 @@ def render_table(results: Sequence[CaseResult]) -> str
 - `run_cases` runs each case through `run_agent` (§5), with `make_agent`, or by default
   `build_configured_agent(settings, build_examiner)`, as `examine` builds it, a fault included,
   timing it with `time.perf_counter`. Its outcome is the verdict's outcome after `guard_verdict`, or
-  `failed: {failure}`, which counts as wrong; `model` is the model that answered, or `None` for a
+  `failed: {failure}`, which counts as wrong; `unguarded` is the verdict's own outcome when the
+  guard changed it, and `None` otherwise; `model` is the model that answered, or `None` for a
   failure; `retries` is the answer's `requests` minus one, or 0 for a failure. `Answer.requests`
   comes from `result.usage.requests` (`usage` is a property of `AgentRunResult` in 2.79). Tests pass
   a `make_agent` built on a `FunctionModel`.
 - `uv run python -m evals.examiner` prints `Models: {settings.model}, falling back to {fallback}`,
-  or `Models: {settings.model}` with no fallback, a blank line, and `render_table`: one row per
-  case with its name, the expected outcome, the outcome, `✓` or `✗`, the model that answered (`-`
-  for a failure), the retries and the seconds, then a blank line and
-  `Accuracy: {right} of {len(results)}`. Without a key it prints `describe_offline(variable)` and
-  exits 1. It also exits 1 when any case couldn't run, and 0 when every case ran, wrong verdicts
-  included, because the table reports the accuracy.
+  or `Models: {settings.model}` with no fallback, a blank line, and `render_table`: one row per case
+  with its name, the expected outcome, the outcome (with ` (guard: {unguarded})` after it when the
+  guard changed it), `✓` or `✗`, the model that answered (`-` for a failure), the retries and the
+  seconds, then a blank line and `Accuracy: {right} of {len(results)}`. Without a key it prints
+  `describe_offline(variable)` and exits 1. It also exits 1 when any case couldn't run, and 0 when
+  every case ran, wrong verdicts included, because the table reports the accuracy.
 - The pytest marker `eval`, already registered in `pyproject.toml` and left out by its `addopts`,
   runs the same cases as tests in `tests/evals/test_cases.py`, one per case, with
   `uv run pytest -m eval`; CI never selects it. `tests/conftest.py` keeps the key variables it
-  removes (§9) in `REMOVED_KEYS`. An `eval_keys` fixture puts them back with `monkeypatch`, skips
-  the test when there are none, and allows model requests for the test's own run.
+  removes (§9) in `REMOVED_KEYS`. An `eval_keys` fixture skips the test unless the run's mark
+  expression (`request.config.option.markexpr`) is exactly `eval`, so an empty expression, another
+  one or `-o addopts=` never reaches the model, and skips it when there are no keys to put back.
+  Otherwise it puts them back with `monkeypatch` and allows model requests for the test's own run.
 - `.github/workflows/evals.yml` runs the evals on GitHub, by hand only (`on: workflow_dispatch`),
   with `permissions: contents: read` and CI's pinned actions (architecture §9). Its one job, with
   `timeout-minutes: 30` (12 cases, three tries of 45 seconds each at worst), runs
@@ -790,11 +797,13 @@ def render_table(results: Sequence[CaseResult]) -> str
 
 - The README's "Evals" section holds the table of the last run, with its date and models.
 
-Tests without the network (`tests/evals/`): every case loads and names a curated step; a code
-field loads alike as a `"""` or a `'''` string; a bad case raises with its file's name;
-`run_cases` and `render_table` with a `FunctionModel` that answers each case's expected outcome;
-the default agent honouring a fault; `main` exiting 1 when one case of twelve can't run; and both
-guard cases tripping `injection_suspected`.
+Tests without the network (`tests/evals/`): every case loads and names a curated step; a code field
+loads alike as a `"""` or a `'''` string; a bad case raises with its file's name; `run_cases` and
+`render_table` with a `FunctionModel` that answers each case's expected outcome; the default agent
+honouring a fault; `main` exiting 1 when one case of twelve can't run; the guard's note in the
+outcome cell; both guard cases tripping `injection_suspected`; `eval_keys` skipping under any other
+mark expression; and the module run in a subprocess, as the workflow runs it, with no key variable
+and `RECEIPTS_HOME` in `tmp_path`, printing `describe_offline`'s line and exiting 1.
 
 ## 9. Tests (`tests/examiner/`, all with `FunctionModel`, no network)
 

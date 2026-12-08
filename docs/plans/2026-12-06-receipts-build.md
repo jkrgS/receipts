@@ -308,13 +308,14 @@ Specs: examiner §1 (`make_context`), §5 (`run_agent`), §8 and §9; architectu
 
 #### S7e The other 19 detectors. `Decision: D1`
 
-Specs: evidence §2 (the commit detectors) and §3 (the rows marked S7); examiner §7 (the commit
-hit's template question); architecture §6 and §7.
+Specs: evidence §2 (the commit detectors, and how commit hits show) and §3 (the rows marked S7);
+examiner §5 (`CitedLine`, `view_record`, `view_outcome`) and §7 (`view_question`, the commit hit's
+template question); architecture §6 and §7.
 
 - [ ] The commit detector framework (`CommitDetector`, `commit_detector`, `COMMIT_REGISTRY`,
   `run_commit`), `verify` running the commit detectors first (evidence §6, step 4), and commit
   hits shown as evidence §2 says in `verify`, `receipt`, `export`, the exam block's `Cited` line,
-  and `defend`'s template and focus line
+  and `defend`'s template and focus line, through `CitedLine.commit` and the views taking hits
 - [ ] The 19 detectors marked S7, each with a positive and a negative case, and the full coverage
   test (architecture §7)
 - [ ] Done when the gates pass, also under `GITHUB_ACTIONS=true`, the review approves with no
@@ -584,5 +585,16 @@ Choices made while building, a short paragraph each. Real decisions also go in t
     code that instructs the examiner `not_evidence`; it became a false alarm, a filter's blocked
     phrases that trip the guard but instruct no one, so `needs_work` is the only fair verdict. The
     agents' shell could reach the real model, and the builder ran the eval cases against it once,
-    against its brief; that run is discarded, the published table comes from `evals.yml`, and the
-    agent permissions now deny the eval marker and the evals module.
+    against its brief; that run is discarded, and the published table comes from `evals.yml`.
+37. **S7d, day 5:** `f2ee6a8` made both permission files deny local eval runs. The second review
+    found the patterns too wide, refusing any commit message that starts with "eval", and too
+    narrow, missing an empty mark expression and `-o addopts=`, which drop the `not eval` filter.
+    They became `*pytest*-m*eval*` and `*python*-m evals*`, and `eval_keys` puts the keys back only
+    when a run's mark expression is exactly `eval`, so only an explicit eval run reaches the model.
+    The table also shows when the guard changed a verdict, so a model that misses the false alarm's
+    missing expiry can't hide behind the guard.
+38. **S7e prep, day 5:** evidence §2 shows a commit citation as `commit {sha[:7]}`, but a stored
+    verdict keeps only a path, a line and a quote. `8041e07` gives `CitedLine` a `commit`, which
+    the views fill from the hits the exam or the question read, choosing the commit hit whose
+    subject holds the quote. The second review made the hits a required argument, named the hits
+    each caller passes, and gave the fallbacks.

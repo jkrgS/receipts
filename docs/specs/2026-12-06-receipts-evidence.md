@@ -251,11 +251,14 @@ Commit hits show differently:
 - `defend`'s template question reads `In commit {commit} you wrote: …` (examiner §7).
 - A citation with an empty path shows as `commit {commit}` instead of `{path}:{line}`, in the
   exam block's `Cited` line and in `defend`'s focus line, whoever asked the question. Its
-  `CitedLine.commit` (examiner §5) holds the short sha: `view_record`, `view_outcome` and
-  `view_question` take the hits that the exam or the question read, and give each citation with
-  an empty path the `commit_sha[:7]` of the first of those hits with an empty path whose excerpt
-  holds the quote, or of the first with an empty path when none does. A citation with a path
-  keeps `commit` empty.
+  `CitedLine.commit` (examiner §5) holds the short sha. `view_record`, `view_outcome` and
+  `view_question` take the hits that the exam or the question read: `examine_receipt` its `hits`,
+  `receipt STEP` the receipt's linked hits, and `ask_defense` `target.hits`. Each citation with an
+  empty path gets the `commit_sha[:7]` of the first of those hits with an empty path whose
+  excerpt holds the quote, compared with examiner §3's `norm`, or else of the first hit with an
+  empty path. With no such hit, `commit` stays empty and the place reads `commit` alone. A
+  citation with a path keeps `commit` empty. Tests: the matching hit's sha, the first commit hit
+  when none matches, `commit` alone with no commit hit, and a citation with a path.
 
 ## 3. Detectors, v1
 
