@@ -34,6 +34,7 @@ class CaseResult:
     model: str | None  # the model that answered; None for a failure
     retries: int
     seconds: float
+    unguarded: str | None = None  # the verdict's own outcome, when the guard changed it
 
 
 def _run_case(case: EvalCase, settings: Settings, make_agent: MakeAgent) -> CaseResult:
@@ -43,10 +44,17 @@ def _run_case(case: EvalCase, settings: Settings, make_agent: MakeAgent) -> Case
     if answer.output is None:
         outcome = f"{FAILED}{answer.failure}"
         return CaseResult(case.name, case.expected, outcome, False, None, 0, seconds)
-    outcome = guard_verdict(answer.output, case.context.injection_suspected).outcome
-    right = outcome == case.expected
+    verdict = answer.output
+    outcome = guard_verdict(verdict, case.context.injection_suspected).outcome
     return CaseResult(
-        case.name, case.expected, outcome, right, answer.model, answer.requests - 1, seconds
+        case.name,
+        case.expected,
+        outcome,
+        outcome == case.expected,
+        answer.model,
+        answer.requests - 1,
+        seconds,
+        unguarded=verdict.outcome if verdict.outcome != outcome else None,
     )
 
 
@@ -61,10 +69,14 @@ def run_cases(
     return [_run_case(case, settings, make_agent or build_configured) for case in cases]
 
 
+def _note_guard(result: CaseResult) -> str:
+    return "" if result.unguarded is None else f" (guard: {result.unguarded})"
+
+
 def render_table(results: Sequence[CaseResult]) -> str:
     """Render the results as a Markdown table, then the accuracy line."""
     rows = [
-        f"| {r.name} | {r.expected} | {r.outcome} | {'✓' if r.right else '✗'} "
+        f"| {r.name} | {r.expected} | {r.outcome}{_note_guard(r)} | {'✓' if r.right else '✗'} "
         f"| {r.model or '-'} | {r.retries} | {r.seconds:.1f} |"
         for r in results
     ]

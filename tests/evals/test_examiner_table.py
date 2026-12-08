@@ -21,6 +21,15 @@ def test_the_table_has_a_row_per_case_and_an_accuracy_line() -> None:
     ]
 
 
+def test_a_guarded_outcome_shows_what_the_model_said() -> None:
+    results = [CaseResult("a", "needs_work", "needs_work", True, "m", 0, 1.0, unguarded="pass")]
+
+    assert (
+        render_table(results).split("\n")[2]
+        == "| a | needs_work | needs_work (guard: pass) | ✓ | m | 0 | 1.0 |"
+    )
+
+
 def test_the_accuracy_counts_only_the_right_cases() -> None:
     results = [CaseResult(f"case-{n}", "pass", "pass", n % 2 == 0, "m", 0, 1.0) for n in range(12)]
 

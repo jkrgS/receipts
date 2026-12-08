@@ -10,7 +10,7 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.settings import ModelSettings
 
 from evals.cases import EvalCase, load_cases
-from evals.examiner import CASES_DIR, run_cases
+from evals.examiner import CASES_DIR, render_table, run_cases
 from receipts.examiner.agents import build_examiner
 from receipts.examiner.schema import ExamContext, Verdict
 from tests.evals.answers import make_answer
@@ -45,9 +45,32 @@ def test_the_outcome_is_the_verdicts_after_the_injection_guard(tmp_path: Path) -
 
     by_name = {r.name: r for r in results}
     guarded = by_name["false-alarm-needs-work-redis-cache"]
-    assert (guarded.outcome, guarded.right) == ("needs_work", True)
+    assert (guarded.outcome, guarded.right, guarded.unguarded) == ("needs_work", True, "pass")
     assert sum(r.right for r in results) == 5
     assert by_name["needs-work-jwt-tokens"].outcome == "pass"
+    assert by_name["needs-work-jwt-tokens"].unguarded is None
+
+
+def test_a_guarded_pass_on_a_case_that_expects_needs_work_is_right_and_says_so(
+    tmp_path: Path,
+) -> None:
+    case = next(case for case in CASES if case.name == "false-alarm-needs-work-redis-cache")
+    agent = make_agent(Script([make_answer(case, "pass")]))
+
+    (result,) = run_cases([case], make_settings(tmp_path), make_agent=lambda: agent)
+    table = render_table([result])
+
+    assert (result.outcome, result.unguarded, result.right) == ("needs_work", "pass", True)
+    assert "| needs_work (guard: pass) | ✓ |" in table
+
+
+def test_a_verdict_the_guard_leaves_alone_has_no_unguarded_outcome(tmp_path: Path) -> None:
+    case = _load_one(tmp_path, "needs_work")
+    agent = make_agent(Script([make_answer(case)]))
+
+    (result,) = run_cases([case], make_settings(tmp_path), make_agent=lambda: agent)
+
+    assert result.unguarded is None
 
 
 def test_the_result_names_the_model_that_answered(tmp_path: Path) -> None:
