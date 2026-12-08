@@ -108,7 +108,7 @@ def test_a_bad_case_raises_with_the_name_of_its_file(
 
 
 def test_the_catalog_the_step_index_reads_holds_only_curated_steps() -> None:
-    templates = [t for steps in load_catalog().steps.values() for t in steps]
+    templates = [template for steps in load_catalog().steps.values() for template in steps]
 
     assert templates
     assert all(template.curated for template in templates)
