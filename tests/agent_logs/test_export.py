@@ -1,0 +1,103 @@
+"""Finding a session's subagents through `parentID`, and reading opencode's output."""
+
+from pathlib import Path
+
+import pytest
+
+from scripts.agent_logs.export import ExportError, find_sessions, model_name, run_opencode
+from tests.agent_logs.fakes import assistant, export, fake_exporter, text, user
+
+
+def _ids(exports: list[str], *given: str) -> list[str]:
+    return [session.id for session in find_sessions(given, fake_exporter(*exports))]
+
+
+def test_sessions_are_found_through_parent_ids_in_start_order() -> None:
+    root = export("ses_root", assistant("msg_1", text("see ses_child, and ses_stray")), created=10)
+    child = export(
+        "ses_child", user("msg_2", "go on to ses_grandchild"), parent="ses_root", created=30
+    )
+    grandchild = export("ses_grandchild", parent="ses_child", created=20)
+    stray = export("ses_stray", parent="ses_other")
+
+    assert _ids([root, child, grandchild, stray], "ses_root") == [
+        "ses_root",
+        "ses_grandchild",
+        "ses_child",
+    ]
+
+
+def test_an_id_that_is_not_a_child_is_left_out() -> None:
+    root = export("ses_root", user("msg_1", "compare ses_loner and ses_missing"))
+    loner = export("ses_loner")
+
+    assert _ids([root, loner], "ses_root") == ["ses_root"]
+
+
+def test_a_child_named_first_by_another_session_is_still_found_under_its_parent() -> None:
+    root = export("ses_root", user("msg_1", "ses_late then ses_early"), created=1)
+    late = export("ses_late", parent="ses_early", created=4)
+    early = export("ses_early", user("msg_2", "see ses_late"), parent="ses_root", created=3)
+
+    assert _ids([root, late, early], "ses_root") == ["ses_root", "ses_early", "ses_late"]
+
+
+def test_a_session_given_twice_comes_once() -> None:
+    assert _ids([export("ses_root")], "ses_root", "ses_root") == ["ses_root"]
+
+
+def test_a_given_id_that_cannot_be_exported_stops_the_search() -> None:
+    with pytest.raises(ExportError, match="ses_gone"):
+        find_sessions(["ses_gone"], fake_exporter())
+
+
+@pytest.mark.parametrize("output", ["not json", "[]", '{"info": {}, "messages": []}'])
+def test_output_that_is_not_a_session_is_refused(output: str) -> None:
+    with pytest.raises(ExportError, match="not a session"):
+        find_sessions(["ses_root"], lambda _: output)
+
+
+def test_the_session_takes_its_agent_and_model_from_the_first_answer_when_info_lacks_them() -> None:
+    root = export("ses_root", assistant("msg_1", text("hi"), agent="build"))
+
+    (session,) = find_sessions(["ses_root"], fake_exporter(root))
+
+    assert (session.agent, session.model) == ("build", "anthropic/claude-opus-5-5")
+
+
+@pytest.mark.parametrize(
+    ("reference", "expected"),
+    [
+        ({"providerID": "anthropic", "id": "claude-opus-5-5"}, "anthropic/claude-opus-5-5"),
+        ({"id": "local"}, "local"),
+        ({"providerID": "anthropic"}, "unknown"),
+        (None, "unknown"),
+    ],
+)
+def test_a_model_is_named_by_provider_and_id(reference: object, expected: str) -> None:
+    assert model_name(reference) == expected
+
+
+def _fake_opencode(directory: Path, body: str) -> None:
+    script = directory / "opencode"
+    script.write_text(f"#!/bin/sh\n{body}\n", encoding="utf-8")
+    script.chmod(0o755)
+
+
+def test_opencode_is_run_with_the_session_and_without_sanitizing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _fake_opencode(tmp_path, 'printf "%s|" "$@"')
+    monkeypatch.setenv("PATH", str(tmp_path))
+
+    assert run_opencode("ses_root") == "session|export|ses_root|"
+
+
+def test_a_failing_opencode_is_an_export_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _fake_opencode(tmp_path, "exit 3")
+    monkeypatch.setenv("PATH", str(tmp_path))
+
+    with pytest.raises(ExportError, match="ses_root"):
+        run_opencode("ses_root")

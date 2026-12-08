@@ -47,6 +47,8 @@ max-args = 8
 # The demo runs git and receipts in its sandbox with argument lists (E3).
 "src/receipts/service/demo.py" = ["S603", "S607"]
 "scripts/githooks/*.py" = ["S603", "S607"]
+# It runs opencode with an argument list to export the agent sessions (architecture spec §10).
+"scripts/agent_logs/export.py" = ["S603", "S607"]
 # Tests assert, compare with literal values, and drive git and the CLI in subprocesses.
 "tests/**/*.py" = ["S101", "PLR2004", "S603", "S607"]
 
