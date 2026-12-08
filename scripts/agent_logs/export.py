@@ -111,7 +111,7 @@ def _read_info(info: Json, messages: list[Json]) -> Session:
         title=get_str(info, "title"),
         created_ms=created,
         agent=get_str(info, "agent")
-        or (a if isinstance(a := first.get("agent"), str) else "")
+        or (agent if isinstance(agent := first.get("agent"), str) else "")
         or "unknown",
         model=model_name(info.get("model") or first.get("model")),
         messages=tuple(messages),
