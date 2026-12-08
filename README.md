@@ -9,11 +9,11 @@ reads that code, says whether it really shows the skill, and asks you to explain
 
 **Why.** Most learning paths tick a step off when you click "done", which records intent, not skill.
 With coding agents writing more of the code, "I built it" doesn't even mean "I learned it". receipts
-asks for proof. It ticks a step off when a commit of yours shows the skill, an LLM examiner reads
-that code and cites the lines it judged, and `receipts defend` asks you to explain a line you wrote.
-Each step's proof climbs a ladder, claimed, evidenced, examined, defended, so you, a mentor or a
-team lead can see how strong it is; `receipts export` turns it into a portfolio linked to your
-commits.
+asks for proof. It ticks a step off when a commit of yours shows the skill; a step you only `claim`
+counts too, but stays on the lowest rung. An LLM examiner reads the code behind each receipt and
+cites the lines it judged, and `receipts defend` asks you to explain a line you wrote. Each step's
+proof climbs a ladder (claimed, evidenced, examined, defended), so you, a mentor or a team lead can
+see how strong it is; `receipts export` turns it into a portfolio linked to your commits.
 
 Built for the Proxify hackathon "Go beyond your stack" ([the brief](docs/challenge/README.md)).
 
